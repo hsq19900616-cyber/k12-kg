@@ -1,4 +1,5 @@
-// 全学科题库索引：汇总 22 个 content-*.js（小学3 + 初中9 + 高中9 + 奥数1）。
+// 全学科题库索引：汇总 23 个 content-*.js（小学3 + 初中9 + 高中9 + 奥数1 + 编程1）。
+// 编程为跨学段一条主链（小学图形化16→初中Python18→高中算法与数据结构18），单独成组。
 //
 // 各科原文件结构统一为 {subject, stage, knowledgePoints, questions, probes,
 // deepdiveNodes}，每知识点 5 题 + 2 探针。原文件 id 存在跨科冲突
@@ -36,6 +37,7 @@ import { SENIOR_POLITICS } from './content-senior-politics.js';
 import { SENIOR_HISTORY } from './content-senior-history.js';
 import { SENIOR_GEOGRAPHY } from './content-senior-geography.js';
 import { OLYMPIAD } from './content-olympiad.js';
+import { PROGRAMMING } from './content-programming.js';
 
 // group 为学习中心学段页签；奥数原 stage 为「小学+初中」，单独成组。
 const RAW_SUBJECTS = [
@@ -61,9 +63,10 @@ const RAW_SUBJECTS = [
   { key: 'senior-history', group: '高中', file: 'content-senior-history.js', data: SENIOR_HISTORY },
   { key: 'senior-geography', group: '高中', file: 'content-senior-geography.js', data: SENIOR_GEOGRAPHY },
   { key: 'olympiad', group: '奥数', file: 'content-olympiad.js', data: OLYMPIAD },
+  { key: 'programming', group: '编程', file: 'content-programming.js', data: PROGRAMMING },
 ];
 
-export const CONTENT_GROUPS = ['小学', '初中', '高中', '奥数'];
+export const CONTENT_GROUPS = ['小学', '初中', '高中', '奥数', '编程'];
 
 const GRADE_LABELS = { 1: '一年级', 2: '二年级', 3: '三年级', 4: '四年级', 5: '五年级', 6: '六年级' };
 export function gradeLabel(grade) {

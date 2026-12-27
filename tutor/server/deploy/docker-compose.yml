@@ -1,0 +1,93 @@
+# 监控/推送栈（正式 2GB VPS）：Gatus + ntfy + Beszel，Uptime Kuma 可选替代。
+# 中转 relay / Caddy / Litestream / restic / fail2ban 走宿主机 systemd，
+# 不进容器（少一层、内存省、fail2ban 封 IP 也要在宿主机）。
+# 所有端口只绑 127.0.0.1，公网只经 Caddy 的 443 进来。
+# 用法：cp env.example 第5段到 ./.env 并改好，然后
+#   docker compose up -d                 # gatus + ntfy + beszel hub
+#   docker compose --profile agent up -d # hub 里 Add System 后再启 agent
+#   docker compose --profile kuma up -d  # 选 Kuma 替代 Gatus 时（勿与 Gatus 同跑）
+# 数据落在 /srv/usb-tutor/* 绑定目录，方便 restic 一并备份；
+# 首次启动前 mkdir -p 对应目录（见 docs/server-selfhosted.md）。
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  gatus:
+    image: twinproduction/gatus:stable
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      NTFY_TOPIC: ${NTFY_TOPIC:?set NTFY_TOPIC in .env}
+      NTFY_TOKEN: ${NTFY_TOKEN:?set NTFY_TOKEN in .env}
+    volumes:
+      - ./gatus.yaml:/config/config.yaml:ro
+      - /srv/usb-tutor/gatus:/data
+    extra_hosts:
+      # 深度检查要探宿主机 127.0.0.1:8787（公网被 Caddy 挡）
+      - "host.docker.internal:host-gateway"
+    mem_limit: 128m
+    logging: *default-logging
+
+  ntfy:
+    image: binwiederhier/ntfy:latest
+    restart: unless-stopped
+    command: serve --config /etc/ntfy/server.yml
+    ports:
+      - "127.0.0.1:2586:80"
+    volumes:
+      - ./ntfy-server.yml:/etc/ntfy/server.yml:ro
+      - /srv/usb-tutor/ntfy-cache:/var/cache/ntfy
+      - /srv/usb-tutor/ntfy-lib:/var/lib/ntfy
+    mem_limit: 128m
+    logging: *default-logging
+
+  beszel:
+    image: henrygd/beszel:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      APP_URL: https://beszel.${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - /srv/usb-tutor/beszel:/beszel_data
+    mem_limit: 256m
+    logging: *default-logging
+
+  # 本机资源采集：先在 Beszel hub 界面建管理员、Add System 拿到
+  # KEY/TOKEN 填进 .env，再用 --profile agent 启动。
+  beszel-agent:
+    image: henrygd/beszel-agent:latest
+    restart: unless-stopped
+    profiles: ["agent"]
+    network_mode: host
+    environment:
+      KEY: ${BESZEL_KEY:?set BESZEL_KEY in .env}
+      TOKEN: ${BESZEL_TOKEN:?set BESZEL_TOKEN in .env}
+      HUB_URL: http://127.0.0.1:8090
+    volumes:
+      # 只读看容器统计；不需要容器统计可删掉这一行（少一个高权限挂载）
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 64m
+    logging: *default-logging
+
+  # Uptime Kuma（MIT）：界面化替代 Gatus，二选一。启用后在界面里加
+  # 监控：https://api.域名/health（关键词 ok）、证书到期、ntfy 通知；
+  # 深度检查在容器里探宿主机需同样加 extra_hosts（已配）。
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    restart: unless-stopped
+    profiles: ["kuma"]
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - /srv/usb-tutor/uptime-kuma:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    mem_limit: 384m
+    logging: *default-logging

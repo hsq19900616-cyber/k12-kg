@@ -1,0 +1,5 @@
+# 可选重依赖：装了小图处理走 OpenCV 路径（自适应阈值裁边、Laplacian 清晰度、
+# 双三次放大+锐化）；不装自动降级 Pillow 路径，功能不缺、精度略低。
+# opencv-python-headless: Apache-2.0（OpenCV 本体），wheel 约 90MB 级，
+# 建议只装在构建/质检机，不要塞进学生 U 盘。
+opencv-python-headless>=4.8

@@ -4,7 +4,7 @@
 // docs/k12kg-对照结合.md：其题库无来源字段、lab 清单为 CC BY-NC 4.0
 // （非商用）、geo3d 多为 GeoGebra 外链，均不进售卖包。
 //
-// 阶梯步 mapsTo = [subjectKey, kpIdx]，挂到现有 576 知识点上，
+// 阶梯步 mapsTo = [subjectKey, kpIdx]，挂到现有 628 知识点上，
 // 在知识点详情里显示「阶梯补强」；geo3d 场景挂数学几何知识点，
 // 体验版用自研 Canvas 等轴投影互动呈现（截面/三视图/圆锥截面/外接球）。
 

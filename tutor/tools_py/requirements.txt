@@ -1,0 +1,19 @@
+# U盘AI私教 Python 工具链依赖（离线/构建机用，不进学生U盘运行时也可）
+# 许可均为宽松许可，可商用随包分发（保留各自 LICENSE 声明）：
+#   Pillow          MIT-CMU (HPND)
+#   jieba           MIT
+#   pypinyin        MIT
+#   pydantic        MIT
+#   RapidFuzz       MIT
+#   networkx        BSD-3-Clause
+#   numpy           BSD-3-Clause（Pillow 增强/清晰度的可选加速，无则纯 Pillow 降级）
+# 明确不用（AGPL/传染性许可，避免污染售卖包）：
+#   PyMuPDF (AGPL-3.0)、ultralytics/YOLO (AGPL-3.0)、gTTS (GPL-3.0)
+# OpenCV 为可选重依赖，见 requirements-optional.txt；不装时小图处理走 Pillow 路径。
+Pillow>=10.0
+jieba>=0.42.1
+pypinyin>=0.50
+pydantic>=2.0
+RapidFuzz>=3.0
+networkx>=3.0
+numpy>=1.26

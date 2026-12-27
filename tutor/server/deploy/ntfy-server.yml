@@ -1,0 +1,16 @@
+# ntfy 自建推送服务（Apache-2.0），经 Caddy 以 https://ntfy.域名 对外。
+# 容器内监听 80，compose 只映射到宿主机 127.0.0.1:2586。
+# 首次启动后建管理员与 token（见 docs/server-selfhosted.md）：
+#   docker compose exec ntfy ntfy user add --role=admin ops
+#   docker compose exec ntfy ntfy access ops tutor-alerts rw
+#   docker compose exec ntfy ntfy token add ops
+base-url: https://ntfy.example.com   # 改成自己的域名，与 Caddyfile 一致
+listen-http: ":80"
+behind-proxy: true
+cache-file: /var/cache/ntfy/cache.db
+cache-duration: 72h
+auth-file: /var/lib/ntfy/user.db
+auth-default-access: deny-all        # 没账号谁都发不了/订不了，防被当垃圾推送中转
+enable-login: true
+# 只做告警推送，不收附件，减小滥用面
+attachment-total-size-limit: "0"

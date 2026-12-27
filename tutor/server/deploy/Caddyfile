@@ -1,0 +1,127 @@
+# U盘AI私教 · Caddy 反代（正式 2GB VPS）
+# 自动 HTTPS：域名解析到本机、80/443 放行后，Caddy 自动申请/续期证书。
+# 本文件含 rate_limit 指令，需要带 caddy-ratelimit 插件的 Caddy
+# （官方标准包没有这个指令）：xcaddy build --with github.com/mholt/caddy-ratelimit
+# 或从 caddyserver.com/download 勾选该插件下载。不想自维护 Caddy 二进制
+# 就用同目录 Caddyfile.stock（无插件，限流靠应用层 + fail2ban）。
+# 环境变量 DOMAIN / ACME_EMAIL / OPS_BCRYPT_HASH 见 systemd/caddy-override.conf。
+{
+	email {$ACME_EMAIL:admin@example.com}
+	order rate_limit before basicauth
+	servers {
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+	}
+}
+
+# ---------- 中转 API：api.域名 ----------
+api.{$DOMAIN:example.com} {
+	encode zstd gzip
+	log {
+		output file /var/log/caddy/api-access.log {
+			roll_size 10MiB
+			roll_keep 5
+			roll_keep_for 168h
+		}
+		format json
+	}
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+
+	# 深度健康检查只给本机监控（Gatus 走 127.0.0.1 直连中转），公网 404
+	@deep {
+		path /health /health/deep
+		query deep=1
+	}
+	@deepPath path /health/deep
+	handle @deep {
+		respond 404
+	}
+	handle @deepPath {
+		respond 404
+	}
+
+	# 登录/注册：小请求体 + 严限流（应用层另有 auth 20/分钟/IP）
+	@auth path /auth/*
+	handle @auth {
+		request_body {
+			max_size 16KiB
+		}
+		rate_limit {
+			zone auth_ip {
+				key {remote_host}
+				events 20
+				window 1m
+			}
+		}
+		reverse_proxy 127.0.0.1:8787
+	}
+
+	# 讲题/扫码上传：题目截图 data URI，请求体上限与中转 12MB 对齐；
+	# 模型最长约 60 秒，响应头超时留足
+	@big path /tutor /pair/upload
+	handle @big {
+		request_body {
+			max_size 12MiB
+		}
+		rate_limit {
+			zone big_ip {
+				key {remote_host}
+				events 60
+				window 1m
+			}
+		}
+		reverse_proxy 127.0.0.1:8787 {
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 90s
+			}
+		}
+	}
+
+	handle {
+		request_body {
+			max_size 64KiB
+		}
+		rate_limit {
+			zone api_ip {
+				key {remote_host}
+				events 120
+				window 1m
+			}
+		}
+		reverse_proxy 127.0.0.1:8787
+	}
+}
+
+# ---------- Gatus 状态页：status.域名（只读页，加一道口令） ----------
+status.{$DOMAIN:example.com} {
+	basicauth {
+		ops {$OPS_BCRYPT_HASH}
+	}
+	reverse_proxy 127.0.0.1:8080
+}
+
+# ---------- ntfy 推送：ntfy.域名（自带账号鉴权，auth-default-access=deny-all） ----------
+ntfy.{$DOMAIN:example.com} {
+	request_body {
+		max_size 1MiB
+	}
+	reverse_proxy 127.0.0.1:2586
+}
+
+# ---------- Beszel 资源监控：beszel.域名（hub 自带登录） ----------
+beszel.{$DOMAIN:example.com} {
+	reverse_proxy 127.0.0.1:8090
+}
+
+# 选用 Uptime Kuma 替代 Gatus 时取消注释（与 Gatus 二选一，勿同时跑）：
+# kuma.{$DOMAIN:example.com} {
+# 	reverse_proxy 127.0.0.1:3001
+# }

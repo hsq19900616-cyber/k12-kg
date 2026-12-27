@@ -1,0 +1,16 @@
+# restic 每日备份（由 restic-backup.timer 触发，也可手动 systemctl start）
+# 以 root 跑：要读 /etc/usb-tutor 密钥配置与各服务数据目录；
+# 仓库本身加密，密码文件单独离线保管（见 env.example 第 4 段）。
+[Unit]
+Description=restic backup (usb-tutor)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/usb-tutor-backup
+# 备份是瞬时大户，封顶防挤爆 2GB；超时 1 小时
+MemoryMax=512M
+TimeoutStartSec=1h
+Nice=10
+IOSchedulingClass=idle

@@ -1,4 +1,4 @@
-// 整个知识链：576 知识点前后依赖图。
+// 整个知识链：628 知识点前后依赖图。
 // 科内边来自各 content-*.js 的 prerequisites；本文件补跨年级/跨学段
 // 学科内衔接边（小学→初中→高中，奥数挂小学/初中数学），让「学好前置、
 // 后面才好理解」成为可计算的图：拓扑序、解锁状态、根源定位、薄弱排序、
@@ -113,7 +113,7 @@ export const CHAIN_BRIDGES = [
   ['junior-math', 27, 'olympiad', 25, '因式分解通向竞赛代数变形'],
   ['junior-math', 15, 'olympiad', 26, '一元一次不等式通向竞赛不等式'],
   ['junior-math', 21, 'olympiad', 27, '全等三角形通向几何证明'],
-  // 孤立节点补边（保证 576 全覆盖）
+  // 孤立节点补边（保证 628 全覆盖）
   ['junior-physics', 2, 'senior-physics', 33, '声现象是机械波的直观前置'],
   ['junior-physics', 3, 'senior-physics', 38, '物态变化通向气体实验定律'],
   ['junior-biology', 3, 'senior-biology', 20, '被子植物一生通向植物激素调节'],
@@ -174,11 +174,12 @@ export const CHAIN_FAMILIES = {
   历史: ['junior-history', 'senior-history'],
   地理: ['junior-geography', 'senior-geography'],
   奥数: ['olympiad'],
+  编程: ['programming'],
 };
 
 const nodeId = (key, idx) => `${key}:${idx}`;
 
-// Kahn 拓扑排序：队列用下标推进代替 shift()（shift 是 O(n)，9348 节点时
+// Kahn 拓扑排序：队列用下标推进代替 shift()（shift 是 O(n)，10186 节点时
 // 整体退化为 O(n^2) 搬移）；同时算 depth。有环时 order 不全，validate 报错。
 function topoOrder(nodes) {
   const indeg = new Map();
@@ -361,7 +362,7 @@ export function planByChain(chain, mastery = {}, limit = 5, filter = null) {
 // 环内顺序边 + 跨知识点边（前置的方法+易错+错因+深挖+复测 → 后续概念）
 // + 跨学科边（源学科深挖环 → 目标概念环）+ 每科 6 个能力/素养节点
 // （审题→推理→迁移→表达→综合探究→复盘，挂在该科代表知识点的复测环后）。
-// 数理试点（数学全学段+奥数+物理）200 知识点先行校验，再扩全科 576。
+// 数理试点（数学全学段+奥数+物理）200 知识点先行校验，再扩全科 628。
 export const SUBRING_TYPES = [
   { type: 'concept', label: '概念理解' },
   { type: 'formula', label: '公式/要点' },
@@ -394,7 +395,7 @@ export const ABILITY_TYPES = [
 ];
 function abilityDetail(subject, group, label, kpNames) {
   const [a, b, c] = kpNames;
-  const cat = ['数学', '物理', '化学', '奥数'].includes(subject) ? 'sci'
+  const cat = ['数学', '物理', '化学', '奥数', '编程'].includes(subject) ? 'sci'
     : ['语文', '英语'].includes(subject) ? 'lang'
     : ['生物', '地理'].includes(subject) ? 'nat' : 'hum';
   const T = {
@@ -509,6 +510,14 @@ export const CROSS_SUBJECT_EDGES = [
   ['senior-chinese', 7, 'senior-biology', 23, '实用类文本信息筛选是基因工程材料题的阅读根'],
   ['junior-math', 39, 'senior-biology', 21, '方差与数据波动是种群数量波动分析的统计根'],
   ['senior-math', 23, 'senior-politics', 5, '随机变量与风险分布是收入保障与保险理解的数学根'],
+  // 数学 → 编程（编程主链科内先修已全覆盖，此处只加跨学科细链边）
+  ['primary-math', 7, 'programming', 5, '四则混合运算顺序是运算积木求值的根'],
+  ['primary-math', 14, 'programming', 3, '周长与边长认识是画正多边形定边长的根'],
+  ['junior-math', 8, 'programming', 17, '一元一次方程的未知数思想通向变量与赋值'],
+  ['junior-math', 15, 'programming', 23, '不等式判断通向 if 条件分支'],
+  ['junior-math', 35, 'programming', 31, '函数概念的对应关系通向编程函数的参数与返回值'],
+  ['junior-math', 38, 'programming', 28, '平均数统计通向列表遍历与统计'],
+  ['senior-math', 19, 'programming', 50, '数列递推关系是动态规划状态转移的数学原型'],
 ];
 export const FINE_PILOT_KEYS = [
   'primary-math', 'junior-math', 'senior-math', 'olympiad',
@@ -520,7 +529,7 @@ const splitSentences = (t) => String(t || '')
 
 // 学科族方法模板（自研）：summary 无程序性句子时的方法环兜底
 function methodTemplate(subject, name) {
-  if (['数学', '物理', '化学', '奥数'].includes(subject)) {
+  if (['数学', '物理', '化学', '奥数', '编程'].includes(subject)) {
     return `做「${name}」题：先审条件与所求，再选公式/定理，分步计算，最后检验范围、单位与合理性。`;
   }
   if (['语文', '英语'].includes(subject)) {

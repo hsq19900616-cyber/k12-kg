@@ -2,7 +2,11 @@
 // 模型密钥只从服务器环境变量读（DEEPSEEK_API_KEY），绝不进 U盘、绝不硬编码、绝不记录日志。
 //
 // 接口：
-//   GET  /health          -> {ok:true, model}
+//   GET  /health          -> {ok:true, model}（浅检查，向后兼容）
+//   GET  /health?deep=1   -> 深度检查（亦可 /health/deep）：数据文件可写/完整性、
+//                         磁盘余量、模型与邀请码是否已配置、是否强制鉴权；
+//                         不调模型、不回路径/用户数。任一关键项失败返回 503。
+//                         生产经 Caddy 时应只允许本机监控访问（见 server/deploy/）。
 //   POST /auth/register   {username, inviteCode, password, stage?, grade?}
 //                         -> {token, user:{username,stage,grade}, quota}
 //   POST /auth/login      {username, password} -> {token, user, quota}
@@ -28,9 +32,23 @@
 //                     生产环境必须设置自己的邀请码（启动时会打印警告）。
 //   INITIAL_QUOTA     每用户初始额度（轮），默认 100；每轮成功讲题扣 1，
 //                     额度不足返回 402，上游失败不扣。
-//   DATA_FILE         用户/额度持久化文件，默认 server/data.json
-//                     （含密码 scrypt 哈希与 token 哈希，不含明文；见 .gitignore）
-//   PORT              默认 8787
+//   DATA_FILE         用户/额度持久化文件，默认 server/data.json（含密码
+//                     scrypt 哈希与 token 哈希，不含明文）。以 .db/.sqlite/
+//                     .sqlite3 结尾时改用 SQLite（WAL，Node >= 22.5 内置
+//                     node:sqlite，无第三方依赖），可由 Litestream 复制；
+//                     也可用 DATA_BACKEND=json|sqlite 显式指定。
+//   DATA_JSON_IMPORT  仅 SQLite 且库为空时：启动时一次性导入旧 data.json
+//                     （迁移用，导入后应改名留档并去掉此变量，见
+//                     docs/server-selfhosted.md；也可离线跑
+//                     server/migrate-data-json.mjs）
+//   PORT / HOST       默认 8787 / 全部网卡；正式 VPS 经 Caddy 反代时设
+//                     HOST=127.0.0.1，只让本机 Caddy 能直连中转。
+//   TRUST_PROXY       =true 时按 X-Forwarded-For 首个 IP 做限流（仅当本机
+//                     Caddy 是唯一入口、且中转只绑 127.0.0.1 时开启；直连
+//                     公网时开启会被伪造 IP 绕过限流）
+//   RATE_LIMIT_*      应用层固定窗口限流（默认每 60 秒：auth 20/IP、
+//                     tutor 30/用户、pair 30/用户、upload 20/IP）：
+//                     RATE_LIMIT_WINDOW_MS / _AUTH / _TUTOR / _PAIR / _UPLOAD
 //   CORS_ORIGIN       默认 *（体验版跨域）；生产可收紧为自有域名
 //   TOKEN_TTL_DAYS    登录 token 有效期，默认 30 天
 //   PAIR_TTL_SEC      扫码配对码有效期（秒），默认 300；上传后图片在服务器
@@ -45,6 +63,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 export const DEFAULT_MODEL = 'deepseek-flash';
 // 仅本地演示邀请码；生产必须用 INVITE_CODES 环境变量覆盖。
@@ -250,23 +269,222 @@ function inviteCodeOk(code, codes) {
   });
 }
 
-// ---------- 持久化（server/data.json，含哈希不含明文；测试传临时文件） ----------
-function createStore(dataFile) {
-  let data = { users: {}, tokens: {} };
-  if (dataFile && fs.existsSync(dataFile)) {
-    // 文件损坏时启动即报错，绝不静默清空用户数据
-    data = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
-    data.users ??= {};
-    data.tokens ??= {};
+// ---------- 持久化（含哈希不含明文；测试传临时文件） ----------
+// 两种后端，数据形状一致（{users, tokens} 内存对象 + save() 落盘）：
+//  - json（默认）：data.json 原子替换写，零依赖、任何 Node 版本可跑；
+//    缺点是整文件重写、只能靠文件级备份（restic），不能用 Litestream。
+//  - sqlite：DATA_FILE 以 .db/.sqlite/.sqlite3 结尾或 DATA_BACKEND=sqlite
+//    时启用，Node >= 22.5 内置 node:sqlite（无第三方包），WAL 模式，
+//    可由 Litestream 持续复制。save() 在单事务内全量同步 users/tokens
+//    两张表（与 JSON 同语义）；用户量到数千后应再拆逐行仓储，当前
+//    内测/小规模足够。单进程独占写入，不要多实例共用同一库文件。
+export function detectDataBackend(dataFile, backend) {
+  const b = String(backend ?? process.env.DATA_BACKEND ?? '').trim().toLowerCase();
+  if (b === 'json' || b === 'sqlite') return b;
+  if (b) throw new Error(`DATA_BACKEND 必须是 json 或 sqlite，收到：${b}`);
+  return dataFile && /\.(?:db|sqlite3?)$/i.test(dataFile) ? 'sqlite' : 'json';
+}
+
+function readDataJsonFile(file) {
+  // 文件损坏时报错，绝不静默清空用户数据
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error(`数据文件形状不对（应为 {users, tokens}）：${file}`);
   }
+  data.users ??= {};
+  data.tokens ??= {};
+  if (typeof data.users !== 'object' || typeof data.tokens !== 'object') {
+    throw new Error(`数据文件 users/tokens 应为对象：${file}`);
+  }
+  return data;
+}
+
+function openSqlite(dataFile) {
+  let DatabaseSync;
+  try {
+    ({ DatabaseSync } = createRequire(import.meta.url)('node:sqlite'));
+  } catch {
+    throw new Error(
+      'SQLite 后端需要 Node >= 22.5（内置 node:sqlite）；当前 Node 不支持，'
+      + '请升级 Node，或把 DATA_FILE 改回 data.json 继续用 JSON 后端');
+  }
+  fs.mkdirSync(path.dirname(dataFile), { recursive: true });
+  const db = new DatabaseSync(dataFile);
+  try {
+    db.exec(`PRAGMA journal_mode = WAL;
+             PRAGMA synchronous = FULL;
+             PRAGMA foreign_keys = ON;
+             PRAGMA busy_timeout = 5000;
+             CREATE TABLE IF NOT EXISTS users (
+               username TEXT PRIMARY KEY, stage TEXT NOT NULL DEFAULT '',
+               grade TEXT NOT NULL DEFAULT '', password_hash TEXT NOT NULL,
+               quota INTEGER NOT NULL DEFAULT 0, used INTEGER NOT NULL DEFAULT 0,
+               created_at INTEGER NOT NULL DEFAULT 0);
+             CREATE TABLE IF NOT EXISTS tokens (
+               token_hash TEXT PRIMARY KEY, username TEXT NOT NULL,
+               created_at INTEGER NOT NULL DEFAULT 0,
+               expires_at INTEGER NOT NULL DEFAULT 0);
+             CREATE TABLE IF NOT EXISTS meta (
+               key TEXT PRIMARY KEY, value TEXT NOT NULL);`);
+    // 库文件含密码/token 哈希：收紧权限（WAL/SHM 随主文件同目录）
+    for (const f of [dataFile, `${dataFile}-wal`, `${dataFile}-shm`]) {
+      try { if (fs.existsSync(f)) fs.chmodSync(f, 0o600); } catch { /* 非 POSIX 忽略 */ }
+    }
+  } catch (e) { try { db.close(); } catch { /* ignore */ } throw e; }
+  return db;
+}
+
+function loadSqliteData(db) {
+  const data = { users: {}, tokens: {} };
+  for (const r of db.prepare('SELECT * FROM users').all()) {
+    data.users[r.username] = {
+      username: r.username, stage: r.stage, grade: r.grade,
+      passwordHash: r.password_hash, quota: r.quota, used: r.used,
+      createdAt: r.created_at,
+    };
+  }
+  for (const r of db.prepare('SELECT * FROM tokens').all()) {
+    data.tokens[r.token_hash] = {
+      username: r.username, createdAt: r.created_at, expiresAt: r.expires_at,
+    };
+  }
+  return data;
+}
+
+function saveSqliteData(db, data) {
+  const insUser = db.prepare(`INSERT INTO users
+    (username, stage, grade, password_hash, quota, used, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)`);
+  const insToken = db.prepare(`INSERT INTO tokens
+    (token_hash, username, created_at, expires_at) VALUES (?, ?, ?, ?)`);
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    db.exec('DELETE FROM tokens; DELETE FROM users;');
+    for (const u of Object.values(data.users)) {
+      insUser.run(u.username, u.stage ?? '', u.grade ?? '', u.passwordHash,
+        Math.trunc(u.quota) || 0, Math.trunc(u.used) || 0, Math.trunc(u.createdAt) || 0);
+    }
+    for (const [hash, t] of Object.entries(data.tokens)) {
+      insToken.run(hash, t.username, Math.trunc(t.createdAt) || 0, Math.trunc(t.expiresAt) || 0);
+    }
+    db.exec('COMMIT');
+  } catch (e) {
+    try { db.exec('ROLLBACK'); } catch { /* ignore */ }
+    throw e;
+  }
+}
+
+/**
+ * 离线迁移：旧 data.json -> SQLite 库。保留密码哈希、额度与未过期 token，
+ * 学生不用重新注册。目标库已有用户时拒绝（force=true 才覆盖）。
+ * @returns {{users:number, tokens:number, dbFile:string}}
+ */
+export function migrateDataJsonToSqlite(jsonFile, dbFile, { force = false } = {}) {
+  const data = readDataJsonFile(jsonFile);
+  const db = openSqlite(dbFile);
+  try {
+    const existing = db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
+    if (existing > 0 && !force) {
+      throw new Error(`目标库已有 ${existing} 个用户，拒绝覆盖（确认要覆盖请加 --force）`);
+    }
+    saveSqliteData(db, data);
+    const check = db.prepare('PRAGMA integrity_check').get();
+    const verdict = Object.values(check)[0];
+    if (verdict !== 'ok') throw new Error(`迁移后 integrity_check 未通过：${verdict}`);
+    return {
+      users: Object.keys(data.users).length,
+      tokens: Object.keys(data.tokens).length,
+      dbFile,
+    };
+  } finally { try { db.close(); } catch { /* ignore */ } }
+}
+
+function diskInfo(dir) {
+  try {
+    const s = fs.statfsSync(dir);
+    const freeBytes = Number(s.bavail) * Number(s.bsize);
+    const totalBytes = Number(s.blocks) * Number(s.bsize);
+    const freePercent = totalBytes > 0 ? Math.round((freeBytes / totalBytes) * 1000) / 10 : null;
+    // 余量过低时写库/备份都会先出问题，提前报不健康（不调模型）
+    return { freeBytes, freePercent, ok: freeBytes >= 100 * 1024 * 1024 && (freePercent ?? 100) >= 5 };
+  } catch { return { freeBytes: null, freePercent: null, ok: false }; }
+}
+
+function createStore(dataFile, opts = {}) {
+  if (!dataFile) {
+    // 纯内存（本地演示/旧测试兼容模式）：深度检查会如实报不可持久化
+    return {
+      data: { users: {}, tokens: {} }, save: () => {}, backend: 'memory',
+      health: () => ({ backend: 'memory', writable: false, integrity: false }),
+      close: () => {},
+    };
+  }
+  const backend = detectDataBackend(dataFile, opts.backend);
+
+  if (backend === 'sqlite') {
+    const db = openSqlite(dataFile);
+    let data = loadSqliteData(db);
+    const importFile = opts.importJsonFile ?? process.env.DATA_JSON_IMPORT;
+    if (importFile && Object.keys(data.users).length === 0 && fs.existsSync(importFile)) {
+      data = readDataJsonFile(importFile);
+      saveSqliteData(db, data);
+      console.log(`已从 ${importFile} 一次性导入 ${Object.keys(data.users).length} 个用户到 SQLite；`
+        + '请核对无误后改名留档旧 data.json 并去掉 DATA_JSON_IMPORT');
+    } else if (importFile && Object.keys(data.users).length > 0) {
+      console.warn('警告：SQLite 库已有用户，忽略 DATA_JSON_IMPORT（不会覆盖现有数据）');
+    }
+    return {
+      data, backend,
+      save: () => saveSqliteData(db, data),
+      health: () => {
+        let integrity = false; let writable = false; let journalMode = null;
+        try {
+          integrity = Object.values(db.prepare('PRAGMA quick_check').get())[0] === 'ok';
+          journalMode = String(Object.values(db.prepare('PRAGMA journal_mode').get())[0] ?? '');
+          // 写探针：事务内写 meta 再回滚，验证真能拿到写锁且不留痕
+          db.exec('BEGIN IMMEDIATE');
+          try {
+            db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('health_probe', ?)")
+              .run(String(Date.now()));
+            writable = true;
+          } finally { db.exec('ROLLBACK'); }
+        } catch { /* writable/integrity 保持 false */ }
+        return { backend, writable, integrity, journalMode };
+      },
+      close: () => { try { db.close(); } catch { /* ignore */ } },
+    };
+  }
+
+  // JSON 后端
+  let data = { users: {}, tokens: {} };
+  if (fs.existsSync(dataFile)) data = readDataJsonFile(dataFile);
   const save = () => {
-    if (!dataFile) return; // 纯内存（本地演示/旧测试兼容模式）
     fs.mkdirSync(path.dirname(dataFile), { recursive: true });
     const tmp = `${dataFile}.tmp-${process.pid}`;
     fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { mode: 0o600 });
     fs.renameSync(tmp, dataFile); // 原子替换，防写一半断电损坏
   };
-  return { data, save };
+  return {
+    data, save, backend,
+    health: () => {
+      let writable = false; let integrity = false;
+      const dir = path.dirname(dataFile);
+      const probe = path.join(dir, `.health-probe-${process.pid}-${crypto.randomBytes(4).toString('hex')}`);
+      try {
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(probe, 'ok', { mode: 0o600 });
+        fs.unlinkSync(probe);
+        writable = true;
+        // 已有数据文件必须还能解析；尚不存在（还没人注册）不算损坏
+        integrity = !fs.existsSync(dataFile)
+          || (() => { readDataJsonFile(dataFile); return true; })();
+      } catch {
+        try { if (fs.existsSync(probe)) fs.unlinkSync(probe); } catch { /* ignore */ }
+      }
+      return { backend, writable, integrity };
+    },
+    close: () => {},
+  };
 }
 
 const USERNAME_RE = /^[\p{L}\p{N}_-]{2,32}$/u;
@@ -279,14 +497,19 @@ const publicUser = (u) => ({ username: u.username, stage: u.stage ?? '', grade: 
  *   （测试 mock / 本地保险库代理）时可不传，本进程不接触明文密钥。
  * @param {Function} [opts.fetchImpl] 上游 fetch 注入（测试/本地代理用）
  * @param {string} [opts.model] 默认 DEEPSEEK_MODEL 或 deepseek-flash
- * @param {string} [opts.dataFile] 持久化文件；不传为纯内存演示模式
+ * @param {string} [opts.dataFile] 持久化文件；不传为纯内存演示模式。
+ *   .db/.sqlite/.sqlite3 结尾用 SQLite，其余用 JSON（见 detectDataBackend）
+ * @param {string} [opts.dataBackend] 'json'|'sqlite'，默认读 DATA_BACKEND/后缀
+ * @param {string} [opts.importJsonFile] SQLite 空库时一次性导入旧 data.json
+ * @param {boolean} [opts.trustProxy] 默认读 TRUST_PROXY；仅本机 Caddy 反代时开
  * @param {string|string[]} [opts.inviteCodes] 默认读 INVITE_CODES，未设用演示码
  * @param {number} [opts.initialQuota] 默认读 INITIAL_QUOTA 或 100
  * @param {boolean} [opts.requireAuth] /tutor 是否强制 Bearer token。默认：传了
  *   dataFile/inviteCodes/initialQuota 或 REQUIRE_AUTH=true 时强制；旧签名直调
  *   （本地演示/旧测试）不强制。正式启动入口始终强制。
  * @param {string} [opts.corsOrigin] 默认 CORS_ORIGIN 或 *
- * @param {{windowMs?:number, auth?:number, tutor?:number}} [opts.rateLimits] 简单限流
+ * @param {{windowMs?:number, auth?:number, tutor?:number, pair?:number,
+ *   upload?:number}} [opts.rateLimits] 固定窗口限流，默认可由 RATE_LIMIT_* 覆盖
  * @param {number} [opts.pairTtlMs] 扫码配对码有效期，默认 PAIR_TTL_SEC 或 300 秒
  * @param {number} [opts.pairHoldMs] 上传后图片待取走保留时长，默认 600 秒
  */
@@ -449,7 +672,11 @@ export function createRelayServer(opts = {}) {
       || Boolean(opts.dataFile || opts.inviteCodes || opts.initialQuota !== undefined));
   const corsOrigin = opts.corsOrigin ?? process.env.CORS_ORIGIN ?? '*';
   const tokenTtlMs = (Number(process.env.TOKEN_TTL_DAYS) || 30) * 24 * 3600 * 1000;
-  const store = createStore(opts.dataFile);
+  const trustProxy = opts.trustProxy ?? (process.env.TRUST_PROXY === 'true');
+  const store = createStore(opts.dataFile, {
+    backend: opts.dataBackend, importJsonFile: opts.importJsonFile,
+  });
+  const startedAt = Date.now();
   const pending = new Map(); // username -> 在途讲题数，防并发透支额度
   const pairTtlMs = opts.pairTtlMs ?? (Number(process.env.PAIR_TTL_SEC) || 300) * 1000;
   const pairHoldMs = opts.pairHoldMs ?? 600_000;
@@ -463,8 +690,21 @@ export function createRelayServer(opts = {}) {
   };
   let dummyHash = null; // 登录防枚举的占位哈希，懒生成
 
-  // 简单固定窗口限流：auth 按 IP，tutor 按用户（无用户时按 IP）
-  const rl = { windowMs: 60_000, auth: 20, tutor: 30, pair: 30, upload: 20, ...(opts.rateLimits ?? {}) };
+  // 应用层固定窗口限流（已存在，部署时与 Caddy 限流/fail2ban 分层）：
+  // auth/upload 按 IP，tutor/pair 按用户（无用户时按 IP）。默认每 60 秒
+  // auth 20、tutor 30、pair 30、upload 20，可用 RATE_LIMIT_* 环境变量调。
+  const envInt = (name, fallback) => {
+    const n = Number(process.env[name]);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+  };
+  const rl = {
+    windowMs: envInt('RATE_LIMIT_WINDOW_MS', 60_000),
+    auth: envInt('RATE_LIMIT_AUTH', 20),
+    tutor: envInt('RATE_LIMIT_TUTOR', 30),
+    pair: envInt('RATE_LIMIT_PAIR', 30),
+    upload: envInt('RATE_LIMIT_UPLOAD', 20),
+    ...(opts.rateLimits ?? {}),
+  };
   const buckets = new Map();
   function rateLimited(key, max) {
     const now = Date.now();
@@ -520,7 +760,44 @@ export function createRelayServer(opts = {}) {
     }
   }
 
-  return http.createServer(async (req, res) => {
+  function clientIp(req) {
+    // 经本机 Caddy 反代时 socket 地址恒为 127.0.0.1，不看转发头的话
+    // auth/upload 限流会变成全站共用一个桶。仅 TRUST_PROXY=true（且
+    // 中转只绑 127.0.0.1、Caddy 是唯一入口）时才信 X-Forwarded-For。
+    if (trustProxy) {
+      const first = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim();
+      if (/^[0-9a-fA-F:.]{2,64}$/.test(first)) return first;
+    }
+    return req.socket.remoteAddress ?? 'unknown';
+  }
+
+  // 深度健康检查：不调模型、不回文件路径/用户数。结果缓存 5 秒，
+  // 防监控高频轮询把写探针变成磁盘压力；关键项失败 -> 503。
+  let deepCache = null;
+  function deepHealth() {
+    if (deepCache && Date.now() - deepCache.at < 5000) return deepCache.result;
+    const data = store.health();
+    const disk = opts.dataFile
+      ? diskInfo(path.dirname(path.resolve(opts.dataFile)))
+      : { freeBytes: null, freePercent: null, ok: false };
+    const checks = {
+      data,
+      disk,
+      modelConfigured: Boolean(apiKey || fetchImpl),
+      demoInviteCode: inviteCodes.includes(DEMO_INVITE_CODE),
+      requireAuth,
+      trustProxy,
+    };
+    const ok = Boolean(data.writable && data.integrity && disk.ok
+      && checks.modelConfigured && requireAuth && !checks.demoInviteCode);
+    const result = {
+      ok, model, uptimeSec: Math.floor((Date.now() - startedAt) / 1000), checks,
+    };
+    deepCache = { at: Date.now(), result };
+    return result;
+  }
+
+  const server = http.createServer(async (req, res) => {
     const send = (code, obj, headers = {}) => {
       res.writeHead(code, {
         'Content-Type': 'application/json',
@@ -532,14 +809,22 @@ export function createRelayServer(opts = {}) {
       res.end(obj === undefined ? undefined : JSON.stringify(obj));
     };
     const fail = (code, message, headers) => send(code, { error: message }, headers);
-    const ip = req.socket.remoteAddress ?? 'unknown';
-    const { pathname } = new URL(req.url, 'http://localhost');
+    const ip = clientIp(req);
+    const url = new URL(req.url, 'http://localhost');
+    const { pathname } = url;
 
     try {
       if (req.method === 'OPTIONS') return send(204, undefined);
 
-      if (req.method === 'GET' && pathname === '/health') {
-        return send(200, { ok: true, model });
+      if (req.method === 'GET' && (pathname === '/health' || pathname === '/health/deep')) {
+        const deep = pathname === '/health/deep'
+          || ['1', 'true'].includes((url.searchParams.get('deep') ?? '').toLowerCase());
+        if (!deep) return send(200, { ok: true, model }); // 浅检查保持旧形状
+        const retry = rateLimited(`health:${ip}`, 30);
+        if (retry) return fail(429, '请求过于频繁，请稍后再试', { 'Retry-After': String(retry) });
+        const result = deepHealth();
+        return send(result.ok ? 200 : 503, result,
+          { 'Cache-Control': 'no-store' });
       }
 
       if (req.method === 'POST' && pathname === '/auth/register') {
@@ -725,10 +1010,17 @@ export function createRelayServer(opts = {}) {
       return fail(502, '服务器内部错误，请稍后再试');
     }
   });
+  // 慢速攻击/挂死连接防护；讲题上游最长 60 秒，请求总时限留足余量
+  server.headersTimeout = 15_000;
+  server.requestTimeout = 180_000;
+  server.keepAliveTimeout = 65_000;
+  server.on('close', () => store.close());
+  return server;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const port = Number(process.env.PORT) || 8787;
+  const host = process.env.HOST || undefined; // VPS 经 Caddy 时设 127.0.0.1
   const dataFile = process.env.DATA_FILE
     || path.join(path.dirname(fileURLToPath(import.meta.url)), 'data.json');
   if (process.env.INVITE_CODES === undefined) {
@@ -737,6 +1029,15 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   if (!process.env.DEEPSEEK_API_KEY) {
     console.warn('警告：未设置 DEEPSEEK_API_KEY，/tutor 将返回 500');
   }
-  createRelayServer({ dataFile, requireAuth: true })
-    .listen(port, () => console.log(`tutor relay on :${port}（鉴权已开启，数据文件 ${dataFile}）`));
+  const server = createRelayServer({ dataFile, requireAuth: true });
+  server.listen(port, host, () => console.log(
+    `tutor relay on ${host ?? '*'}:${port}（鉴权已开启，数据文件 ${dataFile}，`
+    + `后端 ${detectDataBackend(dataFile)}）`));
+  // systemd/Serv00 停机时优雅退出：停接新请求、等在途讲题收尾、关库
+  for (const sig of ['SIGTERM', 'SIGINT']) {
+    process.on(sig, () => {
+      server.close(() => process.exit(0));
+      setTimeout(() => process.exit(0), 10_000).unref();
+    });
+  }
 }

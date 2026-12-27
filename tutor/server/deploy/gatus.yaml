@@ -1,0 +1,74 @@
+# Gatus 监控配置（Apache-2.0）——与 Uptime Kuma 二选一，默认用这个：
+# 配置即代码、内存小（约 30-60MB），适合 2GB VPS；Kuma 界面更友好但
+# Node 进程约 150-300MB。装法见 docker-compose.yml（挂到 /config/config.yaml）。
+# ${...} 由 Gatus 从容器环境变量展开，密钥不写进本文件。
+storage:
+  type: sqlite
+  path: /data/gatus.db
+
+web:
+  port: 8080
+
+ui:
+  title: U盘AI私教 · 服务状态
+  header: 服务状态
+
+# 告警走自建 ntfy（同一台 VPS 的 ntfy 容器，经公网域名发）；
+# 注意：整机宕机时 ntfy 也在同一台机器上，告警发不出来——要防整机宕，
+# 还需一个机外探活（如另一台小机/云厂商自带监控 ping 本机），见部署文档。
+alerting:
+  ntfy:
+    url: https://ntfy.${DOMAIN}
+    topic: ${NTFY_TOPIC}
+    token: ${NTFY_TOKEN}
+    priority: 4
+    default-alert:
+      failure-threshold: 3   # 连续失败 3 次（约 3 分钟）才告警，防抖动刷屏
+      success-threshold: 2
+      send-on-resolved: true
+
+endpoints:
+  # 公网浅检查：学生实际走的路径（DNS+Caddy+证书+中转），含证书到期
+  - name: 中转API（公网）
+    group: U盘AI私教
+    url: https://api.${DOMAIN}/health
+    interval: 60s
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].ok == true"
+      - "[CERTIFICATE_EXPIRATION] > 168h"
+    alerts:
+      - type: ntfy
+
+  # 本机深度检查：数据文件可写/完整性/磁盘/配置齐全，不调模型。
+  # Gatus 在容器里，host.docker.internal 指向宿主机（compose 已配
+  # extra_hosts）；公网访问 /health?deep=1 已被 Caddy 挡成 404。
+  - name: 中转深度检查（本机）
+    group: U盘AI私教
+    url: http://host.docker.internal:8787/health?deep=1
+    interval: 60s
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].ok == true"
+      - "[BODY].checks.data.writable == true"
+      - "[BODY].checks.data.integrity == true"
+    alerts:
+      - type: ntfy
+
+  - name: ntfy推送
+    group: 基础设施
+    url: https://ntfy.${DOMAIN}/v1/health
+    interval: 120s
+    conditions:
+      - "[STATUS] == 200"
+    alerts:
+      - type: ntfy
+
+  - name: Beszel监控
+    group: 基础设施
+    url: https://beszel.${DOMAIN}/
+    interval: 120s
+    conditions:
+      - "[STATUS] == 200"
+    alerts:
+      - type: ntfy

@@ -2,7 +2,7 @@
 //
 //   node scripts/build_experience_content.mjs [体验版html路径]
 //
-// 数据源：src/core/content-index.js（22 科汇总，id 已加科名前缀）。
+// 数据源：src/core/content-index.js（23 科汇总，id 已加科名前缀）。
 // 嵌入格式 CONTENT_COMPACT（元组压缩，约 1.2MB，单文件总大小控制在 2MB 内）：
 //   每科 [key, group, stage, subject, grades[], semesters[], units[],
 //     知识点 [name, gradeIdx, semIdx, unitIdx, prereqIdx[], summary, formula, examFreq],
@@ -126,7 +126,7 @@ if (html.includes('/*STUDY_CSS_START*/')) {
 // ---------- 2. 学习中心 markup ----------
 const studyHtml = `
  <h2>学习中心 · 全学科教材 / 练习 / 刨根问底</h2>
- <div class="sub">按人教版教材目录对齐（讲解与题目自研，不复制教材原文）· 小学 / 初中 / 高中 / 奥数全学科可选，点知识点看讲解做 5 题，答错进探针定位终极原因</div>
+ <div class="sub">按人教版教材目录对齐（讲解与题目自研，不复制教材原文）· 小学 / 初中 / 高中 / 奥数 / 编程全学科可选，点知识点看讲解做 5 题，答错进探针定位终极原因</div>
  <div class="studystats" id="studyStats"></div>
  <div class="chips" id="stageChips"></div>
  <div class="chips" id="subjChips"></div>
@@ -182,6 +182,10 @@ patchOnce(
   '<select id="homeStage"><option>小学</option><option selected>初中</option><option>高中</option></select>',
   '<select id="homeStage"><option>小学</option><option selected>初中</option><option>高中</option><option>奥数</option></select>',
   'homeStage 奥数', '<option>奥数</option></select>');
+patchOnce(
+  '<option>奥数</option></select>',
+  '<option>奥数</option><option>编程</option></select>',
+  'homeStage 编程', '<option>编程</option></select>');
 // 首页简化版已无「教材练习」入口文案时跳过（学习中心仍在，入口为继续学习/更多功能）。
 if (html.includes('<b>教材练习</b><span>按教材单元目录练习</span>')) {
   patchOnce('<b>教材练习</b><span>按教材单元目录练习</span>',

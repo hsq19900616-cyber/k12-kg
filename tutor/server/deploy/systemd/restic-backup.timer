@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily restic backup (usb-tutor)
+
+[Timer]
+# 凌晨 3:30 左右（随机延迟 30 分钟内），错过开机自动补跑
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=30m
+Persistent=true
+Unit=restic-backup.service
+
+[Install]
+WantedBy=timers.target

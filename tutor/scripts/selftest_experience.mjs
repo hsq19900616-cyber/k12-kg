@@ -216,11 +216,11 @@ try {
   await cdp('Page.navigate', { url: 'file://' + HTML });
   await waitFor(`window.__studyAPI && document.getElementById('guestBtn')`, '页面加载');
   const totals = await ev(`__studyAPI.totals`);
-  check('题库总量嵌入', totals.subjects === 22 && totals.kps === 576 &&
-    totals.questions === 2880 && totals.probes === 1152, JSON.stringify(totals));
+  check('题库总量嵌入', totals.subjects === 23 && totals.kps === 628 &&
+    totals.questions === 3140 && totals.probes === 1256, JSON.stringify(totals));
   check('学段学科数', await ev(`__studyAPI.subjectsOf('小学').length===3 &&
     __studyAPI.subjectsOf('初中').length===9 && __studyAPI.subjectsOf('高中').length===9 &&
-    __studyAPI.subjectsOf('奥数').length===1`));
+    __studyAPI.subjectsOf('奥数').length===1 && __studyAPI.subjectsOf('编程').length===1`));
 
   // 登录（游客）→ 首次选学段年级科目+入学诊断 → 首页只显示下一步
   await click('#guestBtn');
@@ -241,8 +241,9 @@ try {
     `document.getElementById('nextStepCard').textContent.includes('下一步') &&
      !!document.querySelector('#nextStepCard .pathbar i') &&
      document.querySelector('.coregrid').style.display==='none'`));
-  check('首页学段含奥数/初中9科', await ev(
+  check('首页学段含奥数与编程/初中9科', await ev(
     `[...document.getElementById('homeStage').options].some(o=>o.text==='奥数') &&
+     [...document.getElementById('homeStage').options].some(o=>o.text==='编程') &&
      document.getElementById('homeSubject').options.length===9`));
   check('今日计划渲染', await ev(`document.querySelectorAll('#planTasks .task').length>=4`));
   await click('#checkinBtn'); await sleep(150);
@@ -251,13 +252,13 @@ try {
   // 学习中心
   await ev(`showPage('study')`);
   await sleep(200);
-  check('学习中心统计条', (await text('#studyStats')).includes('576'));
+  check('学习中心统计条', (await text('#studyStats')).includes('628'));
   check('难度自适应条', await ev(`!!document.getElementById('diffBar')`));
-  // 细粒度子环扩链（自研）：全科 9348 节点、详情十六环、点「我会了」
+  // 细粒度子环扩链（自研）：全科 10186 节点、详情十六环、点「我会了」
   const fine = await ev(`__studyAPI.fineChain()`);
-  check('细链子环总量', fine.kpCount === 576 && fine.nodes === 9348 &&
-    fine.order === 9348 && fine.edges === 12483 && fine.cross === 61 &&
-    fine.abilityNodes === 132 && fine.ability === 242,
+  check('细链子环总量', fine.kpCount === 628 && fine.nodes === 10186 &&
+    fine.order === 10186 && fine.edges === 13536 && fine.cross === 68 &&
+    fine.abilityNodes === 138 && fine.ability === 253,
     JSON.stringify(fine));
   const subs = await ev(`__studyAPI.subringsOf('junior-math:27')`);
   check('因式分解十六子环', subs.length === 16 &&

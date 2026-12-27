@@ -1,0 +1,30 @@
+# Litestream 持续复制 tutor.db -> S3 兼容存储（与中转同用户，要读 WAL）
+# 前提：中转已切 SQLite；还在用 data.json 时不要启用本服务。
+# 配置文件按版本选：>=0.5 用 litestream.yml，0.3.x 用 litestream.v0.3.yml，
+# 拷到 /etc/litestream.yml；密钥在 /etc/usb-tutor/litestream.env（0600）。
+[Unit]
+Description=Litestream SQLite replication (usb-tutor)
+After=network-online.target usb-tutor-relay.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=usb-tutor
+Group=usb-tutor
+EnvironmentFile=/etc/usb-tutor/litestream.env
+ExecStart=/usr/local/bin/litestream replicate -config /etc/litestream.yml
+Restart=on-failure
+RestartSec=5
+MemoryMax=256M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/usb-tutor
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

@@ -10,11 +10,11 @@ import {
 
 const chain = buildKnowledgeChain(CONTENT_SUBJECTS);
 
-test('576 知识点全覆盖、无环、跨学段边齐全', () => {
+test('628 知识点全覆盖、无环、跨学段边齐全', () => {
   const v = validateChain(chain);
   assert.equal(v.ok, true, v.errors.join(';'));
-  assert.equal(v.nodes, 576);
-  assert.equal(v.covered, 576);
+  assert.equal(v.nodes, 628);
+  assert.equal(v.covered, 628);
   assert.ok(v.bridges >= 90, `bridges=${v.bridges}`);
   assert.ok(v.maxDepth >= 15);
 });
@@ -45,7 +45,7 @@ test('薄弱按链排序、计划按链顺序', () => {
   assert.equal(plan[0].name, '20以内加减法');
 });
 
-test('细粒度子环：数理试点 200 点→3236 节点，再扩全科 576→9348', () => {
+test('细粒度子环：数理试点 200 点→3236 节点，再扩全科 628→10186', () => {
   const pilot = buildFineChain(CONTENT_SUBJECTS, chain, FINE_PILOT_KEYS);
   const pv = validateFineChain(pilot);
   assert.equal(pv.ok, true, pv.errors.join(';'));
@@ -59,17 +59,17 @@ test('细粒度子环：数理试点 200 点→3236 节点，再扩全科 576→
   const all = buildFineChain(CONTENT_SUBJECTS, chain);
   const av = validateFineChain(all);
   assert.equal(av.ok, true, av.errors.join(';'));
-  assert.equal(av.kpCount, 576);
-  assert.equal(av.nodes, 9348); // 9216 子环 + 132 能力节点
-  assert.equal(av.edges, 12483); // +165 k12-kg对照补链33条跨学段边×5
-  assert.equal(av.intra, 8640);
-  assert.equal(av.inter, 3540);
-  assert.equal(av.cross, 61);
-  assert.equal(av.ability, 242);
-  assert.equal(av.abilityNodes, 132);
-  // 内容不空转：9348 节点 detail 绝大多数互不相同
+  assert.equal(av.kpCount, 628);
+  assert.equal(av.nodes, 10186); // 10048 子环 + 138 能力节点
+  assert.equal(av.edges, 13536); // 编程主链51边×5 + 跨学科边61→68（数学→编程7条）
+  assert.equal(av.intra, 9420);
+  assert.equal(av.inter, 3795);
+  assert.equal(av.cross, 68);
+  assert.equal(av.ability, 253);
+  assert.equal(av.abilityNodes, 138);
+  // 内容不空转：10186 节点 detail 绝大多数互不相同
   const details = [...all.nodes.values()].map((n) => n.detail);
-  assert.ok(new Set(details).size > 9000, `unique=${new Set(details).size}`);
+  assert.ok(new Set(details).size > 9800, `unique=${new Set(details).size}`);
 });
 
 test('子环示例链：因式分解十六环→一元二次方程概念，自研内容派生', () => {

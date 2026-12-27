@@ -4,7 +4,7 @@
 // 元组格式见构建脚本注释。原有全局 curStage/curSubj/answered/renderStudy/
 // CURRICULUM 保留，供首页同步与难度自适应等旧逻辑继续使用。
 
-const STUDY_GROUPS = ['小学', '初中', '高中', '奥数'];
+const STUDY_GROUPS = ['小学', '初中', '高中', '奥数', '编程'];
 const GRADE_RANK = { 一年级: 1, 二年级: 2, 三年级: 3, 四年级: 4, 五年级: 5, 六年级: 6, 七年级: 7, 八年级: 8, 九年级: 9, 高一: 10, 高二: 11, 高三: 12 };
 const Q_TYPES = ['choice', 'fill', 'solve'];
 const Q_TYPE_NAMES = { choice: '选择题', fill: '填空题', solve: '解答题' };
@@ -84,7 +84,7 @@ const CURRICULUM = Object.fromEntries(STUDY_GROUPS.map((g) => [g, {
 }]));
 
 
-// ---------- 整个知识链：576 知识点前后依赖（科内前置 + 跨学段衔接边） ----------
+// ---------- 整个知识链：628 知识点前后依赖（科内前置 + 跨学段衔接边） ----------
 // 学好前置、后面才好理解：状态 已掌握(≥80)/当前可学/未解锁，前置没掌握
 // 提示先补哪一环并一键跳转；刨根根源落到链上最早没掌握的祖先；
 // 薄弱按下游影响排序，计划按链拓扑序排。掌握度存本机/U盘，做题更新。
@@ -99,6 +99,7 @@ const CHAIN_FAMILIES = {
   历史: ['junior-history', 'senior-history'],
   地理: ['junior-geography', 'senior-geography'],
   奥数: ['olympiad'],
+  编程: ['programming'],
 };
 // Kahn 拓扑排序：下标推进代替 shift()（O(n^2) 搬移）；同时算 depth。
 function topoOrderStudy(nodes) {
@@ -166,8 +167,8 @@ const CHAIN = (() => {
 // 干扰项/错因/仿真取题干、干扰项、探针诊断与考频派生，自研仿真不
 // 冒充真题），跨知识点 前置方法+易错+错因+深挖+复测→后续概念，
 // 跨学科 源深挖→目标概念（CROSS_SUBJECT_EDGES 由构建脚本注入），
-// 每科再加 6 个能力/素养节点。全科 576 点→9216 子环
-// +132 能力节点。逻辑与 core/knowledge-chain.js 对齐，改一处同步另一处。
+// 每科再加 6 个能力/素养节点。全科 628 点→10048 子环
+// +138 能力节点。逻辑与 core/knowledge-chain.js 对齐，改一处同步另一处。
 const SUBRING_TYPES = [
   { type: 'concept', label: '概念理解' },
   { type: 'formula', label: '公式/要点' },
@@ -196,7 +197,7 @@ const ABILITY_TYPES = [
 ];
 function abilityDetailStudy(subject, group, label, kpNames) {
   const a = kpNames[0], b = kpNames[1], c = kpNames[2];
-  const cat = ['数学', '物理', '化学', '奥数'].includes(subject) ? 'sci'
+  const cat = ['数学', '物理', '化学', '奥数', '编程'].includes(subject) ? 'sci'
     : ['语文', '英语'].includes(subject) ? 'lang'
     : ['生物', '地理'].includes(subject) ? 'nat' : 'hum';
   const T = {
@@ -247,7 +248,7 @@ function splitSentencesStudy(t) {
   return String(t || '').split(/(?<=[。；;])\s*/).map((x) => x.trim()).filter(Boolean);
 }
 function methodTemplateStudy(subject, name) {
-  if (['数学', '物理', '化学', '奥数'].includes(subject)) {
+  if (['数学', '物理', '化学', '奥数', '编程'].includes(subject)) {
     return '做「' + name + '」题：先审条件与所求，再选公式/定理，分步计算，最后检验范围、单位与合理性。';
   }
   if (['语文', '英语'].includes(subject)) {
@@ -452,7 +453,7 @@ function fineMasteredStudy(subId, abilityCounts) {
   }
   return (kpMastery[node.kpId] ?? 0) >= SUBRING_THRESHOLDS[SUBRING_RANK[node.type]];
 }
-// 状态图缓存：掌握度不变时 renderStudy 反复调用不再全图重算（9348 节点）。
+// 状态图缓存：掌握度不变时 renderStudy 反复调用不再全图重算（10186 节点）。
 // 所有掌握度写入都经 saveMastery()，在那里失效；返回的 Map 只读使用。
 let fineStatusCache = null;
 let chainStatusCache = null;

@@ -1,0 +1,31 @@
+# fail2ban（GPL-2.0-or-later，系统包独立运行，不与产品代码链接）
+# 安装：cp jail.local /etc/fail2ban/jail.local
+#       cp filter.d/caddy-auth.conf /etc/fail2ban/filter.d/
+#       systemctl enable --now fail2ban
+# 注意：学校/小区共用出口 IP 时，封 IP 可能误伤同 NAT 的学生，
+# 所以阈值放宽、封禁只 1 小时；应用层限流（auth 20/分钟/IP）先挡，
+# fail2ban 只封持续撞口令的。把自己常用 IP 加进 ignoreip。
+[DEFAULT]
+ignoreip = 127.0.0.1/8 ::1
+# ignoreip = 127.0.0.1/8 ::1 203.0.113.10   # <- 换成自己的管理 IP
+bantime = 1h
+findtime = 10m
+maxretry = 10
+# 后端按发行版：Debian/Ubuntu 新版默认 nftables，老机器 iptables；
+# 装完用 fail2ban-client status 看 jail 是否真起来，别只看文件放好了。
+# banaction = nftables-multiport
+
+[sshd]
+enabled = true
+backend = systemd
+maxretry = 5
+bantime = 1h
+
+[caddy-auth]
+enabled = true
+port = http,https
+filter = caddy-auth
+logpath = /var/log/caddy/api-access.log
+maxretry = 10
+findtime = 10m
+bantime = 1h

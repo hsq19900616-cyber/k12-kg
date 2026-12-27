@@ -1,0 +1,17 @@
+# Litestream 0.3.x 格式（与 litestream.yml 二选一，按 `litestream version` 选）
+# 密钥只从环境变量读（/etc/usb-tutor/litestream.env，0600）。
+dbs:
+  - path: /var/lib/usb-tutor/tutor.db
+    replicas:
+      - type: s3
+        bucket: ${LITESTREAM_BUCKET}
+        path: usb-tutor/tutor.db
+        endpoint: ${LITESTREAM_ENDPOINT}
+        region: ${LITESTREAM_REGION}
+        force-path-style: true
+        access-key-id: ${LITESTREAM_ACCESS_KEY_ID}
+        secret-access-key: ${LITESTREAM_SECRET_ACCESS_KEY}
+        sync-interval: 10s
+        snapshot-interval: 24h
+        retention: 720h
+        retention-check-interval: 1h

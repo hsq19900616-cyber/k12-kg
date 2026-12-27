@@ -20,10 +20,10 @@ test('k12-kg补链后知识链仍无环全覆盖', () => {
   const chain = buildKnowledgeChain(CONTENT_SUBJECTS);
   const v = validateChain(chain);
   assert.equal(v.ok, true, v.errors.join(';'));
-  assert.equal(v.covered, 576);
+  assert.equal(v.covered, 628);
   assert.ok(chain.bridges >= 133, `bridges=${chain.bridges}`);
   const fine = buildFineChain(CONTENT_SUBJECTS, chain);
   const fv = validateFineChain(fine);
   assert.equal(fv.ok, true, fv.errors.join(';'));
-  assert.equal(fv.nodes, 9348);
+  assert.equal(fv.nodes, 10186);
 });

@@ -1,0 +1,37 @@
+# U盘AI私教中转（Node，宿主机直跑，不进容器）
+# 安装：cp 本文件 /etc/systemd/system/，建用户与目录后 systemctl enable --now
+#   useradd --system --home /var/lib/usb-tutor --shell /usr/sbin/nologin usb-tutor
+#   install -d -o usb-tutor -g usb-tutor -m 0700 /var/lib/usb-tutor
+#   install -d -m 0700 /etc/usb-tutor   # relay.env 等放这里，0600
+# 代码放 /opt/usb-tutor（至少 server/relay.mjs），Node >= 22.5 才能用 SQLite。
+[Unit]
+Description=USB AI Tutor relay (Node)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=usb-tutor
+Group=usb-tutor
+WorkingDirectory=/opt/usb-tutor
+EnvironmentFile=/etc/usb-tutor/relay.env
+# Node 路径按 `which node` 改（nvm 装的在 /home/... 下，服务用户读不到，
+# 正式机请用系统包/官方 tarball 装到 /usr/local/bin）
+ExecStart=/usr/local/bin/node /opt/usb-tutor/server/relay.mjs
+Restart=on-failure
+RestartSec=3
+# 2GB 机器给中转留足但封顶，防图片请求把内存吃光拖死监控
+MemoryMax=512M
+# 加固：只允许写数据目录
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/usb-tutor
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target
