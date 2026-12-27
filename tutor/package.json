@@ -1,0 +1,10 @@
+{
+  "description": "U盘AI私教 MVP：逐笔板书/公式深挖/教材练习/刨根问底（核心引擎原生ES模块，无第三方依赖）",
+  "name": "usb-ai-tutor",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

@@ -1,0 +1,3 @@
+# 服务器用户数据：含密码 scrypt 哈希与 token 哈希，绝不入库/打包进U盘
+server/data.json
+server/data.json.tmp-*

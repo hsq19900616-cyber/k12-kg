@@ -1,0 +1,27 @@
+[package]
+name = "usb-ai-tutor"
+version = "0.1.0"
+description = "U盘AI私教：免安装桌面端（悬浮小窗 + 透明批注层），配置存U盘 data/"
+authors = ["USB AI Tutor"]
+edition = "2021"
+rust-version = "1.77"
+
+# 二进制名固定为 usb-ai-tutor；拷到U盘根目录时再改名为「点我启动-Windows.exe」等（见 usb_layout/启动器说明.md）
+[[bin]]
+name = "usb-ai-tutor"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-global-shortcut = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+# U盘便携版：体积优先。lto 会拉长 release 构建时间，介意可关。
+lto = true
+codegen-units = 1
+strip = true
