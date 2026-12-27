@@ -1,0 +1,1 @@
+构建后把 Windows 版 usb-ai-tutor.exe 拷到这里并改名为「点我启动-Windows.exe」，然后删掉本占位文件。见 启动器说明.md 与 ../BUILD.md

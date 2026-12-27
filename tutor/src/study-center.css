@@ -1,0 +1,87 @@
+/* ===== 全学科学习中心（src/study-center.css，由构建脚本内联） ===== */
+.studystats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.studystats span{background:var(--brand-tint);color:var(--brand-deep);border-radius:99px;padding:5px 13px;font-size:13px;font-weight:700}
+.studystats span b{font-family:var(--serif);font-size:15px}
+#units{max-height:680px;overflow:auto;padding-right:4px;scrollbar-width:thin}
+.unithead{font-size:13px;font-weight:800;color:var(--brand);letter-spacing:.05em;margin:16px 2px 8px}
+.unithead:first-child{margin-top:2px}
+.unit{text-align:left;width:100%;font-family:inherit;color:var(--ink)}
+.unit .kpmeta{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
+.kpdetail{background:var(--surface2);border:1px solid var(--line2);border-radius:16px;padding:18px;margin-bottom:14px}
+.kpdetail .crumb{font-size:12.5px;color:var(--muted);letter-spacing:.04em;margin-bottom:5px}
+.kpdetail h3{font-family:var(--serif);font-size:21px;margin-bottom:8px}
+.kpdetail p{font-size:15px;line-height:1.85;color:var(--ink2)}
+.formulabox{margin-top:12px;background:var(--amber-tint);border:1px dashed var(--amber);border-radius:13px;padding:12px 15px;font-size:15px;line-height:1.8;color:var(--ink)}
+.formulabox b{color:var(--amber);font-size:12.5px;letter-spacing:.1em;display:block;margin-bottom:2px}
+.kplinks{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px;align-items:center}
+.kplinks .lab{font-size:13px;color:var(--muted);font-weight:700}
+.kplinks button{border:1.5px solid var(--line);background:var(--surface);color:var(--brand-deep);border-radius:99px;padding:7px 14px;font-size:13.5px;font-weight:600}
+.kplinks button.dd{border-color:var(--accent);color:var(--accent);border-style:dashed}
+.startpractice{margin-top:16px;padding:13px 26px;border:0;border-radius:99px;background:var(--accent);color:#fff;font-size:15.5px;font-weight:700}
+.practice .qmeta{font-size:13px;color:var(--muted);font-weight:700;letter-spacing:.04em;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.practice .stem{white-space:pre-wrap;font-size:16.5px;line-height:1.85}
+.practice textarea{width:100%;min-height:84px;margin-top:12px;padding:13px;border:1.5px solid var(--line);border-radius:13px;background:var(--surface);font-size:15.5px;line-height:1.7;color:var(--ink);resize:vertical}
+.practice .answerbox{margin-top:12px;background:var(--ok-tint);border-radius:13px;padding:13px 15px;font-size:15px;line-height:1.85;white-space:pre-wrap}
+.practice .answerbox b{color:var(--ok)}
+.qactions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.qactions button{padding:11px 20px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);font-size:14.5px;font-weight:700;color:var(--ink)}
+.qactions button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.qactions button.good{background:var(--ok-tint);border-color:var(--ok);color:var(--ok)}
+.qactions button.bad{background:var(--accent-tint);border-color:var(--accent);color:var(--accent)}
+.feedback .why{white-space:pre-wrap}
+.feedback .hint{margin-top:7px;background:var(--amber-tint);border-radius:11px;padding:10px 13px;color:var(--ink2)}
+.rootcause .probeprog{font-size:13px;color:var(--muted);font-weight:700;margin-bottom:6px}
+.rootcause .opts button.right{background:var(--ok-tint);border-color:var(--ok);font-weight:700}
+.rootcause .opts button.wrong{background:var(--accent-tint);border-color:var(--accent)}
+.deepbox{display:none;margin-top:14px;background:var(--surface);border:1.5px dashed var(--accent);border-radius:18px;padding:20px}
+.deepbox.open{display:block}
+.deepbox h4{font-family:var(--serif);font-size:19px;margin-bottom:4px}
+.deepbox .dformula{color:var(--accent);font-weight:700;font-size:15px;margin-bottom:10px}
+.deepbox .sec{margin-top:11px;font-size:15px;line-height:1.85;color:var(--ink2);white-space:pre-wrap}
+.deepbox .sec b{color:var(--ink);display:block;font-size:13px;letter-spacing:.08em;margin-bottom:2px}
+.deepbox .ddlink{border:0;background:none;color:var(--accent);font-size:inherit;font-weight:700;text-decoration:underline dashed;text-underline-offset:3px;padding:0}
+.chainbox{background:var(--surface2);border:1px solid var(--line2);border-radius:16px;padding:16px;margin:14px 0}
+.chainhead b{font-family:var(--serif);font-size:17px;display:block;margin-bottom:4px}
+.chainhead span{font-size:13px;color:var(--muted);line-height:1.7}
+.chainnext{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.chainnext .lab{font-size:13px;color:var(--muted);font-weight:700}
+.chainnext button{border:1.5px solid var(--brand);background:var(--brand-tint);color:var(--brand-deep);border-radius:99px;padding:7px 14px;font-size:13.5px;font-weight:700}
+.chainarrow{color:var(--muted)}
+.chainlist{max-height:420px;overflow:auto;padding-right:4px;scrollbar-width:thin}
+.chaingroup{font-size:13px;font-weight:800;color:var(--brand);letter-spacing:.05em;margin:14px 2px 8px}
+.chainnode{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:13px;padding:10px 14px;margin-bottom:7px;font-family:inherit;color:var(--ink)}
+.chainnode.sel{border-color:var(--accent)}
+.chainnode .chaindot{width:11px;height:11px;border-radius:99px;flex:none;background:#C9C2B2}
+.chainnode.mastered .chaindot{background:var(--ok)}
+.chainnode.current .chaindot{background:var(--accent)}
+.chainnode.locked{opacity:.62}
+.chainname{flex:1;font-size:14.5px;font-weight:600}
+.chainname small{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
+.chainbadge{font-size:12px;font-weight:800;color:var(--brand-deep);background:var(--brand-tint);border-radius:99px;padding:4px 10px;flex:none}
+.chainnode.current .chainbadge{color:var(--accent);background:var(--accent-tint)}
+.chainnode.mastered .chainbadge{color:var(--ok);background:var(--ok-tint)}
+.chainpos{margin-top:13px;font-size:13.5px;font-weight:700;color:var(--brand-deep)}
+.chainwarn{margin-top:12px;background:var(--accent-tint);border:1px dashed var(--accent);border-radius:13px;padding:12px 15px;font-size:14.5px;line-height:1.8}
+.chainwarn button{margin-left:8px;border:0;background:var(--accent);color:#fff;border-radius:99px;padding:8px 16px;font-weight:700}
+.subrings{margin-top:14px;background:var(--surface2);border:1px solid var(--line2);border-radius:16px;padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}
+.subringhead{grid-column:1/-1}
+.subringhead b{font-family:var(--serif);font-size:16px;display:block;margin-bottom:2px}
+.subringhead span{font-size:12.5px;color:var(--muted);line-height:1.6}
+.subring{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1.5px solid var(--line);border-radius:13px;padding:11px 13px}
+.subring.locked{opacity:.62}
+.subringnum{flex:none;width:20px;height:20px;border-radius:99px;background:#C9C2B2;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.subring.mastered .subringnum{background:var(--ok)}
+.subring.current .subringnum{background:var(--accent)}
+.subring .chaindot{width:11px;height:11px;border-radius:99px;flex:none;background:#C9C2B2;margin-top:5px}
+.subring.mastered .chaindot{background:var(--ok)}
+.subring.current .chaindot{background:var(--accent)}
+.subringbody{flex:1;min-width:0}
+.subringbody b{font-size:14.5px;margin-right:8px}
+.subringbody p{margin:5px 0 0;font-size:13.5px;line-height:1.7;color:var(--ink)}
+.subring>button{flex:none;border:1.5px solid var(--brand);background:var(--brand-tint);color:var(--brand-deep);border-radius:99px;padding:6px 13px;font-weight:800;font-size:13px}
+.subringarrow{text-align:center;font-size:11.5px;color:var(--muted);margin-top:6px}
+.k12box{margin-top:14px;background:var(--surface2);border:1px solid var(--line2);border-radius:16px;padding:14px}
+.k12box b{font-family:var(--serif);font-size:16px;display:block;margin-bottom:6px}
+.k12box p{margin:4px 0;font-size:14px;line-height:1.7}
+.k12box canvas{width:100%;max-width:520px;height:auto;background:#101820;border-radius:12px;display:block;margin:8px 0}
+.k12box input[type=range]{width:100%;max-width:520px}
