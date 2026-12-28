@@ -741,7 +741,7 @@ body.loggedout .bottomnav{display:none}
   </div>
   <div data-authpanel="reg" hidden>
    <div class="field"><label>用户名（自己取一个）</label><input id="regName" maxlength="12" autocomplete="username" placeholder="比如：小明同学"></div>
-   <div class="field"><label>邀请码</label><input id="regInvite" maxlength="16" placeholder="填发放给你的邀请码" style="text-transform:uppercase"></div>
+   <div class="field"><label>邀请码</label><input id="regInvite" maxlength="16" placeholder="填发放给你的邀请码" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="text-transform:none"></div>
    <div class="field"><label>设置密码</label><input id="regPassword" type="password" autocomplete="new-password" placeholder="至少 6 位，自己记住"></div>
    <div class="field"><label>确认密码</label><input id="regPassword2" type="password" autocomplete="new-password" placeholder="再输一遍密码"></div>
    <div class="pickgrid" style="grid-template-columns:1fr 1fr">
@@ -755,7 +755,7 @@ body.loggedout .bottomnav{display:none}
   <button class="bigbtn white" id="parentEntryLogin">家长入口 · 看周报与设置</button>
   <p class="sub" style="text-align:center;margin-top:10px">家长用绑定码进入，不用孩子的账号密码（体验版模拟绑定）。</p>
   <div class="serverbox" style="margin-top:18px">
-   <div class="field"><label>真模型服务器地址（可选，不填为模拟讲解）</label><input id="serverBaseLogin" placeholder="如 https://服务器地址（开通后发放）" inputmode="url" autocomplete="off" style="text-transform:none"></div>
+   <div class="field"><label>真模型服务器地址（已预填）</label><input id="serverBaseLogin" value="https://k12-kg-production.up.railway.app" placeholder="如 https://服务器地址（开通后发放）" inputmode="url" autocomplete="off" style="text-transform:none"></div>
    <div class="serverbtns"><button id="serverSaveLogin">保存地址</button><button id="serverTestLogin">测试连接</button><button id="serverClearLogin">清除</button></div>
    <div class="servermsg" id="serverMsgLogin"></div>
   </div>
@@ -927,7 +927,7 @@ body.loggedout .bottomnav{display:none}
    <div class="setrow"><div>每日学习提醒<span>体验版模拟开关，不会真的提醒</span></div><button class="tgl" id="remindToggle" aria-label="学习提醒开关"></button></div>
    <div class="serverbox">
     <div class="setrow" style="border-top:0"><div>真模型服务器<span>填地址并登录服务器账号后，拍照/说题走真模型识别讲解；不填或连不上自动模拟并明示原因</span></div><span class="tag" id="serverStateMine">模拟讲解</span></div>
-    <div class="field" style="margin-top:2px"><label>服务器地址</label><input id="serverBaseMine" placeholder="如 https://服务器地址（开通后发放）" inputmode="url" autocomplete="off" style="text-transform:none"></div>
+    <div class="field" style="margin-top:2px"><label>服务器地址（已预填）</label><input id="serverBaseMine" value="https://k12-kg-production.up.railway.app" placeholder="如 https://服务器地址（开通后发放）" inputmode="url" autocomplete="off" style="text-transform:none"></div>
     <div class="serverbtns"><button id="serverSaveMine">保存地址</button><button id="serverTestMine">测试连接</button><button id="serverClearMine">清除</button></div>
     <div class="servermsg" id="serverMsgMine"></div>
    </div>
@@ -3000,12 +3000,12 @@ renderStudy();
    enterApp('登录成功，欢迎回来，'+name);
  };
  $('regBtn').onclick=()=>{
-   const name=$('regName').value.trim(),invite=$('regInvite').value.trim().toUpperCase();
+   const name=$('regName').value.trim(),invite=$('regInvite').value.trim();
    const pw=$('regPassword').value,pw2=$('regPassword2').value;
    if(name.length<2){$('regErr').textContent='用户名至少 2 个字，自己取一个好记的';return}
    if(S.accounts[name]){$('regErr').textContent='这个用户名在这台设备上已注册，换一个或直接登录';return}
    if(!invite){$('regErr').textContent='请填写邀请码（开通时发放的那个；体验版演示码 AI2026）';return}
-   if(invite!==DEMO_INVITE){$('regErr').textContent='邀请码不对。体验版演示邀请码是 AI2026，正式版填发放给你的邀请码';return}
+   if(invite.toLowerCase()!==DEMO_INVITE.toLowerCase()){$('regErr').textContent='邀请码不对。体验版演示邀请码是 AI2026，正式版填发放给你的邀请码';return}
    if(pw.length<6){$('regErr').textContent='密码至少 6 位';return}
    if(pw!==pw2){$('regErr').textContent='两次输入的密码不一样，再对一遍';return}
    $('regErr').textContent='';$('regPassword').value='';$('regPassword2').value='';
@@ -3377,8 +3377,7 @@ renderStudy();
 // ===== 真模型开关：填服务器地址走真模型，未填/连不上明示并用模拟讲解 =====
 (function(){
  const $=id=>document.getElementById(id);
- const BASE_KEY='usbTutorServerBase',TOKEN_KEY='usbTutorServerToken';
- let base=(localStorage.getItem(BASE_KEY)||'').trim().replace(/\/+$/,'');
+ const BASE_KEY='usbTutorServerBase',TOKEN_KEY='usbTutorServerToken',DEFAULT_BASE='https://k12-kg-production.up.railway.app'; const storedBase=localStorage.getItem(BASE_KEY); let base=(storedBase==='__CLEARED__'?'':(!storedBase||!storedBase.trim()?DEFAULT_BASE:storedBase)).trim().replace(/\/+$/,''); if(storedBase!==base&&storedBase!=='__CLEARED__')localStorage.setItem(BASE_KEY,base);
  let authToken=localStorage.getItem(TOKEN_KEY)||'';
  let connected=false,connectReason=base?'正在连接服务器…':'未填服务器地址';
  let modelConfigured=null; // null=未知(旧服务器无深度检查) false=服务器未配模型密钥,徽章不得显示真模型
@@ -3481,17 +3480,22 @@ renderStudy();
    renderBadge();return connected;
  }
  function serverMsg(m,ok){
-   ['serverMsgMine','serverMsgLogin'].forEach(id=>{const el=$(id);if(el){el.textContent=m;el.className='servermsg '+(ok?'ok':'err')}});
+   ['serverMsgMine','serverMsgLogin'].forEach(id=>{const el=$(id);if(el){el.textContent=m;el.className='servermsg '+(ok?'ok':'err');if(el.offsetParent)el.scrollIntoView({behavior:'smooth',block:'nearest'})}});
+   toast(m.length>60?m.slice(0,60)+'…':m);
  }
  function syncInputs(){
    ['serverBaseMine','serverBaseLogin'].forEach(id=>{const el=$(id);if(el&&el.value!==base)el.value=base});
  }
- async function saveBase(fromId,test){
+ async function saveBase(fromId,test,btnEl){
+   const _oldBtn=btnEl?btnEl.textContent:'';if(btnEl){btnEl.disabled=true;btnEl.textContent=test?'正在测试…':'正在保存…'}
+   try{return await saveBaseInner(fromId,test)}finally{if(btnEl){btnEl.disabled=false;btnEl.textContent=_oldBtn}}
+ }
+ async function saveBaseInner(fromId,test){
    const raw=($(fromId).value||'').trim().replace(/\/+$/,'');
    if(raw&&!/^https?:\/\//i.test(raw)){serverMsg('地址要以 http:// 或 https:// 开头，如 https://服务器地址（开通后发放）',false);return}
    const changed=raw!==base;
    base=raw;
-   if(base)localStorage.setItem(BASE_KEY,base);else localStorage.removeItem(BASE_KEY);
+   localStorage.setItem(BASE_KEY,base||'__CLEARED__');
    if(changed&&authToken){authToken='';localStorage.removeItem(TOKEN_KEY);quotaLeft=null;quotaTotal=null}
    syncInputs();
    if(!base){connected=false;connectReason='未填服务器地址';renderBadge();serverMsg(test?'还没填服务器地址，先填上地址再点「测试连接」；当前为模拟讲解。':'服务器地址已清空，当前为模拟讲解。',true);return}
@@ -3502,13 +3506,13 @@ renderStudy();
    if(test&&ok)toast(modelConfigured===false?'服务器连通，但模型未配置':'服务器连接成功');
  }
  [['serverSaveMine','serverBaseMine'],['serverSaveLogin','serverBaseLogin']].forEach(([btn,inp])=>{
-   const b=$(btn);if(b)b.onclick=()=>saveBase(inp,false);
+   const b=$(btn);if(b)b.onclick=()=>saveBase(inp,false,b);
  });
  [['serverTestMine','serverBaseMine'],['serverTestLogin','serverBaseLogin']].forEach(([btn,inp])=>{
-   const b=$(btn);if(b)b.onclick=()=>saveBase(inp,true);
+   const b=$(btn);if(b)b.onclick=()=>saveBase(inp,true,b);
  });
  [['serverClearMine','serverBaseMine'],['serverClearLogin','serverBaseLogin']].forEach(([btn,inp])=>{
-   const b=$(btn);if(b)b.onclick=()=>{$(inp).value='';saveBase(inp,false)};
+   const b=$(btn);if(b)b.onclick=()=>{$(inp).value='';saveBase(inp,false,b)};
  });
  syncInputs();
 
@@ -3557,7 +3561,7 @@ renderStudy();
    if(!pw){errEl.textContent='请输入密码';return}
    let payload,stage,grade,invite='';
    if(kind==='reg'){
-     invite=$('regInvite').value.trim().toUpperCase();
+     invite=$('regInvite').value.trim();
      const pw2=$('regPassword2').value;stage=$('regStage').value;grade=$('regGrade').value;
      if(name.length<2){errEl.textContent='用户名至少 2 个字，自己取一个好记的';return}
      if(!invite){errEl.textContent='请填写邀请码（发放给你的那个，服务器会校验）';return}
@@ -3582,6 +3586,7 @@ renderStudy();
    }finally{btn.disabled=false;btn.textContent=oldTxt}
  }
  document.addEventListener('click',e=>{
+   if(!base){const inp=$('serverBaseLogin');const v=inp?(inp.value||'').trim().replace(/\/+$/,''):'';if(v){base=v;localStorage.setItem(BASE_KEY,base);syncInputs()}}
    if(!base)return;
    if(e.target.closest('#loginBtn')){e.preventDefault();e.stopPropagation();serverAuth('login')}
    else if(e.target.closest('#regBtn')){e.preventDefault();e.stopPropagation();serverAuth('reg')}
