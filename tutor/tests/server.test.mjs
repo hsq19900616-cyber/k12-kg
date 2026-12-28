@@ -69,7 +69,8 @@ test('注册→/me→登录，持久化只存哈希不存明文，重启后 toke
     assert.equal(data.quota, 3);
 
     const me = await (await fetch(`${first.base}/me`, { headers: { Authorization: `Bearer ${token}` } })).json();
-    assert.deepEqual(me, { user: data.user, quota: 3, used: 0 });
+    assert.deepEqual(me.user, data.user); assert.equal(me.quota, 3); assert.equal(me.used, 0);
+    assert.equal(me.quotaInfo.quotaLeft, 3); assert.equal(me.usage.tutorRounds, 0);
 
     const login = await post(first.base, '/auth/login', { username: 'xiaoming', password: 'secret123' });
     assert.equal(login.status, 200);

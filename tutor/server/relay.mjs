@@ -10,7 +10,12 @@
 //   POST /auth/register   {username, inviteCode, password, stage?, grade?}
 //                         -> {token, user:{username,stage,grade}, quota}
 //   POST /auth/login      {username, password} -> {token, user, quota}
-//   GET  /me              (Bearer token) -> {user, quota, used}
+//   GET  /me              (Bearer token) -> {user, quota, used, quotaInfo, usage}
+//   GET  /payment/info    -> 套餐与微信/支付宝收款码配置（未配置明示占位）
+//   POST /payment/order   (Bearer token) {planId} -> 待人工确认订单（不假装支付成功）
+//   POST /quota/redeem    (Bearer token) {code} -> 兑换码加额度/延到期
+//   POST /admin/grant     (x-admin-token) {username, quota, days} -> 人工收款后开通
+//   POST /admin/order/confirm (x-admin-token) {orderId} -> 确认订单并发额度
 //   POST /pair/create     (Bearer token) -> {pairId, code, uploadPath, expiresAt, ttlSec}
 //                         通用扫码传题：电脑生成一次性配对码（默认5分钟过期），
 //                         二维码内容 = 服务器地址 + uploadPath，手机/儿童手表/平板
@@ -20,6 +25,9 @@
 //   POST /pair/upload     {code, image, meta?} -> {ok:true}（码一次性，过期410）
 //   GET  /pair/poll?pairId=... (Bearer token) -> {status:'waiting'|'received'|'expired',
 //                         image?, meta?} 图片只交付一次，取走即删。
+//   POST /tts             (Bearer token) {text} -> audio/mpeg（Speechify 听澜
+//                         tinglan / simba-3.5）；未配置 SPEECHIFY_API_KEY 时
+//                         503 {fallback:'local'}，客户端明示回退本地语音。
 //   POST /tutor           (Bearer token) {question?, image?, studentAnswer?, history?,
 //                         grade?, subject?, mode?:'tutor'|'interrupt'|'deepdive', context?}
 //                         -> {recognizedQuestion, say, boardCommands, nodeRefs,
@@ -27,11 +35,23 @@
 //
 // 配置（环境变量）：
 //   DEEPSEEK_API_KEY  模型密钥（必填，生产环境在服务器上设置）
+//   SPEECHIFY_API_KEY Speechify 语音密钥（可选；只放服务器环境变量，
+//                     绝不进 U盘/GitHub/客户端。未设置时 /tts 返回 503
+//                     并明示回退本地语音，不假装云端朗读）
+//   SPEECHIFY_VOICE_ID 默认 tinglan（听澜，用户已确认）
+//   SPEECHIFY_MODEL   默认 simba-3.5
 //   DEEPSEEK_MODEL    默认 deepseek-flash
-//   INVITE_CODES      注册邀请码，逗号分隔。未设置时仅本地演示用 AI2026，
-//                     生产环境必须设置自己的邀请码（启动时会打印警告）。
+//   INVITE_CODES      注册邀请码，逗号分隔；可带额度/天数：CODE:500:90
+//                     （500轮、90天到期），不带则用 INITIAL_QUOTA/QUOTA_DAYS。
+//                     未设置时仅本地演示用 AI2026，生产必须设置自己的邀请码。
 //   INITIAL_QUOTA     每用户初始额度（轮），默认 100；每轮成功讲题扣 1，
-//                     额度不足返回 402，上游失败不扣。
+//                     额度不足/已到期返回 402，上游失败不扣。
+//   QUOTA_DAYS        初始有效天数，默认 90；0 表示不过期。
+//   REDEEM_CODES      兑换码，格式同邀请码 CODE:500:90；每账号每码限兑一次。
+//   ADMIN_TOKEN       管理员令牌（人工收款后 /admin/grant 开通）；未设则禁用。
+//   PAYMENT_WECHAT_QR_URL / PAYMENT_ALIPAY_QR_URL  收款码图片地址（可选；
+//                     未设时客户端明示“收款码占位、尚未开通”，不假装能付）。
+//   PAYMENT_CONTACT   收款/开通联系方式说明（可选，如微信号，老师自行填写）。
 //   DATA_FILE         用户/额度持久化文件，默认 server/data.json（含密码
 //                     scrypt 哈希与 token 哈希，不含明文）。以 .db/.sqlite/
 //                     .sqlite3 结尾时改用 SQLite（WAL，Node >= 22.5 内置
@@ -71,13 +91,13 @@ const DEMO_INVITE_CODE = 'AI2026';
 
 export const TUTOR_SYSTEM = `你是中小学一对一私教。学生给你一道题或回答，你不要直接给答案，用提问引导思考，一步一步来。
 只输出一个JSON对象，不要markdown代码块，格式：
-{"say":"对学生说的话，含一个引导问题","boardCommands":[{"type":"text或formula","text":"板书内容","x":30,"y":18,"size":46,"color":"blue或red或ink","regionId":"可选节点id"}],"nodeRefs":["公式节点id"],"expectAnswer":true,"done":false}
-板书每轮只写关键一步，y坐标逐行递增至少60，公式用如 h=½gt^2 的写法。学生答对才推进，答错给提示不推进。`;
+{"say":"对学生说的话，含一个引导问题","boardCommands":[{"type":"text或formula","text":"板书内容","note":"这一步的讲解：为什么这样写、代入了什么、易错在哪","x":30,"y":18,"size":40,"color":"blue或red或ink","regionId":"可选节点id"}],"nodeRefs":["公式节点id"],"expectAnswer":true,"done":false}
+板书必须详细、不跳步：每轮写4到8行完整推导——先写清已知/所求或概念区分，再写公式并逐个符号说明，代入数字时中间结果单独一行（如先写2²=4再写5×4=20），最后才写结果并检查合理性；禁止从公式直接跳到答案。每行一条boardCommand并带note讲解这一步，y坐标逐行递增至少60，公式用如 h=½gt^2 的写法。学生答对才推进，答错给提示不推进。`;
 
 // 看屏讲题（input.image 为题目截图 data URI）时追加：先逐字复述识别到的题目，
 // 再引导提问、不给答案。recognizedQuestion 供客户端核对/展示读题结果。
 export const TUTOR_IMAGE_INSTRUCTION = `学生发来的是题目截图。先逐字识别图中题目（题干和全部选项，含数字、单位和符号），把识别到的题目原文放进JSON的"recognizedQuestion"字段，不要改写、不要补全看不清的字；然后照常只用提问引导思考，不要直接给答案。只输出一个JSON对象，格式：
-{"recognizedQuestion":"识别到的题目原文","say":"对学生说的话，含一个引导问题","boardCommands":[{"type":"text或formula","text":"板书内容","x":30,"y":18,"size":46,"color":"blue或red或ink","regionId":"可选节点id"}],"nodeRefs":["公式节点id"],"expectAnswer":true,"done":false}`;
+{"recognizedQuestion":"识别到的题目原文","say":"对学生说的话，含一个引导问题","boardCommands":[{"type":"text或formula","text":"板书内容","note":"这一步讲解","x":30,"y":18,"size":40,"color":"blue或red或ink","regionId":"可选节点id"}],"nodeRefs":["公式节点id"],"expectAnswer":true,"done":false}`;
 
 // mode=interrupt：学生插话提问，针对当前步骤解答后引导回主线。
 export const TUTOR_INTERRUPT_INSTRUCTION = `学生中途插话提问。先针对他问的这一点、结合当前讲解步骤解答清楚（这个疑问本身可以讲透，但不要直接给出原题的最终答案），然后用一句话把他引导回主线，衔接当前步骤的引导问题。expectAnswer 设为 true，done 设为 false。板书只写解答这个疑问的关键一步。`;
@@ -86,6 +106,51 @@ export const TUTOR_INTERRUPT_INSTRUCTION = `学生中途插话提问。先针对
 export const TUTOR_DEEPDIVE_INSTRUCTION = `学生点击了公式/公理要深挖。详细解说这个公式/公理，say 里依次讲清四点、保持口语不要太长：①定义是什么；②为什么成立（来源或推导思路，用学生能懂的话）；③一个具体例子；④常见误区。boardCommands 逐行写关键公式、例子算式和误区提醒（每行一条，y 坐标逐行递增至少60，逐笔呈现）。最后提一个检查理解的小问题，expectAnswer 设为 true，done 设为 false；不要直接替学生把原题做完。`;
 
 export const TUTOR_MODES = ['tutor', 'interrupt', 'deepdive'];
+
+// Speechify TTS：听澜音色（用户 2026-12-28 试听确认），免费档每月 50 万字。
+export const SPEECHIFY_VOICE_ID = 'tinglan';
+export const SPEECHIFY_MODEL = 'simba-3.5';
+export const MAX_TTS_CHARS = 800; // 单次朗读上限，防额度被一句话刷爆
+
+/** 调 Speechify 合成 mp3。apiKey 只进 Authorization 头，不落日志。 */
+export async function callSpeechify(text, { apiKey, fetchImpl = fetch,
+  voiceId = SPEECHIFY_VOICE_ID, model = SPEECHIFY_MODEL } = {}) {
+  const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (!clean) { const e = new Error('text 不能为空'); e.statusCode = 400; throw e; }
+  if (clean.length > MAX_TTS_CHARS) {
+    const e = new Error(`text 不能超过 ${MAX_TTS_CHARS} 字，请分段朗读`);
+    e.statusCode = 400; throw e;
+  }
+  const t0 = Date.now();
+  const res = await fetchImpl('https://api.speechify.ai/v1/audio/speech', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+    },
+    body: JSON.stringify({
+      input: clean, voice_id: voiceId, language: 'zh-CN',
+      model, audio_format: 'mp3',
+    }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!res.ok) {
+    const e = new Error(`Speechify 返回 ${res.status}`);
+    e.statusCode = 502; throw e;
+  }
+  let data;
+  try { data = await res.json(); } catch {
+    const e = new Error('Speechify 返回无法解析'); e.statusCode = 502; throw e;
+  }
+  if (typeof data?.audio_data !== 'string' || !data.audio_data) {
+    const e = new Error('Speechify 返回为空'); e.statusCode = 502; throw e;
+  }
+  return {
+    audio: Buffer.from(data.audio_data, 'base64'),
+    billableCharacters: data.billable_characters_count ?? null,
+    latencyMs: Date.now() - t0,
+  };
+}
 
 // 只接受图片 data URI（不接受外链 URL，防 SSRF/盗链）；与 src/core/model.js 同步。
 export const IMAGE_DATA_URI_RE = /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
@@ -154,14 +219,15 @@ export function buildTutorMessages(input = {}) {
 export function normalizeBoardCommands(cmds) {
   const colors = new Set(['blue', 'red', 'ink', 'green']);
   let nextY = -Infinity;
-  return (Array.isArray(cmds) ? cmds : []).slice(0, 6).map((c) => {
+  return (Array.isArray(cmds) ? cmds : []).slice(0, 10).map((c) => {
     const size = Math.min(56, Math.max(28, Number(c.size) || 44));
     let y = Number(c.y) || 18;
     if (y < nextY) y = nextY;
     nextY = y + size + 14;
     return {
       type: c.type === 'formula' ? 'formula' : 'text',
-      text: String(c.text ?? '').slice(0, 40),
+      text: String(c.text ?? '').slice(0, 60),
+      ...(c.note ? { note: String(c.note).slice(0, 160) } : {}),
       x: Math.max(10, Number(c.x) || 30), y, size,
       color: colors.has(c.color) ? c.color : 'blue',
       ...(c.regionId ? { regionId: String(c.regionId) } : {}),
@@ -261,12 +327,61 @@ export function parseInviteCodes(value) {
 }
 
 function inviteCodeOk(code, codes) {
-  if (typeof code !== 'string' || !code) return false;
-  const given = Buffer.from(code);
-  return codes.some((c) => {
-    const want = Buffer.from(c);
-    return given.length === want.length && crypto.timingSafeEqual(given, want);
-  });
+  return Boolean(findCode(code, codes));
+}
+/** 解析 CODE 或 CODE:额度:天数；返回 {code, quota|null, days|null} 列表。 */
+export function parseCodedQuota(value) {
+  const list = Array.isArray(value) ? value : parseInviteCodes(value);
+  return list.map((entry) => {
+    const [code, q, d] = String(entry).split(':').map((x) => x.trim());
+    const quota = q !== undefined && q !== '' && Number.isFinite(Number(q))
+      ? Math.max(0, Math.floor(Number(q))) : null;
+    const days = d !== undefined && d !== '' && Number.isFinite(Number(d))
+      ? Math.max(0, Math.floor(Number(d))) : null;
+    return { code, quota, days };
+  }).filter((x) => x.code);
+}
+function findCode(code, entries) {
+  if (typeof code !== 'string' || !code) return null;
+  const given = Buffer.from(code.trim());
+  for (const e of entries) {
+    const want = Buffer.from(e.code);
+    if (given.length === want.length && crypto.timingSafeEqual(given, want)) return e;
+  }
+  return null;
+}
+export const PAYMENT_PLANS = [
+  { id: 'trial', name: '体验包', quota: 100, days: 30, priceText: '价格待老师确认' },
+  { id: 'month', name: '月卡', quota: 500, days: 30, priceText: '价格待老师确认' },
+  { id: 'term', name: '学期卡', quota: 2000, days: 180, priceText: '价格待老师确认' },
+];
+export function quotaInfo(user, now = Date.now()) {
+  const expiresAt = Number(user.expiresAt) || 0;
+  const daysLeft = expiresAt ? Math.ceil((expiresAt - now) / 86400000) : null;
+  return {
+    quotaLeft: user.quota, totalQuota: Number(user.totalQuota) || user.quota + (user.used || 0),
+    used: user.used || 0, expiresAt: expiresAt || null, daysLeft,
+    expired: Boolean(expiresAt && expiresAt < now),
+    expiringSoon: Boolean(expiresAt && daysLeft !== null && daysLeft <= 7 && daysLeft >= 0),
+    lowQuota: user.quota <= 10,
+    usage: {
+      tutorRounds: user.used || 0,
+      ttsCalls: Number(user.ttsCalls) || 0,
+      ttsChars: Number(user.ttsChars) || 0,
+      lastUsedAt: Number(user.lastUsedAt) || null,
+    },
+  };
+}
+function grantQuota(user, quota, days, now = Date.now()) {
+  const q = Math.max(0, Math.floor(Number(quota) || 0));
+  const d = Math.max(0, Math.floor(Number(days) || 0));
+  user.quota = (Number(user.quota) || 0) + q;
+  user.totalQuota = (Number(user.totalQuota) || (Number(user.quota) - q) + (user.used || 0)) + q;
+  if (d > 0) {
+    const base = Math.max(now, Number(user.expiresAt) || 0);
+    user.expiresAt = base + d * 86400000;
+  }
+  return quotaInfo(user, now);
 }
 
 // ---------- 持久化（含哈希不含明文；测试传临时文件） ----------
@@ -293,8 +408,10 @@ function readDataJsonFile(file) {
   }
   data.users ??= {};
   data.tokens ??= {};
-  if (typeof data.users !== 'object' || typeof data.tokens !== 'object') {
-    throw new Error(`数据文件 users/tokens 应为对象：${file}`);
+  data.orders ??= {};
+  if (typeof data.users !== 'object' || typeof data.tokens !== 'object'
+    || typeof data.orders !== 'object') {
+    throw new Error(`数据文件 users/tokens/orders 应为对象：${file}`);
   }
   return data;
 }
@@ -325,7 +442,22 @@ function openSqlite(dataFile) {
                created_at INTEGER NOT NULL DEFAULT 0,
                expires_at INTEGER NOT NULL DEFAULT 0);
              CREATE TABLE IF NOT EXISTS meta (
-               key TEXT PRIMARY KEY, value TEXT NOT NULL);`);
+               key TEXT PRIMARY KEY, value TEXT NOT NULL);
+             CREATE TABLE IF NOT EXISTS orders (
+               id TEXT PRIMARY KEY, username TEXT NOT NULL, plan_id TEXT NOT NULL,
+               quota INTEGER NOT NULL DEFAULT 0, days INTEGER NOT NULL DEFAULT 0,
+               status TEXT NOT NULL DEFAULT 'pending_manual',
+               created_at INTEGER NOT NULL DEFAULT 0,
+               confirmed_at INTEGER NOT NULL DEFAULT 0);`);
+    // 旧库补列（额度/到期/用量），已有列忽略
+    for (const col of ['expires_at INTEGER NOT NULL DEFAULT 0',
+      'total_quota INTEGER NOT NULL DEFAULT 0',
+      'tts_calls INTEGER NOT NULL DEFAULT 0',
+      'tts_chars INTEGER NOT NULL DEFAULT 0',
+      'last_used_at INTEGER NOT NULL DEFAULT 0',
+      "redeemed_json TEXT NOT NULL DEFAULT '[]'"]) {
+      try { db.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch { /* 已有 */ }
+    }
     // 库文件含密码/token 哈希：收紧权限（WAL/SHM 随主文件同目录）
     for (const f of [dataFile, `${dataFile}-wal`, `${dataFile}-shm`]) {
       try { if (fs.existsSync(f)) fs.chmodSync(f, 0o600); } catch { /* 非 POSIX 忽略 */ }
@@ -335,14 +467,29 @@ function openSqlite(dataFile) {
 }
 
 function loadSqliteData(db) {
-  const data = { users: {}, tokens: {} };
+  const data = { users: {}, tokens: {}, orders: {} };
   for (const r of db.prepare('SELECT * FROM users').all()) {
+    let redeemed = [];
+    try { redeemed = JSON.parse(r.redeemed_json || '[]'); } catch { redeemed = []; }
     data.users[r.username] = {
       username: r.username, stage: r.stage, grade: r.grade,
       passwordHash: r.password_hash, quota: r.quota, used: r.used,
-      createdAt: r.created_at,
+      createdAt: r.created_at, expiresAt: r.expires_at || 0,
+      totalQuota: r.total_quota || (r.quota + r.used),
+      ttsCalls: r.tts_calls || 0, ttsChars: r.tts_chars || 0,
+      lastUsedAt: r.last_used_at || 0,
+      redeemed: Array.isArray(redeemed) ? redeemed : [],
     };
   }
+  try {
+    for (const r of db.prepare('SELECT * FROM orders').all()) {
+      data.orders[r.id] = {
+        id: r.id, username: r.username, planId: r.plan_id, quota: r.quota,
+        days: r.days, status: r.status, createdAt: r.created_at,
+        confirmedAt: r.confirmed_at || 0,
+      };
+    }
+  } catch { /* 旧库无 orders 表时 openSqlite 已建，忽略 */ }
   for (const r of db.prepare('SELECT * FROM tokens').all()) {
     data.tokens[r.token_hash] = {
       username: r.username, createdAt: r.created_at, expiresAt: r.expires_at,
@@ -353,16 +500,28 @@ function loadSqliteData(db) {
 
 function saveSqliteData(db, data) {
   const insUser = db.prepare(`INSERT INTO users
-    (username, stage, grade, password_hash, quota, used, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)`);
+    (username, stage, grade, password_hash, quota, used, created_at,
+     expires_at, total_quota, tts_calls, tts_chars, last_used_at, redeemed_json)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const insOrder = db.prepare(`INSERT INTO orders
+    (id, username, plan_id, quota, days, status, created_at, confirmed_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
   const insToken = db.prepare(`INSERT INTO tokens
     (token_hash, username, created_at, expires_at) VALUES (?, ?, ?, ?)`);
   db.exec('BEGIN IMMEDIATE');
   try {
-    db.exec('DELETE FROM tokens; DELETE FROM users;');
+    db.exec('DELETE FROM tokens; DELETE FROM orders; DELETE FROM users;');
     for (const u of Object.values(data.users)) {
       insUser.run(u.username, u.stage ?? '', u.grade ?? '', u.passwordHash,
-        Math.trunc(u.quota) || 0, Math.trunc(u.used) || 0, Math.trunc(u.createdAt) || 0);
+        Math.trunc(u.quota) || 0, Math.trunc(u.used) || 0, Math.trunc(u.createdAt) || 0,
+        Math.trunc(u.expiresAt) || 0, Math.trunc(u.totalQuota) || 0,
+        Math.trunc(u.ttsCalls) || 0, Math.trunc(u.ttsChars) || 0,
+        Math.trunc(u.lastUsedAt) || 0, JSON.stringify(u.redeemed ?? []));
+    }
+    for (const o of Object.values(data.orders ?? {})) {
+      insOrder.run(o.id, o.username, o.planId, Math.trunc(o.quota) || 0,
+        Math.trunc(o.days) || 0, o.status ?? 'pending_manual',
+        Math.trunc(o.createdAt) || 0, Math.trunc(o.confirmedAt) || 0);
     }
     for (const [hash, t] of Object.entries(data.tokens)) {
       insToken.run(hash, t.username, Math.trunc(t.createdAt) || 0, Math.trunc(t.expiresAt) || 0);
@@ -414,7 +573,7 @@ function createStore(dataFile, opts = {}) {
   if (!dataFile) {
     // 纯内存（本地演示/旧测试兼容模式）：深度检查会如实报不可持久化
     return {
-      data: { users: {}, tokens: {} }, save: () => {}, backend: 'memory',
+      data: { users: {}, tokens: {}, orders: {} }, save: () => {}, backend: 'memory',
       health: () => ({ backend: 'memory', writable: false, integrity: false }),
       close: () => {},
     };
@@ -456,7 +615,7 @@ function createStore(dataFile, opts = {}) {
   }
 
   // JSON 后端
-  let data = { users: {}, tokens: {} };
+  let data = { users: {}, tokens: {}, orders: {} };
   if (fs.existsSync(dataFile)) data = readDataJsonFile(dataFile);
   const save = () => {
     fs.mkdirSync(path.dirname(dataFile), { recursive: true });
@@ -496,6 +655,9 @@ const publicUser = (u) => ({ username: u.username, stage: u.stage ?? '', grade: 
  * @param {string} [opts.apiKey] 模型密钥，默认读 DEEPSEEK_API_KEY；注入 fetchImpl
  *   （测试 mock / 本地保险库代理）时可不传，本进程不接触明文密钥。
  * @param {Function} [opts.fetchImpl] 上游 fetch 注入（测试/本地代理用）
+ * @param {string} [opts.speechifyApiKey] Speechify 密钥，默认读
+ *   SPEECHIFY_API_KEY；未配置时 /tts 明示回退本地语音
+ * @param {Function} [opts.speechifyFetchImpl] Speechify fetch 注入（测试用）
  * @param {string} [opts.model] 默认 DEEPSEEK_MODEL 或 deepseek-flash
  * @param {string} [opts.dataFile] 持久化文件；不传为纯内存演示模式。
  *   .db/.sqlite/.sqlite3 结尾用 SQLite，其余用 JSON（见 detectDataBackend）
@@ -661,12 +823,35 @@ document.getElementById('send').onclick=function(){
 export function createRelayServer(opts = {}) {
   const apiKey = opts.apiKey ?? process.env.DEEPSEEK_API_KEY;
   const fetchImpl = opts.fetchImpl;
+  const speechifyApiKey = opts.speechifyApiKey ?? process.env.SPEECHIFY_API_KEY;
+  const speechifyFetchImpl = opts.speechifyFetchImpl;
+  const speechifyVoiceId = opts.speechifyVoiceId
+    ?? process.env.SPEECHIFY_VOICE_ID ?? SPEECHIFY_VOICE_ID;
+  const speechifyModel = opts.speechifyModel
+    ?? process.env.SPEECHIFY_MODEL ?? SPEECHIFY_MODEL;
   const model = opts.model ?? process.env.DEEPSEEK_MODEL ?? DEFAULT_MODEL;
-  const inviteCodes = parseInviteCodes(opts.inviteCodes ?? process.env.INVITE_CODES);
+  const inviteEntries = parseCodedQuota(opts.inviteCodes ?? process.env.INVITE_CODES);
+  const inviteCodes = inviteEntries.map((e) => e.code);
+  const redeemEntries = parseCodedQuota(opts.redeemCodes ?? process.env.REDEEM_CODES ?? '');
+  const adminToken = opts.adminToken ?? process.env.ADMIN_TOKEN ?? '';
+  const paymentInfo = {
+    plans: PAYMENT_PLANS,
+    wechatQrUrl: opts.wechatQrUrl ?? process.env.PAYMENT_WECHAT_QR_URL ?? '',
+    alipayQrUrl: opts.alipayQrUrl ?? process.env.PAYMENT_ALIPAY_QR_URL ?? '',
+    contact: opts.paymentContact ?? process.env.PAYMENT_CONTACT ?? '',
+  };
+  paymentInfo.configured = Boolean(paymentInfo.wechatQrUrl || paymentInfo.alipayQrUrl);
+  paymentInfo.notice = paymentInfo.configured
+    ? '扫码付款后请联系老师确认开通；付款不会自动到账，老师确认后额度才增加。'
+    : '收款码占位：微信/支付宝收款尚未开通，请联系老师开通额度，不要向任何陌生二维码付款。';
   const envQuota = Number(process.env.INITIAL_QUOTA);
   const initialQuota = opts.initialQuota
     ?? (process.env.INITIAL_QUOTA && Number.isFinite(envQuota)
       ? Math.max(0, Math.floor(envQuota)) : 100);
+  const envDays = Number(process.env.QUOTA_DAYS);
+  const initialDays = opts.initialDays
+    ?? (process.env.QUOTA_DAYS && Number.isFinite(envDays)
+      ? Math.max(0, Math.floor(envDays)) : 90);
   const requireAuth = opts.requireAuth
     ?? (process.env.REQUIRE_AUTH === 'true'
       || Boolean(opts.dataFile || opts.inviteCodes || opts.initialQuota !== undefined));
@@ -703,6 +888,7 @@ export function createRelayServer(opts = {}) {
     tutor: envInt('RATE_LIMIT_TUTOR', 30),
     pair: envInt('RATE_LIMIT_PAIR', 30),
     upload: envInt('RATE_LIMIT_UPLOAD', 20),
+    tts: envInt('RATE_LIMIT_TTS', 60),
     ...(opts.rateLimits ?? {}),
   };
   const buckets = new Map();
@@ -784,6 +970,8 @@ export function createRelayServer(opts = {}) {
       data,
       disk,
       modelConfigured: Boolean(apiKey || fetchImpl),
+      ttsConfigured: Boolean(speechifyApiKey || speechifyFetchImpl),
+      ttsVoice: speechifyVoiceId,
       demoInviteCode: inviteCodes.includes(DEMO_INVITE_CODE),
       requireAuth,
       trustProxy,
@@ -837,15 +1025,20 @@ export function createRelayServer(opts = {}) {
         if (typeof password !== 'string' || password.length < 6 || password.length > 128) {
           return fail(400, '密码需为 6-128 位');
         }
-        if (!inviteCodeOk(inviteCode, inviteCodes)) return fail(403, '邀请码不正确');
+        const invite = findCode(inviteCode, inviteEntries);
+        if (!invite) return fail(403, '邀请码不正确');
         const name = username.trim();
         if (store.data.users[name]) return fail(409, '用户名已被注册');
+        const q0 = invite.quota ?? initialQuota;
+        const d0 = invite.days ?? initialDays;
         const user = {
           username: name,
           stage: typeof stage === 'string' ? stage.slice(0, 20) : '',
           grade: typeof grade === 'string' ? grade.slice(0, 20) : '',
           passwordHash: hashPassword(password),
-          quota: initialQuota, used: 0, createdAt: Date.now(),
+          quota: q0, totalQuota: q0, used: 0, createdAt: Date.now(),
+          expiresAt: d0 > 0 ? Date.now() + d0 * 86400000 : 0,
+          ttsCalls: 0, ttsChars: 0, lastUsedAt: 0, redeemed: [],
         };
         store.data.users[name] = user;
         const token = issueToken(user);
@@ -854,7 +1047,7 @@ export function createRelayServer(opts = {}) {
           delete store.data.tokens[hashToken(token)];
           return fail(500, '服务器保存失败，请稍后再试');
         }
-        return send(200, { token, user: publicUser(user), quota: user.quota });
+        return send(200, { token, user: publicUser(user), quota: user.quota, quotaInfo: quotaInfo(user) });
       }
 
       if (req.method === 'POST' && pathname === '/auth/login') {
@@ -873,13 +1066,132 @@ export function createRelayServer(opts = {}) {
           delete store.data.tokens[hashToken(token)];
           return fail(500, '服务器保存失败，请稍后再试');
         }
-        return send(200, { token, user: publicUser(user), quota: user.quota });
+        return send(200, { token, user: publicUser(user), quota: user.quota, quotaInfo: quotaInfo(user) });
       }
 
       if (req.method === 'GET' && pathname === '/me') {
         const user = authenticate(req);
         if (!user) return fail(401, '未登录或登录已过期');
-        return send(200, { user: publicUser(user), quota: user.quota, used: user.used });
+        return send(200, {
+          user: publicUser(user), quota: user.quota, used: user.used,
+          quotaInfo: quotaInfo(user), usage: quotaInfo(user).usage,
+        });
+      }
+
+      if (req.method === 'GET' && pathname === '/payment/info') {
+        return send(200, paymentInfo);
+      }
+
+      if (req.method === 'POST' && pathname === '/payment/order') {
+        const user = authenticate(req);
+        if (!user) return fail(401, '请先登录');
+        const retry = rateLimited(`order:${user.username}`, 10);
+        if (retry) return fail(429, '请求过于频繁，请稍后再试', { 'Retry-After': String(retry) });
+        const { planId } = await readJson(req);
+        const plan = PAYMENT_PLANS.find((x) => x.id === planId);
+        if (!plan) return fail(400, '套餐不存在');
+        store.data.orders ??= {};
+        const order = {
+          id: `ord_${crypto.randomBytes(8).toString('hex')}`,
+          username: user.username, planId: plan.id, quota: plan.quota,
+          days: plan.days, status: 'pending_manual', createdAt: Date.now(), confirmedAt: 0,
+        };
+        store.data.orders[order.id] = order;
+        try { store.save(); } catch {
+          delete store.data.orders[order.id];
+          return fail(500, '服务器保存失败，请稍后再试');
+        }
+        return send(200, {
+          order, payment: paymentInfo,
+          notice: paymentInfo.configured
+            ? '订单已创建（待老师确认）：扫码付款后联系老师，确认后额度才增加。'
+            : '订单已创建（待老师确认）：收款码尚未开通，请联系老师开通，不要向陌生二维码付款。',
+        });
+      }
+
+      if (req.method === 'POST' && pathname === '/quota/redeem') {
+        const user = authenticate(req);
+        if (!user) return fail(401, '请先登录');
+        const retry = rateLimited(`redeem:${user.username}`, 10);
+        if (retry) return fail(429, '请求过于频繁，请稍后再试', { 'Retry-After': String(retry) });
+        const { code } = await readJson(req);
+        const entry = findCode(code, redeemEntries);
+        if (!entry) return fail(403, '兑换码不正确');
+        user.redeemed ??= [];
+        const mark = hashToken(entry.code);
+        if (user.redeemed.includes(mark)) return fail(409, '这个兑换码你已经用过了');
+        const info = grantQuota(user, entry.quota ?? initialQuota, entry.days ?? initialDays);
+        user.redeemed.push(mark);
+        try { store.save(); } catch { return fail(500, '服务器保存失败，请稍后再试'); }
+        return send(200, { ok: true, quota: user.quota, quotaInfo: info });
+      }
+
+      if (req.method === 'POST' && (pathname === '/admin/grant' || pathname === '/admin/order/confirm')) {
+        if (!adminToken) return fail(503, '服务器未配置 ADMIN_TOKEN，人工开通未启用');
+        const given = Buffer.from(String(req.headers['x-admin-token'] ?? ''));
+        const want = Buffer.from(adminToken);
+        if (given.length !== want.length || !crypto.timingSafeEqual(given, want)) {
+          return fail(403, '管理员令牌不正确');
+        }
+        const body = await readJson(req);
+        if (pathname === '/admin/grant') {
+          const target = store.data.users[String(body.username ?? '').trim()];
+          if (!target) return fail(404, '用户不存在');
+          const info = grantQuota(target, body.quota, body.days);
+          try { store.save(); } catch { return fail(500, '服务器保存失败'); }
+          return send(200, { ok: true, username: target.username, quotaInfo: info });
+        }
+        const order = (store.data.orders ?? {})[String(body.orderId ?? '')];
+        if (!order) return fail(404, '订单不存在');
+        if (order.status === 'confirmed') return fail(409, '订单已确认过');
+        const target = store.data.users[order.username];
+        if (!target) return fail(404, '订单用户不存在');
+        const info = grantQuota(target, order.quota, order.days);
+        order.status = 'confirmed'; order.confirmedAt = Date.now();
+        try { store.save(); } catch { return fail(500, '服务器保存失败'); }
+        return send(200, { ok: true, order, quotaInfo: info });
+      }
+
+      if (req.method === 'POST' && pathname === '/tts') {
+        const hasToken = /^Bearer\s+/i.test(req.headers.authorization ?? '');
+        const user = authenticate(req);
+        if (hasToken && !user) return fail(401, '登录已过期，请重新登录');
+        if (!user && requireAuth) return fail(401, '请先登录');
+        const retry = rateLimited(`tts:${user?.username ?? ip}`, rl.tts);
+        if (retry) return fail(429, '请求过于频繁，请稍后再试', { 'Retry-After': String(retry) });
+        if (!speechifyApiKey && !speechifyFetchImpl) {
+          return send(503, {
+            error: '服务器未配置 SPEECHIFY_API_KEY，云端语音未开通',
+            fallback: 'local',
+            message: '已回退本地语音朗读',
+          });
+        }
+        const input = await readJson(req);
+        const result = await callSpeechify(input?.text, {
+          apiKey: speechifyApiKey,
+          fetchImpl: speechifyFetchImpl ?? fetch,
+          voiceId: speechifyVoiceId, model: speechifyModel,
+        });
+        if (user) {
+          user.ttsCalls = (Number(user.ttsCalls) || 0) + 1;
+          user.ttsChars = (Number(user.ttsChars) || 0)
+            + (Number(result.billableCharacters) || String(input?.text ?? '').length);
+          user.lastUsedAt = Date.now();
+          try { store.save(); } catch { console.error('语音用量持久化失败'); }
+        }
+        res.writeHead(200, {
+          'Content-Type': 'audio/mpeg',
+          'Content-Length': result.audio.length,
+          'Access-Control-Allow-Origin': corsOrigin,
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Expose-Headers': 'X-TTS-Voice, X-TTS-Billable-Characters',
+          'X-TTS-Voice': speechifyVoiceId,
+          ...(result.billableCharacters != null
+            ? { 'X-TTS-Billable-Characters': String(result.billableCharacters) } : {}),
+          'Cache-Control': 'no-store',
+        });
+        return res.end(result.audio);
       }
 
       if (req.method === 'POST' && pathname === '/tutor') {
@@ -896,9 +1208,19 @@ export function createRelayServer(opts = {}) {
         }
         const messages = buildTutorMessages(input); // mode/图片非法 400，不扣额度不调上游
         if (user) {
+          const info0 = quotaInfo(user);
+          if (info0.expired) {
+            return send(402, {
+              error: '额度已到期，请联系老师续费开通', expired: true,
+              quotaLeft: user.quota, quota: user.quota, quotaInfo: info0,
+            });
+          }
           const available = user.quota - (pending.get(user.username) ?? 0);
           if (available <= 0) {
-            return send(402, { error: '额度不足，请联系老师充值', quotaLeft: 0, quota: 0 });
+            return send(402, {
+              error: '额度不足，请联系老师充值', quotaLeft: 0, quota: 0,
+              quotaInfo: info0,
+            });
           }
           pending.set(user.username, (pending.get(user.username) ?? 0) + 1);
         }
@@ -907,10 +1229,11 @@ export function createRelayServer(opts = {}) {
           if (user) { // 上游成功才扣 1 轮
             user.quota -= 1;
             user.used += 1;
+            user.lastUsedAt = Date.now();
             try { store.save(); } catch { console.error('额度持久化失败（内存中已扣）'); }
           }
           const quotaLeft = user ? user.quota : null;
-          return send(200, { ...result, quotaLeft, quota: quotaLeft });
+          return send(200, { ...result, quotaLeft, quota: quotaLeft, quotaInfo: user ? quotaInfo(user) : null });
         } finally {
           if (user) pending.set(user.username, Math.max(0, (pending.get(user.username) ?? 1) - 1));
         }
@@ -1028,6 +1351,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   }
   if (!process.env.DEEPSEEK_API_KEY) {
     console.warn('警告：未设置 DEEPSEEK_API_KEY，/tutor 将返回 500');
+  }
+  if (!process.env.SPEECHIFY_API_KEY) {
+    console.warn('提示：未设置 SPEECHIFY_API_KEY，/tts 将明示回退本地语音');
   }
   const server = createRelayServer({ dataFile, requireAuth: true });
   server.listen(port, host, () => console.log(
