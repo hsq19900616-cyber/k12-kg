@@ -343,9 +343,9 @@ export function parseCodedQuota(value) {
 }
 function findCode(code, entries) {
   if (typeof code !== 'string' || !code) return null;
-  const given = Buffer.from(code.trim());
+  const given = Buffer.from(code.trim().toLowerCase());
   for (const e of entries) {
-    const want = Buffer.from(e.code);
+    const want = Buffer.from(e.code.trim().toLowerCase());
     if (given.length === want.length && crypto.timingSafeEqual(given, want)) return e;
   }
   return null;
@@ -972,7 +972,7 @@ export function createRelayServer(opts = {}) {
       modelConfigured: Boolean(apiKey || fetchImpl),
       ttsConfigured: Boolean(speechifyApiKey || speechifyFetchImpl),
       ttsVoice: speechifyVoiceId,
-      demoInviteCode: inviteCodes.includes(DEMO_INVITE_CODE),
+      demoInviteCode: inviteCodes.some((c) => c.trim().toLowerCase() === DEMO_INVITE_CODE.toLowerCase()),
       requireAuth,
       trustProxy,
     };
