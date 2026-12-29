@@ -721,7 +721,7 @@ body.loggedout .bottomnav{display:none}
 </style></head><body>
 
 
-<div id="modelBadge" class="modelbadge sim" role="status" aria-label="讲解模式状态"><b id="modelBadgeMain">模拟讲解</b><span id="modelBadgeSub">未填服务器地址</span></div>
+<div id="modelBadge" class="modelbadge sim" role="status" aria-label="讲解模式状态"><b id="modelBadgeMain">模拟讲解</b><span id="modelBadgeSub">正在连接服务器…</span></div>
 <div id="offlineBar" class="offlinebar" role="status"></div>
 <main id="loginPage" class="page"><div class="authwrap">
  <section class="authcard">
@@ -756,10 +756,10 @@ body.loggedout .bottomnav{display:none}
   <p class="sub" style="text-align:center;margin-top:10px">家长用绑定码进入，不用孩子的账号密码（体验版模拟绑定）。</p>
   <div class="serverbox" style="margin-top:18px">
    <div class="field"><label>真模型服务器地址（已预填）</label><input id="serverBaseLogin" value="https://k12-kg-production.up.railway.app" placeholder="如 https://服务器地址（开通后发放）" inputmode="url" autocomplete="off" style="text-transform:none"></div>
-   <div class="serverbtns"><button id="serverSaveLogin">保存地址</button><button id="serverTestLogin">测试连接</button><button id="serverClearLogin">清除</button></div>
+   <div class="serverbtns"><button id="serverSaveLogin">保存地址</button><button id="serverTestLogin">测试连接</button><button id="serverClearLogin">恢复默认</button></div>
    <div class="servermsg" id="serverMsgLogin"></div>
   </div>
-  <div class="authnote" id="authModeNote">未填服务器地址：体验版演示邀请码 <b>AI2026</b>，账号只存本机，讲解为模拟。填上已开通的服务器地址并登录后，注册/登录与讲题才走真模型。</div>
+  <div class="authnote" id="authModeNote">服务器地址已预填，<b>注册/登录走服务器校验</b>，正式邀请码由服务器核对；只有断网连不上服务器时，演示码 <b>AI2026</b> 才能本地注册。</div>
  </section>
 </div></main>
 
@@ -928,7 +928,7 @@ body.loggedout .bottomnav{display:none}
    <div class="serverbox">
     <div class="setrow" style="border-top:0"><div>真模型服务器<span>填地址并登录服务器账号后，拍照/说题走真模型识别讲解；不填或连不上自动模拟并明示原因</span></div><span class="tag" id="serverStateMine">模拟讲解</span></div>
     <div class="field" style="margin-top:2px"><label>服务器地址（已预填）</label><input id="serverBaseMine" value="https://k12-kg-production.up.railway.app" placeholder="如 https://服务器地址（开通后发放）" inputmode="url" autocomplete="off" style="text-transform:none"></div>
-    <div class="serverbtns"><button id="serverSaveMine">保存地址</button><button id="serverTestMine">测试连接</button><button id="serverClearMine">清除</button></div>
+    <div class="serverbtns"><button id="serverSaveMine">保存地址</button><button id="serverTestMine">测试连接</button><button id="serverClearMine">恢复默认</button></div>
     <div class="servermsg" id="serverMsgMine"></div>
    </div>
   </div>
@@ -3005,7 +3005,7 @@ renderStudy();
    if(name.length<2){$('regErr').textContent='用户名至少 2 个字，自己取一个好记的';return}
    if(S.accounts[name]){$('regErr').textContent='这个用户名在这台设备上已注册，换一个或直接登录';return}
    if(!invite){$('regErr').textContent='请填写邀请码（开通时发放的那个；体验版演示码 AI2026）';return}
-   if(invite.toLowerCase()!==DEMO_INVITE.toLowerCase()){$('regErr').textContent='邀请码不对。体验版演示邀请码是 AI2026，正式版填发放给你的邀请码';return}
+   if(invite.toLowerCase()!==DEMO_INVITE.toLowerCase()){$('regErr').textContent='正式邀请码必须联网由服务器校验，当前没连上服务器，邀请码还没校验；演示码 AI2026 只在断网时本地注册';return}
    if(pw.length<6){$('regErr').textContent='密码至少 6 位';return}
    if(pw!==pw2){$('regErr').textContent='两次输入的密码不一样，再对一遍';return}
    $('regErr').textContent='';$('regPassword').value='';$('regPassword2').value='';
@@ -3377,9 +3377,13 @@ renderStudy();
 // ===== 真模型开关：填服务器地址走真模型，未填/连不上明示并用模拟讲解 =====
 (function(){
  const $=id=>document.getElementById(id);
- const BASE_KEY='usbTutorServerBase',TOKEN_KEY='usbTutorServerToken',DEFAULT_BASE='https://k12-kg-production.up.railway.app'; const storedBase=localStorage.getItem(BASE_KEY); let base=(storedBase==='__CLEARED__'?'':(!storedBase||!storedBase.trim()?DEFAULT_BASE:storedBase)).trim().replace(/\/+$/,''); if(storedBase!==base&&storedBase!=='__CLEARED__')localStorage.setItem(BASE_KEY,base);
+ const BASE_KEY='usbTutorServerBase',TOKEN_KEY='usbTutorServerToken',DEFAULT_BASE='https://k12-kg-production.up.railway.app';
+ function normalizeBase(v,fallback){const s=String(v||'').trim().replace(/\/+$/,'');if(/^https?:\/\/[^\s]+$/i.test(s))return s;const f=String(fallback||'').trim().replace(/\/+$/,'');return /^https?:\/\/[^\s]+$/i.test(f)?f:DEFAULT_BASE}
+ let base=normalizeBase(localStorage.getItem(BASE_KEY));localStorage.setItem(BASE_KEY,base);
+ function forceBase(preferred){base=normalizeBase(preferred,base);localStorage.setItem(BASE_KEY,base);if(typeof syncInputs==='function')syncInputs();return base}
+ window.__usbTutorServerBase=function(){return forceBase()};window.__usbTutorForceServerBase=forceBase;
  let authToken=localStorage.getItem(TOKEN_KEY)||'';
- let connected=false,connectReason=base?'正在连接服务器…':'未填服务器地址';
+ let connected=false,connectReason='正在连接服务器…';
  let modelConfigured=null; // null=未知(旧服务器无深度检查) false=服务器未配模型密钥,徽章不得显示真模型
  let quotaLeft=null,quotaTotal=null;
  try{const q=JSON.parse(localStorage.getItem('usbTutorQuota')||'null');if(q){quotaLeft=q.left;quotaTotal=q.total}}catch(e){}
@@ -3406,7 +3410,6 @@ renderStudy();
    $('modelBadgeMain').textContent=real?'真模型':'模拟讲解';
    let sub;
    if(real)sub=quotaText()||'已连接服务器';
-   else if(!base)sub='未填服务器地址';
    else if(!connected)sub=connectReason||'连接失败';
    else if(modelConfigured===false)sub='服务器模型未配置 · 模拟讲解';
    else if(!authToken)sub='服务器已连通 · 未登录服务器账号';
@@ -3439,33 +3442,45 @@ renderStudy();
    const brandSmall=document.querySelector('.panel .brand small');
    if(brandSmall)brandSmall.textContent=real?'U盘版 · 已连接真模型服务器':'U盘版 · 模拟讲解（未接真模型）';
    const authNote=$('authModeNote');
-   if(authNote)authNote.innerHTML=base
-     ?(connected?'已填服务器地址且连通：<b>注册/登录走服务器校验</b>，邀请码由服务器核对。失败会明示原因，不会偷偷改成本地账号；也可以点「先游客体验」用模拟讲解。'
-                :'已填服务器地址但<b>连接失败</b>（'+esc(connectReason)+'）：注册/登录会明示失败，不会偷偷改成本地账号；可先游客体验模拟讲解，或改地址后重试。')
-     :'未填服务器地址：体验版演示邀请码 <b>AI2026</b>，账号只存本机，讲解为模拟。填上已开通的服务器地址并登录后，注册/登录与讲题才走真模型。';
+   if(authNote)authNote.innerHTML=connected
+     ?'服务器已连通：<b>注册/登录走服务器校验</b>，正式邀请码由服务器核对；演示码 <b>AI2026</b> 只在断网时本地注册。'
+     :'服务器地址已预填，注册/登录先连服务器校验（'+esc(connectReason)+'）；正式邀请码不会在本地判定对错，只有断网时演示码 <b>AI2026</b> 才能本地注册。';
  }
  async function fetchJSON(path,opts,timeoutMs){
-   const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),timeoutMs||15000);
-   try{
-     const r=await fetch(base+path,Object.assign({},opts,{signal:ctrl.signal}));
-     let data=null;const txt=await r.text();
-     try{data=txt?JSON.parse(txt):null}catch(e){data={message:txt}}
-     if(!r.ok){const err=new Error((data&&(data.message||data.error))||('服务器返回 '+r.status));err.status=r.status;err.data=data;throw err}
-     return data||{};
-   }catch(e){
-     if(e.name==='AbortError')throw new Error('连接超时，服务器没响应');
-     if(e instanceof TypeError)throw new Error('连不上服务器（地址不对、服务器没开或跨域被拦）');
-     throw e;
-   }finally{clearTimeout(timer)}
+   // iOS 文件预览是 file:// 不透明源：application/json 会触发预检且易被
+   // 预览容器拦截。无 Authorization 的 POST 改 text/plain 简单请求免预检
+   // （服务器按 JSON 解析 body，不看 Content-Type）；失败自动重试 2 次。
+   let lastErr=null;
+   for(let attempt=0;attempt<3;attempt++){
+     const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),timeoutMs||30000);
+     try{
+       const o=Object.assign({},opts);
+       const hdrs=Object.assign({},o.headers||{});
+       const hasAuth=Object.keys(hdrs).some(k=>k.toLowerCase()==='authorization');
+       if(o.method==='POST'&&!hasAuth)hdrs['Content-Type']='text/plain;charset=utf-8';
+       o.headers=hdrs;o.mode='cors';o.credentials='omit';o.cache='no-store';o.signal=ctrl.signal;
+       const r=await fetch(base+path,o);
+       let data=null;const txt=await r.text();
+       try{data=txt?JSON.parse(txt):null}catch(e){data={message:txt}}
+       if(!r.ok){const err=new Error((data&&(data.message||data.error))||('服务器返回 '+r.status));err.status=r.status;err.data=data;throw err}
+       return data||{};
+     }catch(e){
+       if(e.status)throw e;
+       lastErr=(e.name==='AbortError')?new Error('连接超时，服务器没响应')
+         :(e instanceof TypeError)?new Error('连不上服务器（'+(e.message||'网络被拦')+'）'):e;
+       if(attempt<2)await new Promise(r=>setTimeout(r,800*(attempt+1)));
+     }finally{clearTimeout(timer)}
+   }
+   throw lastErr||new Error('连不上服务器');
  }
  async function checkHealth(showMsg){
-   if(!base){connected=false;connectReason='未填服务器地址';renderBadge();return false}
+   forceBase();
    connectReason='正在连接服务器…';renderBadge();
    try{
      // 深度检查:服务器没配模型密钥时浅检查仍 ok,徽章会误报真模型;
      // deep 返回 503 时 body 里仍有 checks,能连上就以 checks 为准。
      let deep=null;
-     try{ deep=await fetchJSON('/health?deep=1',{method:'GET'},6000); }
+     try{ deep=await fetchJSON('/health?deep=1',{method:'GET'},20000); }
      catch(e2){ if(e2&&e2.data&&e2.data.checks)deep=e2.data; else throw e2; }
      connected=true;
      modelConfigured=(deep&&deep.checks&&typeof deep.checks.modelConfigured==='boolean')?deep.checks.modelConfigured:null;
@@ -3491,14 +3506,14 @@ renderStudy();
    try{return await saveBaseInner(fromId,test)}finally{if(btnEl){btnEl.disabled=false;btnEl.textContent=_oldBtn}}
  }
  async function saveBaseInner(fromId,test){
-   const raw=($(fromId).value||'').trim().replace(/\/+$/,'');
-   if(raw&&!/^https?:\/\//i.test(raw)){serverMsg('地址要以 http:// 或 https:// 开头，如 https://服务器地址（开通后发放）',false);return}
+   const rawInput=($(fromId).value||'').trim().replace(/\/+$/,'');
+   if(rawInput&&!/^https?:\/\/[^\s]+$/i.test(rawInput)){forceBase();serverMsg('地址要以 http:// 或 https:// 开头；已恢复可用服务器地址 '+base,false);return}
+   const raw=rawInput||DEFAULT_BASE;
    const changed=raw!==base;
-   base=raw;
-   localStorage.setItem(BASE_KEY,base||'__CLEARED__');
+   base=normalizeBase(raw);
+   localStorage.setItem(BASE_KEY,base);
    if(changed&&authToken){authToken='';localStorage.removeItem(TOKEN_KEY);quotaLeft=null;quotaTotal=null}
    syncInputs();
-   if(!base){connected=false;connectReason='未填服务器地址';renderBadge();serverMsg(test?'还没填服务器地址，先填上地址再点「测试连接」；当前为模拟讲解。':'服务器地址已清空，当前为模拟讲解。',true);return}
    serverMsg('地址已保存，正在测试连接…',true);
    const ok=await checkHealth(false);
    serverMsg(ok?('连接成功：'+base+' 有响应。'+(modelConfigured===false?'但服务器模型还没配置，讲题暂时是模拟演示。':changed?'地址变了需重新登录服务器账号，退出后在登录页注册/登录。':authToken?'已登录，可真模型讲题。':'请退出后在登录页注册/登录服务器账号。'))
@@ -3512,7 +3527,7 @@ renderStudy();
    const b=$(btn);if(b)b.onclick=()=>saveBase(inp,true,b);
  });
  [['serverClearMine','serverBaseMine'],['serverClearLogin','serverBaseLogin']].forEach(([btn,inp])=>{
-   const b=$(btn);if(b)b.onclick=()=>{$(inp).value='';saveBase(inp,false,b)};
+   const b=$(btn);if(b)b.onclick=()=>{$(inp).value=DEFAULT_BASE;saveBase(inp,false,b)};
  });
  syncInputs();
 
@@ -3553,6 +3568,7 @@ renderStudy();
    renderBadge();showPage('home');
  }
  async function serverAuth(kind){
+   forceBase(($('serverBaseLogin')||{}).value);
    const errEl=$(kind==='reg'?'regErr':'loginErr');
    const btn=$(kind==='reg'?'regBtn':'loginBtn');
    const name=$(kind==='reg'?'regName':'loginName').value.trim();
@@ -3572,7 +3588,7 @@ renderStudy();
    errEl.textContent='';btn.disabled=true;const oldTxt=btn.textContent;btn.textContent='正在连服务器…';
    try{
      const data=await fetchJSON(kind==='reg'?'/auth/register':'/auth/login',
-       {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)},15000);
+       {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)},30000);
      if(!data.token)throw new Error('服务器没返回登录凭证，请联系发放方');
      connected=true;
      $('loginPassword').value='';$('regPassword').value='';$('regPassword2').value='';
@@ -3581,15 +3597,27 @@ renderStudy();
    }catch(e){
      connected=connected&&e.status?connected:false;
      if(!e.status)connectReason='连接失败：'+e.message;
-     errEl.textContent=(kind==='reg'?'注册':'登录')+'失败：'+e.message+'。没有改成本地账号——可检查服务器地址/邀请码后重试，或点「先游客体验」用模拟讲解。';
+     const offline=!e.status;
+     const demoReg=offline&&kind==='reg'&&invite.toLowerCase()==='ai2026';
+     let localLogin=false;
+     if(offline&&kind==='login'){try{const st=JSON.parse(localStorage.getItem('usbTutorAccountV1')||'{}');localLogin=!!(st.accounts&&st.accounts[name]&&st.accounts[name].passHash)}catch(_e){}}
+     if(demoReg||localLogin){
+       errEl.textContent='连不上服务器，已按离线方式使用本机演示账号；联网后正式邀请码仍由服务器校验。';
+       window.__usbTutorAllowLocalDemoOnce=true;btn.disabled=false;btn.textContent=oldTxt;btn.click();renderBadge();return;
+     }
+     errEl.textContent=offline
+       ?((kind==='reg'?'注册':'登录')+'失败：连不上服务器（'+e.message+'）。'+(kind==='reg'?'正式邀请码还没校验，不是邀请码不对；联网后重试。演示码 AI2026 只在断网时本地注册。':'联网后重试。'))
+       :((kind==='reg'?'注册':'登录')+'失败：'+e.message+'。请检查邀请码/账号后重试，或点「先游客体验」。');
      renderBadge();
    }finally{btn.disabled=false;btn.textContent=oldTxt}
  }
  document.addEventListener('click',e=>{
-   if(!base){const inp=$('serverBaseLogin');const v=inp?(inp.value||'').trim().replace(/\/+$/,''):'';if(v){base=v;localStorage.setItem(BASE_KEY,base);syncInputs()}}
-   if(!base)return;
-   if(e.target.closest('#loginBtn')){e.preventDefault();e.stopPropagation();serverAuth('login')}
-   else if(e.target.closest('#regBtn')){e.preventDefault();e.stopPropagation();serverAuth('reg')}
+   const isLogin=e.target.closest&&e.target.closest('#loginBtn');
+   const isReg=e.target.closest&&e.target.closest('#regBtn');
+   if(!isLogin&&!isReg)return;
+   if(window.__usbTutorAllowLocalDemoOnce){window.__usbTutorAllowLocalDemoOnce=false;return}
+   forceBase(($('serverBaseLogin')||{}).value);
+   e.preventDefault();e.stopPropagation();serverAuth(isReg?'reg':'login');
  },true);
  const logoutBtn=$('logoutBtn');
  if(logoutBtn)logoutBtn.addEventListener('click',()=>{authToken='';localStorage.removeItem(TOKEN_KEY);quotaLeft=null;quotaTotal=null;history=[];renderBadge()});
@@ -4089,7 +4117,7 @@ renderStudy();
   // 云端语音走自有中转 /tts（Speechify 听澜），密钥只在服务器，客户端不接触。
   const engine=localStorage.getItem('usb-tutor-voice-engine')||'cloud';
   if(engine!=='cloud')return null;
-  const base=(localStorage.getItem('usbTutorServerBase')||'').trim().replace(/\/+$/,'');
+  const stored=(localStorage.getItem('usbTutorServerBase')||'').trim().replace(/\/+$/,'');const base=/^https?:\/\/[^\s]+$/i.test(stored)?stored:'https://k12-kg-production.up.railway.app';if(stored!==base)localStorage.setItem('usbTutorServerBase',base);
   const token=localStorage.getItem('usbTutorServerToken')||'';
   return (base&&token)?{base:base,token:token}:null}
  async function cloudSpeak(full,seq){
@@ -4444,7 +4472,7 @@ renderStudy();
    account:read('usbTutorAccountV1')||acct(), // 账号/档案/好友/社交与朗读开关
    opt:read('usbTutorOptV1')||opt(),          // 错题/计划/经验/徽章/难度进度（未落盘时取内存态）
    plus:JSON.parse(JSON.stringify(P)),  // 老师声音/家长设置/引导状态
-   serverBase:localStorage.getItem('usbTutorServerBase')||''}}
+   serverBase:(function(){var s=(localStorage.getItem('usbTutorServerBase')||'').trim().replace(/\/+$/,'');return /^https?:\/\/[^\s]+$/i.test(s)?s:'https://k12-kg-production.up.railway.app'})()}}
  function bindBackup(){
   const msg=$('backupMsg');
   const exp=$('exportBackupBtn');
@@ -4471,7 +4499,7 @@ renderStudy();
      localStorage.setItem('usbTutorAccountV1',JSON.stringify(d.account));
      if(d.opt)localStorage.setItem('usbTutorOptV1',JSON.stringify(d.opt));
      if(d.plus)localStorage.setItem(KEY,JSON.stringify(d.plus));
-     if(d.serverBase)localStorage.setItem('usbTutorServerBase',d.serverBase);
+     localStorage.setItem('usbTutorServerBase',/^https?:\/\/[^\s]+$/i.test(String(d.serverBase||'').trim())?String(d.serverBase).trim().replace(/\/+$/,''):'https://k12-kg-production.up.railway.app');
     }catch(e){msg.textContent='导入失败：本机存储写入出错。';return}
     msg.className='backupmsg ok';msg.textContent='导入成功，正在刷新恢复账号档案、错题与计划进度…';
     toast('备份导入成功，正在刷新');
@@ -4549,7 +4577,7 @@ var qrcode=function(){var i=function(r,t){var u=r,a=y[t],c=null,h=0,n=null,f=[],
  const BASE_KEY='usbTutorServerBase',TOKEN_KEY='usbTutorServerToken';
  let timer=null,pollTimer=null,deadline=0,simMode=true,currentPairId='';
  function toast(m){const t=$('toast');if(!t)return;t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),3400)}
- function serverBase(){return (localStorage.getItem(BASE_KEY)||'').trim().replace(/\/+$/,'')}
+ function serverBase(){var s=(localStorage.getItem(BASE_KEY)||'').trim().replace(/\/+$/,'');if(!/^https?:\/\/[^\s]+$/i.test(s)){s='https://k12-kg-production.up.railway.app';localStorage.setItem(BASE_KEY,s)}return s}
  function authToken(){return localStorage.getItem(TOKEN_KEY)||''}
  function drawQR(text){
    const box=$('qrBox');
@@ -6088,7 +6116,7 @@ window.__optimizeAPI={decorateSeed:decorateSeed,cleanHome:cleanHome,
              {id:'term',name:'学期卡',quota:2000,days:180,priceText:'价格待老师确认'}];
   var sel='month', info=null, me=null;
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
-  function base(){return (localStorage.getItem('usbTutorServerBase')||'').trim().replace(/\/+$/,'')}
+  function base(){var s=(localStorage.getItem('usbTutorServerBase')||'').trim().replace(/\/+$/,'');if(!/^https?:\/\/[^\s]+$/i.test(s)){s='https://k12-kg-production.up.railway.app';localStorage.setItem('usbTutorServerBase',s)}return s}
   function token(){return localStorage.getItem('usbTutorServerToken')||''}
   function fmtDate(ts){if(!ts)return '不过期';var d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
   function card(){
