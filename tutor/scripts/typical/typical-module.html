@@ -285,7 +285,7 @@ function renderDetail(){
     +'<div class="typmethod"><b>方法速查（跟老师走完再对照）：</b><br>'+t.method.map(function(m,i){return (i+1)+". "+esc(m)}).join("<br>")+"</div>";
   t.questions.forEach(function(q,qi){
     html+='<div class="typq"><div class="typstem">第'+(qi+1)+"题："+esc(q.q)+'</div><div class="typopts">'+q.options.map(function(o,oi){
-      return '<button data-q="'+qi+'" data-o="'+oi+'">'+"ABCD"[oi]+". "+esc(o)+"</button>"}).join("")+'</div><div class="typwhy" id="typWhy'+qi+'"></div><button class="typboardbtn" data-board="'+qi+'">逐笔板书讲这题</button>'
+      return '<button data-q="'+qi+'" data-o="'+oi+'">'+"ABCD"[oi]+". "+esc(o)+"</button>"}).join("")+'</div><div class="typwhy" id="typWhy'+qi+'"></div><button class="typboardbtn" data-board="'+qi+'">讲这题（逐笔板书）</button>'
       +voiceBar(boardTalk(t,q),"板书老师讲解")
       +'<div class="typboard" id="typBoard'+qi+'"></div></div>';
   });
@@ -313,7 +313,7 @@ function answer(qi,oi){
   if(done===3){
     var right=t.questions.filter(function(qq,i){return state.answers[i]===qq.a}).length;
     var p=prog();p[t.subject+"|"+t.type]=right;saveProg(p);
-    document.getElementById("typScore").textContent="这个题型做完：答对 "+right+"/3 题。"+(right===3?"全对，换下一个题型。":"错的题点「逐笔板书讲这题」看一遍再走。");
+    document.getElementById("typScore").textContent="这个题型做完：答对 "+right+"/3 题。"+(right===3?"全对，换下一个题型。":"错的题点「讲这题（逐笔板书）」看一遍再走。");
   }
 }
 var boardTimer=null;

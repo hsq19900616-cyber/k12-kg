@@ -1,4 +1,4 @@
-<!-- PAPER:START 整张试卷拍题：识别拆分多题、逐题选讲、连讲、错题收集 -->
+<!-- PAPER:START 整张试卷拍题：识别拆分多题、点哪题讲哪题、错题收集 -->
 <style>
 .paperbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .paperbar button{border:1.5px solid #0C5B4C;background:#fff;color:#0C5B4C;border-radius:999px;
@@ -41,14 +41,7 @@ function splitPaperText(text){
   }
   return out;
 }
-var DEMO_PAPER=[
- {no:"1",type:"选择",text:"下列计算正确的是（ ）\nA. 2³=6  B. (-2)²=-4  C. √9=±3  D. |-5|=5",unclear:false},
- {no:"2",type:"填空",text:"方程 x²-7x+12=0 的解是 ______。",unclear:false},
- {no:"3",type:"计算",text:"计算：(-3)²+√16-2×5。",unclear:false},
- {no:"4",type:"解答",text:"一辆汽车以 60 千米/时行驶，2.5 小时行驶多少千米？写出算式和答句。",unclear:false},
- {no:"5",type:"解答",text:"自由落体第2秒内下落多少米？（g取10）写出思路。",unclear:false}
-];
-var questions=[],curIdx=-1,chainOn=false,paperBusy=false;
+var questions=[],curIdx=-1,paperBusy=false;
 try{var saved=JSON.parse(localStorage.getItem("usbTutorPaperV1")||"null");
   if(saved&&Array.isArray(saved.questions))questions=saved.questions;}catch(e){}
 function savePaper(){try{localStorage.setItem("usbTutorPaperV1",
@@ -78,8 +71,6 @@ function render(){
     b.onclick=function(){teach(+b.getAttribute("data-pqteach"))}});
   box.querySelectorAll("[data-pqmistake]").forEach(function(b){
     b.onclick=function(){collectMistake(+b.getAttribute("data-pqmistake"))}});
-  var bar=$("paperChainBtn");
-  if(bar)bar.textContent=chainOn?"停止连讲":"连讲全部（讲完一题自动下一题）";
 }
 function collectMistake(i){
   var q=questions[i];if(!q)return;
@@ -96,11 +87,10 @@ function teach(i){
   curIdx=i;if(q.status!=="mistake")q.status="teaching";
   savePaper();render();
   var vt=$("voiceText");if(vt)vt.value=q.text.trim();
-  msg("正在讲第"+q.no+"题（共"+questions.length+"题）"
-    +(chainOn?"，讲完自动下一题":"")+"。");
+  msg("正在讲第"+q.no+"题（共"+questions.length+"题）。讲完回列表，点哪题讲哪题，不自动讲下一题。");
   var btn=$("confirmVoiceBtn");if(btn)btn.click();
 }
-/* 连讲：讲题页提示「这道题讲完了」后自动进下一题 */
+/* 讲完只标记已讲，不自动讲下一题：学生回列表点哪题讲哪题 */
 function watchDone(){
   var prompt=$("expectPrompt");if(!prompt||prompt.__paperWatch)return;
   prompt.__paperWatch=true;
@@ -108,13 +98,8 @@ function watchDone(){
     if(!/讲完了/.test(prompt.textContent))return;
     if(curIdx>=0&&questions[curIdx]&&questions[curIdx].status!=="mistake")
       questions[curIdx].status="done";
-    savePaper();
-    if(!chainOn){render();return}
-    var next=curIdx+1;
-    while(next<questions.length&&questions[next].status==="done")next++;
-    if(next>=questions.length){chainOn=false;render();
-      msg("整卷连讲完了。不会的题点「收进错题本」，明天复测。");return}
-    setTimeout(function(){if(chainOn)teach(next)},1400);
+    savePaper();render();
+    msg("这题讲完了。回整卷列表，点哪题讲哪题。");
   }).observe(prompt,{childList:true,characterData:true,subtree:true});
 }
 function imageDataURI(){
@@ -160,18 +145,17 @@ async function recognizePaper(){
       questions=d.questions.map(function(q){return{no:String(q.no||""),
         type:q.type||"",text:String(q.text||""),unclear:!!q.unclear,status:""}});
       msg("拆好了，一共"+questions.length+"题。先核对每题文字（可改），"
-        +"选一题讲，或连讲全部。看不清的题已标出。");
+        +"点哪题讲哪题。看不清的题已标出。");
     }else{
       var txt=($("photoOcrText")||{}).value||"";
       var split=splitPaperText(txt);
-      questions=(split.length>=2?split:DEMO_PAPER).map(function(q){
+      questions=split.map(function(q){
         return{no:q.no,type:q.type||"",text:q.text,unclear:!!q.unclear,status:""}});
-      msg(split.length>=2
-        ?"已按题号拆成"+questions.length+"题（本机拆分）。登录真模型后拍整卷可自动识别拆分。"
-        :"模拟演示：这是示例试卷拆成的"+questions.length+"题，不是识别你的图片。"
-         +"登录真模型账号后拍整卷，会真识别拆分。");
+      msg(questions.length
+        ?"已按题号拆成"+questions.length+"题（本机拆分）。点哪题讲哪题。"
+        :"还没登录真模型，整卷识别不了，不拿示例卷冒充。先登录再拍整卷，或拍一题讲。");
     }
-    curIdx=-1;chainOn=false;savePaper();render();watchDone();
+    curIdx=-1;savePaper();render();watchDone();
     var box=$("paperBox");if(box)box.scrollIntoView({behavior:"smooth",block:"start"});
   }catch(e){msg("整卷识别没成："+e.message+"。可重拍，或先拍单题讲。")}
   finally{paperBusy=false;
@@ -183,23 +167,15 @@ function mount(){
   var bar=document.createElement("div");bar.className="paperbar";
   bar.innerHTML='<button type="button" id="paperModeSingle">拍一题</button>'
     +'<button type="button" id="paperModeWhole" class="on">拍整张试卷</button>'
-    +'<button type="button" id="paperBtn">识别整卷，拆成题目列表</button>'
-    +'<button type="button" id="paperChainBtn">连讲全部（讲完一题自动下一题）</button>';
+    +'<button type="button" id="paperBtn">识别整卷，拆成题目列表</button>';
   var tips=card.querySelector(".phototips");
   if(tips)tips.insertAdjacentElement("afterend",bar);else card.appendChild(bar);
   var box=document.createElement("div");box.id="paperBox";
   box.innerHTML='<div class="papermsg" id="paperMsg">整卷拍法：整页占满画面、字清楚不反光；'
-    +'字太小就分上下两张拍。识别后拆成列表，逐题选讲、连讲、不会的收错题本。</div>'
+    +'字太小就分上下两张拍。识别后拆成列表，点哪题讲哪题，不自动讲；不会的收错题本。</div>'
     +'<div id="paperList"></div>';
   card.appendChild(box);
   $("paperBtn").onclick=recognizePaper;
-  $("paperChainBtn").onclick=function(){
-    if(chainOn){chainOn=false;render();msg("已停止连讲，当前题讲完不自动下一题。");return}
-    if(!questions.length){msg("先点「识别整卷」拆出题目，再连讲。");return}
-    chainOn=true;watchDone();
-    var first=questions.findIndex(function(q){return q.status!=="done"});
-    teach(first<0?0:first);
-  };
   $("paperModeSingle").onclick=function(){
     this.classList.add("on");$("paperModeWhole").classList.remove("on");
     msg("拍一题：让这道题占满画面，拍完点下面「确认，开始讲解」。")};
@@ -234,7 +210,7 @@ if(typeof window.showPage==="function"&&!window.__routerGuard){
 mount();
 window.__paperAPI={splitPaperText:splitPaperText,recognize:recognizePaper,
   teach:teach,collectMistake:collectMistake,
-  state:function(){return{count:questions.length,curIdx:curIdx,chainOn:chainOn,
+  state:function(){return{count:questions.length,curIdx:curIdx,
     statuses:questions.map(function(q){return q.status||"未讲"})}}};
 })();
 </script>

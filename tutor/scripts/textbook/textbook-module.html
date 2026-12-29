@@ -313,11 +313,17 @@ function renderDetail(){
     +'<div class="tbsec"><h4>练习（点选判分）</h4>';
   d.practice.forEach(function(q,qi){
     html+='<div class="tbq"><div class="tbstem">第'+(qi+1)+"题："+esc(q.q)+'</div><div class="tbopts">'+q.options.map(function(o,oi){
-      return '<button data-q="'+qi+'" data-o="'+oi+'">'+"ABCD"[oi]+". "+esc(o)+"</button>"}).join("")+'</div><div class="tbwhy" id="tbWhy'+qi+'"></div></div>';
+      return '<button data-q="'+qi+'" data-o="'+oi+'">'+"ABCD"[oi]+". "+esc(o)+"</button>"}).join("")+'</div><button type="button" class="tbteach" data-teach="'+qi+'">讲这题</button><div class="tbwhy" id="tbWhy'+qi+'"></div></div>';
   });
   html+='<div class="tbscore" id="tbScore"></div></div></div>';
   body.innerHTML=html;
   body.querySelectorAll("[data-q]").forEach(function(b){b.onclick=function(){answer(+b.dataset.q,+b.dataset.o)}});
+  body.querySelectorAll("[data-teach]").forEach(function(b){b.onclick=function(){
+    var q=d.practice[+b.dataset.teach];
+    var text=q.q+"\n"+q.options.map(function(o,oi){return "ABCD"[oi]+". "+o}).join("  ");
+    var vt=document.getElementById("voiceText");if(vt)vt.value=text;
+    var btn=document.getElementById("confirmVoiceBtn");if(btn)btn.click();
+  }});
 }
 function answer(qi,oi){
   var d=state.cur,q=d.practice[qi];

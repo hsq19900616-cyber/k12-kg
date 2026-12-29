@@ -23,7 +23,7 @@
              {id:'term',name:'学期卡',quota:2000,days:180,priceText:'价格待老师确认'}];
   var sel='month', info=null, me=null;
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
-  function base(){return (localStorage.getItem('usbTutorServerBase')||'').trim().replace(/\/+$/,'')}
+  function base(){var s=(localStorage.getItem('usbTutorServerBase')||'').trim().replace(/\/+$/,'');if(!/^https?:\/\/[^\s]+$/i.test(s)){s='https://k12-kg-production.up.railway.app';localStorage.setItem('usbTutorServerBase',s)}return s}
   function token(){return localStorage.getItem('usbTutorServerToken')||''}
   function fmtDate(ts){if(!ts)return '不过期';var d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
   function card(){
@@ -64,8 +64,10 @@
       +'<div class="qrbox">'+(info&&info.alipayQrUrl?'<img alt="支付宝收款码" src="'+esc(info.alipayQrUrl)+'">':'<div class="qrph">支付宝收款码<br>占位<br>尚未开通</div>')+'<div>支付宝</div></div>'
       +'</div><p>'+esc(info&&info.notice?info.notice:'收款码占位：微信/支付宝收款尚未开通，请联系老师开通额度，不要向任何陌生二维码付款。')
       +(info&&info.contact?('<br>联系老师：'+esc(info.contact)):'')+'</p>';
-    body.innerHTML=warn+stats+planHtml+qr
+    /* 未配置收款就不展示套餐/占位二维码假店面，只留真实额度与兑换码 */
+    body.innerHTML=warn+stats+(configured?planHtml+qr
       +'<button type="button" class="bigbtn red" id="payOrderBtn">选这个套餐，联系老师开通</button>'
+      :'<p>在线付款还没开通。额度不够联系老师开通，或用老师发的兑换码在下面兑换。不要向任何陌生二维码付款。</p>')
       +'<h3>兑换码开通</h3><p>老师发的兑换码填这里，兑换成功额度立刻增加。</p>'
       +'<input id="redeemInput" placeholder="兑换码" autocomplete="off"> '
       +'<button type="button" class="bigbtn white" id="redeemBtn" style="width:auto;display:inline-block;padding:11px 18px">兑换</button>'
@@ -86,7 +88,7 @@
         msg.textContent='兑换成功，额度剩 '+d.quota+' 轮。'; load(false);
       }catch(e){msg.textContent='兑换没成功：'+e.message}
     };
-    document.getElementById('payOrderBtn').onclick=async function(){
+    var payBtn=document.getElementById('payOrderBtn');if(payBtn)payBtn.onclick=async function(){
       if(!base()||!token()){msg.textContent='先填服务器地址并登录服务器账号，再选套餐联系老师开通。当前收款码为占位、尚未开通。';return}
       msg.textContent='正在创建待确认订单…';
       try{

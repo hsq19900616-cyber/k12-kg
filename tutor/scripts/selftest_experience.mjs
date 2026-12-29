@@ -287,7 +287,7 @@ try {
   await ev(`document.querySelectorAll('#units [data-kp]')[27].click()`);
   await sleep(150);
   const detailFine = await text('#kpDetail');
-  check('详情细化十六环渲染', detailFine.includes('细化十六环') &&
+  check('详情细化十六环渲染', detailFine.includes('十六个子环') &&
     detailFine.includes('概念理解') && detailFine.includes('审题拆解') &&
     detailFine.includes('干扰项辨析') && detailFine.includes('错因归类') &&
     detailFine.includes('限时仿真') && detailFine.includes('复测巩固') &&
@@ -296,10 +296,10 @@ try {
   check('链地图子环计数', (await text('#chainMap')).includes('子环'));
   await click('#kpDetail [data-subring="junior-math:27#concept"]');
   await sleep(150);
-  check('子环我会了记进度', await ev(
-    `__studyAPI.fineStatusOf('junior-math:27#concept') === 'mastered' &&
+  check('子环我会了记进度（自评不算掌握）', await ev(
+    `__studyAPI.fineStatusOf('junior-math:27#concept') !== 'mastered' &&
      document.querySelector('#kpDetail [data-subring="junior-math:27#concept"]')
-       .textContent.includes('已会')`));
+       .textContent.includes('已自评')`));
   await ev(`(()=>{const b=[...document.querySelectorAll('button')]
     .find(x=>x.textContent.trim()==='跳过引导'); if(b)b.click(); return !!b})()`);
   await sleep(250);
@@ -318,9 +318,11 @@ try {
   await ev(`document.querySelector('.study').scrollIntoView()`);
   await shot(path.join(ROOT, 'docs', 'study-olympiad.png'));
 
-  // 入学诊断
-  await click('#diagBtn'); await sleep(250);
-  check('入学诊断报告', (await text('#reportSub')).includes('奥数'));
+  // 入学诊断：真诊断在学习路径，不编假分数
+  await click('#diagBtn'); await sleep(400);
+  check('入学诊断跳学习路径', await ev(`document.getElementById('pathPage').classList.contains('active')`));
+  check('无假演示小窗/假开关', await ev(`!document.getElementById('allow')&&!document.getElementById('annoSw')&&!document.getElementById('cloudSyncBtn')&&!document.getElementById('scanDemoBtn')&&!document.body.textContent.includes('演示小窗')&&!document.body.textContent.includes('允许 AI 操作电脑')`));
+  check('讲题页真入口', await ev(`!!document.querySelector('.panel [data-go="photo"]')&&!!document.getElementById('say')`));
 
   // 错题本（答错已自动收录）
   await ev(`showPage('mistakes')`); await sleep(200);

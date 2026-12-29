@@ -1,0 +1,132 @@
+<!-- OPTIMIZE:START 不加新功能优化：种子统计标模拟 / 首屏主线清理 / 语音导览自动翻页 -->
+<style>
+.seedtag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#FFF3D6;
+ border:1px solid #EAD9A8;color:#6E520E;font-size:11.5px;font-weight:700;vertical-align:middle;white-space:nowrap}
+.today .seedtag{position:absolute;top:6px;right:6px;margin:0}
+.today{position:relative}
+/* 首屏主线：下一步卡是唯一主行动，其余降为次要 */
+#homePage .simplehero{padding:20px 24px 16px}
+#homePage .simplehero h1{font-size:clamp(28px,4vw,40px);margin:10px 0 4px}
+#homePage .nextcard{margin:12px 0 10px;border:2px solid var(--brand,#0C5B4C)}
+#homePage .nextcard .nextbig{width:100%;min-height:58px;font-size:19px;font-weight:800}
+#homePage .quickrow{opacity:.92}
+#homePage .quickbtn{font-weight:600}
+#homePage #moreHomeBtn{opacity:.72;font-size:15px;min-height:44px}
+#onboardModal.guide-open{display:grid;place-items:center}
+#obVoiceBtn{display:block;margin:12px auto 0;border:1.5px solid #0C5B4C;background:#E4EFEA;color:#0C5B4C;
+ border-radius:999px;padding:9px 18px;font-size:15px;font-weight:700;cursor:pointer;min-height:42px}
+</style>
+<script>
+(function(){
+"use strict";
+function $(id){return document.getElementById(id)}
+/* 首屏主线清理：hero → 下一步 → 次要入口 → 计划/更多（折叠在后） */
+function cleanHome(){
+ var home=$("homePage");if(!home)return;
+ var wrap=home.querySelector(".appwrap");if(!wrap)return;
+ var sub=home.querySelector(".simplesub");
+ if(sub&&/点一个大按钮/.test(sub.textContent))sub.textContent="照着下面这一步学就行。";
+ var core=home.querySelector(".coregrid");if(core)core.style.display="none";
+ ["planCard","moreHomeBtn","moreHome"].forEach(function(id){
+   var el=$(id);if(el&&el.parentNode===wrap)wrap.appendChild(el)});
+ /* 今日计划入口原在被隐藏的 coregrid 里，计划卡又默认 hidden，
+    不接线就永远点不到打卡：展开「更多功能」时同步展开计划卡 */
+ var moreBtn=$("moreHomeBtn"),more=$("moreHome"),plan=$("planCard");
+ if(moreBtn&&more&&plan&&!moreBtn.dataset.planSync){
+  moreBtn.dataset.planSync="1";
+  moreBtn.addEventListener("click",function(){plan.hidden=more.hidden});
+ }
+}
+/* 语音导览：朗读当前步，读完估时自动翻页；手动上一步/跳过即停自动 */
+var guideOn=true;try{guideOn=localStorage.getItem("usbTutorGuideVoice")!=="0"}catch(e){}
+var guideTimer=null,guideAuto=true,lastGuideText="";
+function guideBtn(){
+ var modal=$("onboardModal");if(!modal)return null;
+ var b=$("obVoiceBtn");
+ if(!b){b=document.createElement("button");b.type="button";b.id="obVoiceBtn";
+  var btns=modal.querySelector(".obbtns");
+  if(btns)btns.parentNode.insertBefore(b,btns);else modal.appendChild(b);
+  b.onclick=function(){guideOn=!guideOn;guideAuto=guideOn;
+   try{localStorage.setItem("usbTutorGuideVoice",guideOn?"1":"0")}catch(e){}
+   syncGuideBtn();if(guideOn)runGuide(true);else stopGuide()};}
+ syncGuideBtn();return b;
+}
+function syncGuideBtn(){var b=$("obVoiceBtn");if(b)
+ b.textContent=guideOn?"🔊 语音导览：开（读完自动翻页）":"🔇 语音导览：关（点开）"}
+function stopGuide(){clearTimeout(guideTimer);guideTimer=null;lastGuideText="";
+ if(window.__voiceStop)window.__voiceStop();else if(window.__stopSpeak)window.__stopSpeak()}
+function runGuide(force){
+ var modal=$("onboardModal");
+ if(!guideOn||!guideAuto||!modal||!(modal.classList.contains("open")||modal.classList.contains("guide-open")))return;
+ var title=($("obTitle")||{}).textContent||"",desc=($("obDesc")||{}).textContent||"";
+ var text=(title+"。"+desc).trim();if(!text||(!force&&text===lastGuideText))return;
+ lastGuideText=text;guideBtn();
+ /* 导览是用户主动打开读界面说明的，kind=guide 放行元信息过滤；讲解语音不走这里 */
+ if(window.__speakText)window.__speakText(text,"guide");
+ else if(window.__voiceExplain)window.__voiceExplain(text);
+ clearTimeout(guideTimer);
+ var delay=window.__guideDelayMs||Math.max(3500,text.length*260+1200);
+ guideTimer=setTimeout(function(){
+   if(!guideOn||!guideAuto||!(modal.classList.contains("open")||modal.classList.contains("guide-open")))return;
+   var next=$("obNextBtn");if(next)next.click();
+ },delay);
+}
+/* 旧新手弹窗已被学习路径设置替代并被强制关闭；语音导览由首页入口显式打开，
+   用 guide-open 标记区分，模块自管三步翻页，不与旧逻辑打架 */
+var GUIDE=[
+ {t:"先学下一步",d:"打开首页，照着「下一步」大按钮学就行，不用自己找从哪开始。"},
+ {t:"不会的题拍照讲",d:"有不会的题，点「拍照讲题」，老师会逐笔板书一步步讲。"},
+ {t:"其他功能在底部",d:"讲题、学习路径、实验台、典型题型、教材都在底部导航，点一下就到。"}];
+var guideIdx=0,guideClosing=false;
+function renderGuide(){
+ var modal=$("onboardModal");if(!modal)return;
+ modal.classList.add("open","guide-open");
+ $("obTitle").textContent=GUIDE[guideIdx].t;
+ $("obDesc").textContent=GUIDE[guideIdx].d;
+ var dots=$("obDots");if(dots)dots.innerHTML=GUIDE.map(function(_,i){
+  return '<i class="'+(i<=guideIdx?"on":"")+'"></i>'}).join("");
+ var prev=$("obPrevBtn");if(prev)prev.style.display=guideIdx===0?"none":"";
+ var next=$("obNextBtn");if(next)next.textContent=guideIdx===GUIDE.length-1?"好，开始吧":"下一步";
+ lastGuideText="";guideBtn();runGuide(true);
+}
+function closeGuide(){guideClosing=true;stopGuide();
+ var modal=$("onboardModal");if(modal)modal.classList.remove("open","guide-open");
+ setTimeout(function(){guideClosing=false},50)}
+function guideEntry(){
+ var quick=document.querySelector("#homePage .quickrow");
+ if(quick&&!$("guideEntryBtn")){
+  var b=document.createElement("button");b.type="button";b.className="quickbtn";
+  b.id="guideEntryBtn";b.textContent="🔊 语音导览";
+  b.onclick=function(){guideIdx=0;guideAuto=true;renderGuide()};
+  quick.appendChild(b);}
+}
+document.addEventListener("click",function(e){
+ var modal=$("onboardModal");
+ if(!modal||!modal.classList.contains("guide-open"))return;
+ if(e.target.closest&&e.target.closest("#obSkipBtn")){
+  e.preventDefault();e.stopPropagation();guideAuto=false;closeGuide()}
+ else if(e.target.closest&&e.target.closest("#obPrevBtn")){
+  e.preventDefault();e.stopPropagation();guideAuto=false;stopGuide();
+  if(guideIdx>0){guideIdx--;renderGuide()}}
+ else if(e.target.closest&&e.target.closest("#obNextBtn")){
+  e.preventDefault();e.stopPropagation();
+  if(guideIdx<GUIDE.length-1){guideIdx++;renderGuide()}else closeGuide()}
+},true);
+var queued=false;
+function refresh(){if(queued)return;queued=true;
+ requestAnimationFrame(function(){queued=false;cleanHome();guideBtn();guideEntry();runGuide(false)})}
+refresh();setTimeout(refresh,600);setTimeout(refresh,1600);
+new MutationObserver(function(muts){
+ for(var i=0;i<muts.length;i++){var m=muts[i];
+  var onlyTags=[].every.call(m.addedNodes,function(n){
+   return n.nodeType!==1||n.classList.contains("seedtag")||n.id==="obVoiceBtn"});
+  if(m.addedNodes.length&&onlyTags&&!m.removedNodes.length)continue;
+  refresh();return}
+}).observe(document.body,{childList:true,subtree:true,attributes:true,
+ attributeFilter:["class"]});
+window.__optimizeAPI={cleanHome:cleanHome,
+ guide:function(){return{on:guideOn,auto:guideAuto,idx:guideIdx,last:lastGuideText}},
+ seedTags:function(){return document.querySelectorAll(".seedtag").length}};
+})();
+</script>
+<!-- OPTIMIZE:END -->

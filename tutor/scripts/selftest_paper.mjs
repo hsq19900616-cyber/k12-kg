@@ -1,4 +1,4 @@
-// 整卷拍题自测：拆分/选讲/错题/连讲。
+// 整卷拍题自测：拆分/点哪题讲哪题/错题，不连讲不自动讲。
 // node scripts/selftest_voice_singleton.mjs
 import { spawn } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
@@ -39,12 +39,13 @@ await sleep(600);
 
 await ev(`document.querySelector('[data-nav="lecture"]').click()`);await sleep(400);
 await ev(`showPage('photo')`);await sleep(400);
-check('整卷按钮存在',await ev(`!!document.getElementById('paperBtn')&&!!document.getElementById('paperChainBtn')`));
+check('整卷按钮存在且无连讲',await ev(`!!document.getElementById('paperBtn')&&!document.getElementById('paperChainBtn')`));
 check('拆分解析',await ev(`window.__paperAPI.splitPaperText(['1. 第一题？','A.1 B.2','2、第二题。','（3）第三题。'].join(String.fromCharCode(10))).length===3`));
+await ev(`document.getElementById('photoOcrText').value=['1. 计算 2+3。','2. 解方程 x-1=0。','3. 求面积。'].join(String.fromCharCode(10))`);
 await ev(`document.getElementById('paperBtn').click()`);await sleep(600);
 let st=await ev(`window.__paperAPI.state()`);
-check('识别拆成列表(模拟明示)',st.count>=3,JSON.stringify(st));
-check('模拟明示非真识别',await ev(`/模拟演示|本机拆分/.test(document.getElementById('paperMsg').textContent)`));
+check('拆成列表',st.count===3,JSON.stringify(st));
+check('不自动讲题',await ev(`!document.getElementById('lecturePage').classList.contains('active')`));
 await ev(`document.querySelector('[data-pqmistake="1"]').click()`);await sleep(300);
 check('收进错题本',await ev(`window.__paperAPI.state().statuses[1]==='mistake'`));
 await ev(`document.querySelector('[data-pqteach="0"]').click()`);await sleep(800);

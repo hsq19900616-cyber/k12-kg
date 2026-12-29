@@ -14,10 +14,21 @@ body.tts-playing [data-voice-text],body.tts-playing .voicebar-all button:not(.vo
 <script>
 (function(){
 "use strict";
+/* 只读讲解，不读界面说明/联动注释/合规注/版本标记/按钮话术。
+   页面上该标的照标（合规需要），但语音一律过滤掉这些元信息句。 */
+var META_RE=/题型联动|联动.{0,8}典型题型|中高考 ?20 ?年|20 ?年题型分类|自编题|不是真题|真题原文|跳到.{0,10}(练习|题型)|版本[:：]|整卷拍题版|老师讲解版|单例语音|不叠声|正在朗读|已停止朗读|云端听澜或本地|听不到.{0,6}看|不支持语音|模拟数据|体验版模拟|种子模拟|初始模拟|模拟好友|不是真人|AI ?模拟|不能兑换|仅供娱乐|理性购彩|不抄教材|教材原文|目录对齐|主流版本|每型 ?3 ?题|全部题型|点选判分|点「|点击|点一下|按钮|底部导航|截图分享|可截图|每日打卡|自评打卡|我会了|掌握度 ?\d|知识链[:：]第|前置环[:：]|学好它解锁|前置知识点[:：]|公式\/概念深挖[:：]|相关深挖[:：]|十六个子环|子环都过|拖动滑杆|拖好滑杆|一屏显示|不用左右滑动|自动保存|保存中|数据自动画图|记录这组数据|加一行|按顺序做.{0,10}勾一步|已完成 ?\d+\/\d+|打开就知道|学完一项打|今日进度|已攻克|待补齐|建议隔天|样品演示|尚未交付|不联网更新|安全提示|好友码|正式版规划|尚未开通|只在好友之间/;
+function stripMeta(t){
+  t=String(t||"")
+    /* 括号里的合规/来源注释整段去掉，如（自编题，不是真题原文） */
+    .replace(/[（(][^（）()]{0,60}(自编|真题|模拟|版本|联动|合规|仅供|不能兑换)[^（）()]{0,60}[）)]/g,"");
+  /* 按句过滤：含元信息关键词的整句不读，其余讲解原样保留 */
+  var parts=t.split(/(?<=[。！？!?；;\n])\s*/);
+  var kept=parts.filter(function(s){return s.trim()&&!META_RE.test(s)});
+  return kept.join("").replace(/\s+/g," ").trim();
+}
 function clean(t){
-  return String(t||"")
-    .replace(/🔊|⏸|▶|🎯|📝|📈|⚠|✓|✗|›|▌/g," ")
-    .replace(/\s+/g," ").trim();
+  return stripMeta(String(t||"")
+    .replace(/🔊|⏸|▶|🎯|📝|📈|⚠|✓|✗|›|▌/g," "));
 }
 var lastClickAt=0,lastClickText="";
 function speak(text){
@@ -62,8 +73,25 @@ window.__voiceStop=stop;
 
 function textOf(el){
   if(!el)return "";
+  /* 知识点详情只读标题+讲解+公式，不读面包屑/知识链层数/子环打卡/深挖按钮区 */
+  if(el.id==="kpDetail"){
+    var bits=[];
+    el.querySelectorAll(":scope > h3,:scope > p,:scope > .formulabox").forEach(function(x){
+      bits.push(x.textContent)});
+    if(bits.length)return clean(bits.join("。"));
+  }
   var c=el.cloneNode(true);
-  c.querySelectorAll("button,script,style,.voicebar-all,.tbvoicebar,.typvoicebar").forEach(function(x){x.remove()});
+  c.querySelectorAll([
+    "button","script","style","footer","small","input","select","textarea",
+    "canvas","svg","table","[data-no-voice]","[role='status']",
+    ".voicebar-all",".tbvoicebar",".typvoicebar",".voice-msg-all",
+    ".crumb",".kplinks",".chainpos",".chainwarn",".subrings",".k12box",
+    ".eyebrow",".seal",".statetag",".acts",".retest",".planhead",".xpstrip",
+    ".progress","#planPct",".heat",".weekbars",".seedtag",".note",".safetynote",".authnote",
+    ".tbmeta",".typmeta",".tbnote",".qmeta",".probeprog"
+  ].join(",")).forEach(function(x){x.remove()});
+  /* 实验台小字提示（text-xs）是操作说明，不是讲解 */
+  c.querySelectorAll(".text-xs").forEach(function(x){x.remove()});
   return clean(c.textContent);
 }
 /* 动态讲解区自动语音：不照本宣科逐句念原文，改老师带学串联——
@@ -146,8 +174,9 @@ function decorateTargets(){
   });
 }
 
-/* 实验台：步骤/误差分析/配套练习解析/数据提示等区块按标题加语音 */
-var LAB_HEADS=/步骤引导|误差分析|易错点分析|配套练习|数据记录表|原理动画演示/;
+/* 实验台：只给步骤/误差/配套练习加语音。原理动画区（含题型联动注释、
+   朗读状态小字）和数据记录表（填表说明）是界面说明，不加语音条、不朗读。 */
+var LAB_HEADS=/步骤引导|误差分析|易错点分析|配套练习/;
 function decorateLab(){
   var lab=document.getElementById("labPage");
   if(!lab)return;
@@ -192,7 +221,7 @@ new MutationObserver(function(muts){
     decorate();return;
   }
 }).observe(document.body,{childList:true,subtree:true});
-window.__voiceAllAPI={speak:speak,stop:stop,decorate:decorate,textOf:textOf,narrate:narrate};
+window.__voiceAllAPI={speak:speak,stop:stop,decorate:decorate,textOf:textOf,narrate:narrate,stripMeta:stripMeta};
 })();
 </script>
 <!-- VOICEALL:END -->

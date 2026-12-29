@@ -121,6 +121,20 @@ check('薄弱分析朗读', await ev(`/薄弱/.test(window.__spoken.at(-1))`));
 check('动态区语音老师串联', await ev(`/你先猜|先问自己/.test(window.__spoken.at(-1))&&/口诀/.test(window.__spoken.at(-1))`), await ev(`window.__spoken.at(-1)?.slice(0,60)`));
 await ev(`document.querySelector('.voicebar-all[data-for="#report"] .voice-stop-all').click()`); await sleep(100);
 check('停止按钮', await ev(`window.__stopped>=1`));
+/* 只读讲解：界面说明/联动注释/合规注/版本标记不进语音 */
+const meta = await ev(`(()=>{const s=window.__voiceAllAPI.stripMeta;
+  const a=s('题型联动按中高考20年题型分类跳到典型题型练习（自编题，不是真题原文）。先看摆长，周期只跟摆长有关。版本：20261229 整卷拍题版（单例语音·老师讲解·不叠声）。点「记录这组数据」自动填一行。');
+  const b=window.__stripSpeechMeta('正在朗读讲解（云端听澜或本地语音，听不到看下方步骤）。因为重力提供回复力，所以周期公式这样来。');
+  const kp=document.getElementById('kpDetail');
+  kp.innerHTML='<div class="crumb">初中·数学</div><h3>有理数</h3><p>正负数表示相反意义的量。</p><div class="formulabox"><b>公式 / 要点</b>0既不是正数也不是负数</div><div class="chainpos">知识链：第 2 层 · 掌握度 60</div><div class="kplinks"><span class="lab">公式/概念深挖：</span><button>相反数</button></div>';
+  const kpt=window.__voiceAllAPI.textOf(kp);
+  const labHeads=[...document.querySelectorAll('#labPage h3')].filter(h=>/原理动画演示|数据记录表/.test(h.textContent))
+    .map(h=>!!h.closest('section')?.querySelector(':scope > .voicebar-all'));
+  return {a,b,kpt,labHeads}})()`);
+check('联动注释/版本/按钮说明不读', !/联动|自编|真题|版本|记录这组/.test(meta.a) && /摆长/.test(meta.a), meta.a);
+check('主语音入口过滤状态小字', !/正在朗读|云端听澜/.test(meta.b) && /回复力/.test(meta.b), meta.b);
+check('知识点只读讲解不读链层数', /有理数/.test(meta.kpt) && !/知识链|掌握度|深挖/.test(meta.kpt), meta.kpt);
+check('原理动画/数据表无语音条', meta.labHeads.every(x => !x), JSON.stringify(meta.labHeads));
 const shot = await cdp('Page.captureScreenshot', { format: 'png' });
 fs.writeFileSync(path.join(ROOT, '..', 'your_files', 'voice_all.png'), Buffer.from(shot.result.data, 'base64'));
 

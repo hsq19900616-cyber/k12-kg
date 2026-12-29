@@ -37,14 +37,12 @@ try{
   await ev(`window.__payQuota.load(true)`); await sleep(800);
   let txt=await ev(`document.getElementById('payCard')?.innerText||''`);
   check('额度卡显示500轮',/500/.test(txt)); check('用量统计显示',/已讲题/.test(txt));
-  check('到期日显示',/到期日/.test(txt)); check('微信占位明示',/微信收款码/.test(txt)&&/尚未开通/.test(txt));
-  check('支付宝占位明示',/支付宝收款码/.test(txt)); check('套餐三档',/体验包/.test(txt)&&/学期卡/.test(txt));
+  check('到期日显示',/到期日/.test(txt)); check('收款未开通明示且不摆假套餐',/还没开通|尚未开通|未开通/.test(txt)&&!/体验包/.test(txt));
+  check('无假下单按钮',await ev(`!document.getElementById('payOrderBtn')`));
   await ev(`document.getElementById('redeemInput').value='REDEEM1';document.getElementById('redeemBtn').click();true`); await sleep(900);
   txt=await ev(`document.getElementById('payCard')?.innerText||''`);
   check('兑换后600轮',/600/.test(txt));
-  await ev(`document.getElementById('payOrderBtn').click();true`); await sleep(900);
-  txt=await ev(`document.getElementById('payMsg')?.innerText||''`);
-  check('订单待确认明示',/待老师确认|尚未开通/.test(txt)&&/订单号/.test(txt));
+  check('兑换码入口保留',await ev(`!!document.getElementById('redeemBtn')`));
   const shot=await send('Page.captureScreenshot',{format:'png'});
   fs.writeFileSync(path.join(ROOT,'..','your_files','payment_quota.png'),Buffer.from(shot.result.data,'base64'));
   check('无JS异常',errors.length===0);
