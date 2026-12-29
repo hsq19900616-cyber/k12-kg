@@ -85,16 +85,28 @@
     ]).then(function (res) {
       var changed = false;
       try {
+        var defaultBase = 'https://k12-kg-production.up.railway.app';
+        var validBase = function (v) {
+          var s = String(v || '').trim().replace(/\/+$/, '');
+          return /^https?:\/\/[^\s]+$/i.test(s) ? s : '';
+        };
         if (res[0]) {
           var state = JSON.parse(res[0]);
           Object.keys(state).forEach(function (k) {
-            if (localStorage.getItem(k) !== state[k]) { origSet(k, state[k]); changed = true; }
+            var v = k === 'usbTutorServerBase' ? (validBase(state[k]) || defaultBase) : state[k];
+            if (localStorage.getItem(k) !== v) { origSet(k, v); changed = true; }
           });
         }
-        if (res[1] && !localStorage.getItem('usbTutorServerBase')) {
+        if (res[1]) {
           var cfg = JSON.parse(res[1]);
-          var ep = cfg && cfg.server && cfg.server.endpoint;
-          if (ep) { origSet('usbTutorServerBase', ep); changed = true; }
+          var ep = validBase(cfg && cfg.server && cfg.server.endpoint);
+          var current = validBase(localStorage.getItem('usbTutorServerBase'));
+          var next = current || ep || defaultBase;
+          if (localStorage.getItem('usbTutorServerBase') !== next) {
+            origSet('usbTutorServerBase', next); changed = true;
+          }
+        } else if (!validBase(localStorage.getItem('usbTutorServerBase'))) {
+          origSet('usbTutorServerBase', defaultBase); changed = true;
         }
       } catch (e) { console.warn('U盘数据读取失败，按本机数据继续', e); }
       sessionStorage.setItem('usbTutorDesktopRestored', '1');
@@ -146,11 +158,11 @@
 
     document.getElementById('deskStop').onclick = function () {
       invoke('emergency_stop').then(function () { say('已停止：批注层已隐藏'); });
-      try { speechSynthesis.cancel(); } catch (e) {}
+      try { if (window.__stopSpeak) window.__stopSpeak(); else speechSynthesis.cancel(); } catch (e) {}
     };
 
     if (T.event) T.event.listen('emergency-stop', function () {
-      try { speechSynthesis.cancel(); } catch (e) {}
+      try { if (window.__stopSpeak) window.__stopSpeak(); else speechSynthesis.cancel(); } catch (e) {}
       say('已紧急停止');
     });
 

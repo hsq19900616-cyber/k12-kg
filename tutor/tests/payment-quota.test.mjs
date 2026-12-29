@@ -61,3 +61,37 @@ test('到期后讲题返回402 expired', async()=>{
     assert.equal(quotaInfo({quota:10,used:0,expiresAt:Date.now()-1000}).expired,true);
   } finally { server.close(); }
 });
+
+test('邀请码使用上限、用户名大小写登录、重复订单去重', async()=>{
+  const {server,base}=await start({inviteMaxUses:1});
+  try{
+    let r=await j(await fetch(base+'/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username:'Alice',inviteCode:'inv500',password:'secret1'})}));
+    assert.equal(r.status,200);
+    const auth={Authorization:'Bearer '+r.body.token,'Content-Type':'application/json'};
+    r=await j(await fetch(base+'/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username:'Bob',inviteCode:'INV500',password:'secret1'})}));
+    assert.equal(r.status,403); assert.match(r.body.error,/使用上限/);
+    r=await j(await fetch(base+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username:'ALICE',password:'secret1'})}));
+    assert.equal(r.status,200);
+    const o1=await j(await fetch(base+'/payment/order',{method:'POST',headers:auth,body:JSON.stringify({planId:'month'})}));
+    const o2=await j(await fetch(base+'/payment/order',{method:'POST',headers:auth,body:JSON.stringify({planId:'month'})}));
+    assert.equal(o1.body.order.id,o2.body.order.id);
+  } finally { server.close(); }
+});
+
+test('TTS月额度上限拦截并明示回退本地', async()=>{
+  const speechifyFetchImpl=async()=>({ok:true,json:async()=>({audio_data:Buffer.from('mp3').toString('base64'),billable_characters_count:10})});
+  const {server,base}=await start({speechifyApiKey:'test',speechifyFetchImpl,ttsUserMonthChars:15});
+  try{
+    let r=await j(await fetch(base+'/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username:'学生丙',inviteCode:'INV500',password:'secret1'})}));
+    const auth={Authorization:'Bearer '+r.body.token,'Content-Type':'application/json'};
+    let res=await fetch(base+'/tts',{method:'POST',headers:auth,body:JSON.stringify({text:'你好同学'})});
+    assert.equal(res.status,200); await res.arrayBuffer();
+    res=await fetch(base+'/tts',{method:'POST',headers:auth,body:JSON.stringify({text:'再讲一段长一点的话'})});
+    assert.equal(res.status,402);
+    const body=await res.json(); assert.equal(body.fallback,'local');
+  } finally { server.close(); }
+});

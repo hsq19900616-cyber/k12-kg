@@ -233,3 +233,30 @@ test('/tts：未配置密钥明示回退本地语音（503 fallback=local）', a
   assert.equal(data.fallback, 'local');
   assert.match(data.message, /回退本地语音/);
 });
+
+test('整卷拍题 paper 模式：只拆分不讲解，questions 规范化', async () => {
+  const { TUTOR_PAPER_INSTRUCTION } = await import('../server/relay.mjs');
+  const msgs = buildTutorMessages({ mode: 'paper', image: PNG_1PX });
+  assert.ok(msgs[0].content.includes(TUTOR_PAPER_INSTRUCTION));
+  assert.ok(!msgs[0].content.includes(TUTOR_IMAGE_INSTRUCTION), '整卷不走单题识别指令');
+  for (const kw of ['不讲解', '不给答案', 'questions', '看不清']) {
+    assert.ok(TUTOR_PAPER_INSTRUCTION.includes(kw), `PAPER 缺：${kw}`);
+  }
+  const p = parseTutorJson(JSON.stringify({
+    questions: [
+      { no: '1', type: '选择', text: '1+1=? A.1 B.2', unclear: false },
+      { no: '2', type: '填空', text: '【看不清】=3', unclear: true },
+      { no: '3', text: '' },
+    ],
+    say: '拆好了，一共2题', boardCommands: [], done: true,
+  }));
+  assert.equal(p.questions.length, 2);
+  assert.equal(p.questions[1].unclear, true);
+  assert.equal(parseTutorJson('{"say":"好"}').questions.length, 0);
+});
+
+test('教学法：提示阶梯/支架渐撤/纠错闭环/间隔复测进提示词', () => {
+  for (const kw of ['提示阶梯', '支架逐步撤掉', '自我解释', '纠错闭环', '间隔复测', '思考停顿']) {
+    assert.ok(TUTOR_SYSTEM.includes(kw), `教学法缺：${kw}`);
+  }
+});

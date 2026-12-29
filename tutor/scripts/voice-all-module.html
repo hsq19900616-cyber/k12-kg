@@ -5,6 +5,7 @@
  padding:9px 16px;font-size:15px;font-weight:700;cursor:pointer;min-height:42px}
 .voicebar-all button.voice-stop-all{border-color:#C9C2B2;background:#fff;color:#4A5751}
 .voicebar-all .voice-msg-all{font-size:13px;color:#4A5751}
+body.tts-playing [data-voice-text],body.tts-playing .voicebar-all button:not(.voice-stop-all){opacity:.75}
 .tbvoicebar,.typvoicebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .tbvoicebar button,.typvoicebar button{border:1.5px solid #0C5B4C;background:#E4EFEA;color:#0C5B4C;
  border-radius:999px;padding:9px 16px;font-size:15px;font-weight:700;cursor:pointer;min-height:42px}
@@ -18,21 +19,44 @@ function clean(t){
     .replace(/🔊|⏸|▶|🎯|📝|📈|⚠|✓|✗|›|▌/g," ")
     .replace(/\s+/g," ").trim();
 }
+var lastClickAt=0,lastClickText="";
 function speak(text){
   text=clean(text);
   if(!text)return false;
+  var now=Date.now();
+  /* 防连点：同一段 900ms 内重复点直接忽略；不同段由单例播放器先停旧再播新 */
+  if(text===lastClickText&&now-lastClickAt<900)return true;
+  lastClickAt=now;lastClickText=text;
   if(window.__speakText)return window.__speakText(text);
   if("speechSynthesis" in window){
     speechSynthesis.cancel();
-    var u=new SpeechSynthesisUtterance(text);u.lang="zh-CN";
+    var u=new SpeechSynthesisUtterance(text);u.lang="zh-CN";u.rate=.95;
     speechSynthesis.speak(u);return true;
   }
   return false;
 }
 function stop(){
+  lastClickText="";
   if(window.__stopSpeak)window.__stopSpeak();
-  if("speechSynthesis" in window)speechSynthesis.cancel();
+  else if("speechSynthesis" in window)speechSynthesis.cancel();
+  document.querySelectorAll(".voice-msg-all").forEach(function(m){
+    if(/正在朗读/.test(m.textContent))m.textContent="已停止朗读"});
 }
+/* 页面切换/切后台/点底部导航：立即停声，不把上一页讲解带到下一页叠 */
+if(typeof window.showPage==="function"&&!window.__voicePageGuard){
+  window.__voicePageGuard=true;
+  var prevShow=window.showPage;
+  window.showPage=function(name){stop();return prevShow.apply(this,arguments)};
+}
+document.addEventListener("click",function(e){
+  if(e.target.closest&&e.target.closest("[data-nav]"))stop();
+  if(e.target.closest&&e.target.closest("#ttsToggle"))
+    setTimeout(function(){var st=window.__accountState&&window.__accountState();
+      if(st&&st.ttsOn===false)stop()},60);
+},true);
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden)stop()});
+window.addEventListener("pagehide",stop);
 window.__voiceExplain=speak;
 window.__voiceStop=stop;
 

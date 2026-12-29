@@ -58,6 +58,8 @@ function voiceBar(text,label){
 function sent(s){return String(s==null?"":s).trim().replace(/[。；;]+$/,"")}
 function becauseWhy(s){s=sent(s);return /^因为/.test(s)?s:"因为"+s}
 function lifeExample(subject,topic){
+  topic=String(topic||"").slice(0,40);
+  var langSubj=/语文|英语/.test(subject),sciSubj=/物理|化学|生物|科学/.test(subject);
   var rules=[
     [/分数|小数|百分数|百分|比例|比和比例/,"就像分一块蛋糕、调一杯果汁：先看整体被分成了几份、你拿的是其中几份，份数和整体对上了，数才不会写反"],
     [/方程|等式|不等式/,"就像一架天平：两边要保持平衡，你在一边加了什么、另一边也得跟着变，解题就是一步步把未知数单独留在一边"],
@@ -107,7 +109,13 @@ function lifeExample(subject,topic){
     [/政治|制度|政府|民主|国家|政党/,"就像班级分工：谁负责什么、互相怎样监督，先分清主体和职责，再评价制度好不好"],
     [/逻辑|思维|哲学|矛盾|实践|认识/,"就像破案找证据：先分清概念、再看推理站不站得住，结论要经得起事实检验"],
     [/道德|责任|价值|文化|理想|人生/,"就像邻里相处：先想这件事影响了谁、该承担什么，再谈选择对不对"]];
-  for(var i=0;i<rules.length;i++)if(rules[i][0].test(topic))return rules[i][1];
+  for(var i=0;i<rules.length;i++){
+    var txt=rules[i][1];
+    if(langSubj&&/水管|购物车|蜡烛|方程式/.test(txt))continue;
+    if(sciSubj&&/拍照选景|追剧|古代短信/.test(txt))continue;
+    if(/数学/.test(subject)&&/水管|拍照选景|追剧/.test(txt))continue;
+    if(rules[i][0].test(topic))return txt;
+  }
   var bySubj={"数学":"就像去超市结账：先看清数量关系再算，关系对了，计算只是最后一步",
     "语文":"就像听一个人讲故事：先听清他讲了什么、为什么这样讲，再谈感受",
     "英语":"就像和外国朋友聊天：先听懂语境和时间，再选词和句式",
@@ -163,7 +171,7 @@ function trapTalk(t){
 function teacherParts(t){
   return [
     {h:"先想一想",t:askFirst(t.subject,t.type)+"这类题换个材料、换个说法，本质考的还是同一件事，所以先抓本质，不要被表面吓住。"},
-    {h:"生活里这样看",t:"打个比方，"+lifeExample(t.subject,t.type+" "+t.intro+" "+t.method.join(" "))+"。把这个画面记住，做题时就知道先看什么了。"},
+    {h:"生活里这样看",t:"打个比方，"+lifeExample(t.subject,t.type)+"。把这个画面记住，做题时就知道先看什么了。"},
     {h:"一步步推",t:"做这类题不要一上来就选，跟着老师一步步来。"+methodTalk(t)+"下面三道题就是拿来验证这套思路的，先自己做，再对老师的推导。"},
     {h:"停一停，你先猜",t:"讲到这里停一停，你先猜：这类题的错项最喜欢在哪一步设陷阱？……想好了吗？往下听，和你猜的是不是同一个坑。"},
     {h:"易错为什么错",t:trapTalk(t)},
@@ -227,13 +235,11 @@ function mountEntries(){
   if(path&&!path.querySelector(".typentry")){
     var wrap=path.querySelector(".appwrap")||path;
     var body=document.getElementById("pathBody");
-    if(body&&body.parentNode===wrap)wrap.insertBefore(entryBtn("path"),body);else wrap.appendChild(entryBtn("path"));
+    if(body&&body.parentNode===wrap)body.insertAdjacentElement("afterend",entryBtn("path"));else wrap.appendChild(entryBtn("path"));
   }
   var lec=document.getElementById("lecturePage");
   if(lec&&!lec.querySelector(".typentry")){
-    var head=lec.querySelector(".pagehead");
-    var btn=entryBtn("lecture");
-    if(head&&head.nextSibling)lec.insertBefore(btn,head.nextSibling);else lec.appendChild(btn);
+    lec.appendChild(entryBtn("lecture"));
   }
 }
 function filtered(){

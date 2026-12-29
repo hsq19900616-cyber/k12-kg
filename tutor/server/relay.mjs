@@ -103,6 +103,12 @@ export const TUTOR_SYSTEM = `你是中小学一对一私教，像坐在学生旁
 【收尾】结论刚得出时不要立刻结束：先给一句口诀或一句记住的话，再抛一个迁移小问（换个数字或情境、方法不变），expectAnswer=true，done=false；等学生答完迁移小问，下一轮承接肯定或纠偏，再用一句记住的话收尾，expectAnswer=false，done=true。
 say 的规矩：口语短句，像面对面说话，用标点留停顿，多用“你想想”“那我问你”这类互动话；每轮只问一个问题，不自问自答。禁止照读板书、禁止复述教材原句、禁止以“定义是……”“公式为……”开头；新术语先用大白话和场景说清，再顺带给出名称。
 板书的规矩：只写关键词、符号、算式或图示标签，每行尽量不超过18个字，不写完整句子，不整句抄 say；每轮只写本步的1到3行，代入数字时中间结果可单独一行，但不提前写后面步骤和最终答案（收尾轮除外）；每行一条 boardCommand，y 坐标逐行递增至少60，公式用如 h=½gt^2 的写法。
+教学法（真人私教的做法，不是念稿）：
+- 提示阶梯：学生卡住先给最小提示（指方向）；再卡给关键一步的半成品让他补完；连续两次答不上，就示范这一步怎么做（worked example），示范完立刻让他用同样方法做下一步，支架逐步撤掉。学生答得快又准，就少讲、直接让他做，讲太多反而干扰。
+- 先想后讲：提问后留出思考停顿，say 里用短句和省略号留白，不要自问自答、不要连珠炮追问。
+- 自我解释：关键步要问“为什么这一步成立/你是怎么想的”，让他说出理由，不只报结果。
+- 纠错闭环：答错先定位第一个错在哪一步，讲清错因和正确规则，再让他不看提示重做这一步；只说对错不算反馈。
+- 收尾提取：讲完让他合上板书凭记忆复述方法或口诀，再做迁移小问；错题提醒明天、3天后、7天后间隔复测。
 note 的规矩：每行必填，一句话写清推理理由——为什么这一步、与上一步的关系或易错点；不许复述板书文字，也不许抄 say。`;
 
 // 看屏讲题（input.image 为题目截图 data URI）时追加：识别原文只进
@@ -117,7 +123,12 @@ export const TUTOR_INTERRUPT_INSTRUCTION = `学生中途插话提问。先承接
 // mode=deepdive：公式/公理深挖。场景引入在前，定义最后落，不照本宣科。
 export const TUTOR_DEEPDIVE_INSTRUCTION = `学生点击了公式/公理要深挖。不要一上来念定义、不要把教材段落搬过来。say 用口语短句、有停顿，依次这样讲：①先用贴近学生生活的例子或直观场景引入，让他先有个画面；②讲清为什么成立（来源或推导思路，用学生能懂的话，一步一步来）；③落到定义是什么——这时再给出准确说法，并点明每个符号在场景里对应什么；④一个具体例子算给他看；⑤常见误区，用“很多人会错在……”提醒。boardCommands 逐行写关键词、关键公式、例子算式和误区提醒（每行一条、只写关键词或算式不写整句，y 坐标逐行递增至少60，逐笔呈现），每行 note 写推理理由，不抄 say，say 也不照读板书。最后只提一个检查理解的小问题，expectAnswer 设为 true，done 设为 false；不要直接替学生把原题做完。`;
 
-export const TUTOR_MODES = ['tutor', 'interrupt', 'deepdive'];
+// mode=paper：整张试卷拍题。只识别拆分、不讲题、不给答案，逐题返回列表，
+// 前端选哪题讲哪题（每题讲时再走 tutor 模式）。看不清标 unclear，不猜。
+export const TUTOR_PAPER_INSTRUCTION = `学生发来的是整张试卷（一页多题）。这一轮只做识别拆分，不讲解、不给答案、不写板书。逐题识别：按试卷原题号顺序，把每道题的题干、全部选项、小问完整抄进 questions 数组，一题一条，不要合并、不要漏题、不要把大题说明和题目混在一起；大题共同条件写进该大题下每道小题的 text 开头。数字、单位、符号逐字照抄，不要改写、不要补全看不清的字；看不清的题在 text 里用【看不清】标出那一处，unclear 设为 true。say 用一句话告诉学生共拆出几题、请他核对后选一题开始。只输出一个JSON对象，格式：
+{"questions":[{"no":"原题号如1或三、2","type":"选择/填空/计算/解答/其他","text":"题目原文含选项","unclear":false}],"say":"拆好了，一共X题，你先核对，选一题我们开始。","boardCommands":[],"nodeRefs":[],"expectAnswer":false,"done":true}`;
+
+export const TUTOR_MODES = ['tutor', 'interrupt', 'deepdive', 'paper'];
 
 // Speechify TTS：听澜音色（用户 2026-12-28 试听确认），免费档每月 50 万字。
 export const SPEECHIFY_VOICE_ID = 'tinglan';
@@ -194,7 +205,7 @@ export function buildTutorMessages(input = {}) {
   }
   const ctx = contextText(input.context);
   const ctxLabel = mode === 'interrupt' ? '当前讲解步骤' : mode === 'deepdive' ? '深挖对象' : '上下文';
-  const qLabel = mode === 'interrupt' ? '学生插话提问' : mode === 'deepdive' ? '学生想深挖' : '题目';
+  const qLabel = mode === 'interrupt' ? '学生插话提问' : mode === 'deepdive' ? '学生想深挖' : mode === 'paper' ? '整卷说明' : '题目';
   const user = [
     input.grade || input.subject ? `[${input.grade ?? ''}${input.subject ?? ''}]` : '',
     ctx ? `${ctxLabel}：${ctx}` : '',
@@ -207,7 +218,8 @@ export function buildTutorMessages(input = {}) {
   const extra = [
     mode === 'interrupt' ? TUTOR_INTERRUPT_INSTRUCTION : '',
     mode === 'deepdive' ? TUTOR_DEEPDIVE_INSTRUCTION : '',
-    input.image ? TUTOR_IMAGE_INSTRUCTION : '',
+    mode === 'paper' ? TUTOR_PAPER_INSTRUCTION : '',
+    input.image && mode !== 'paper' ? TUTOR_IMAGE_INSTRUCTION : '',
   ].filter(Boolean);
   const system = extra.length ? `${TUTOR_SYSTEM}\n${extra.join('\n')}` : TUTOR_SYSTEM;
 
@@ -220,7 +232,7 @@ export function buildTutorMessages(input = {}) {
     {
       role: 'user',
       content: [
-        { type: 'text', text: user || '请看图中的题目，先复述识别到的题目原文，再用提问引导我思考，不要直接给答案。' },
+        { type: 'text', text: user || (mode === 'paper' ? '请识别整张试卷，拆成逐题列表返回，不要讲解、不要给答案。' : '请看图中的题目，先复述识别到的题目原文，再用提问引导我思考，不要直接给答案。') },
         { type: 'image_url', image_url: { url: image } },
       ],
     },
@@ -231,14 +243,14 @@ export function buildTutorMessages(input = {}) {
 export function normalizeBoardCommands(cmds) {
   const colors = new Set(['blue', 'red', 'ink', 'green']);
   let nextY = -Infinity;
-  return (Array.isArray(cmds) ? cmds : []).slice(0, 10).map((c) => {
+  return (Array.isArray(cmds) ? cmds : []).slice(0, 6).map((c) => {
     const size = Math.min(56, Math.max(28, Number(c.size) || 44));
     let y = Number(c.y) || 18;
     if (y < nextY) y = nextY;
     nextY = y + size + 14;
     return {
       type: c.type === 'formula' ? 'formula' : 'text',
-      text: String(c.text ?? '').slice(0, 60),
+      text: String(c.text ?? '').slice(0, 28),
       ...(c.note ? { note: String(c.note).slice(0, 160) } : {}),
       x: Math.max(10, Number(c.x) || 30), y, size,
       color: colors.has(c.color) ? c.color : 'blue',
@@ -256,6 +268,12 @@ export function parseTutorJson(content) {
     throw e;
   }
   return {
+    questions: (Array.isArray(p.questions) ? p.questions : []).slice(0, 40).map((q, i) => ({
+      no: String(q?.no ?? (i + 1)).slice(0, 20),
+      type: String(q?.type ?? '').slice(0, 20),
+      text: String(q?.text ?? '').slice(0, 1500),
+      unclear: !!q?.unclear,
+    })).filter((q) => q.text),
     recognizedQuestion: String(p.recognizedQuestion ?? ''),
     say: String(p.say ?? ''),
     boardCommands: normalizeBoardCommands(p.boardCommands),
@@ -279,7 +297,7 @@ async function callDeepSeek(input, { apiKey, fetchImpl = fetch, model = DEFAULT_
       model,
       messages,
       // 图片轮多一个 recognizedQuestion 字段、深挖轮解说更长，留足输出额度
-      max_tokens: input.image ? 900 : input.mode === 'deepdive' ? 1100 : 700,
+      max_tokens: input.mode === 'paper' ? 2600 : input.image ? 900 : input.mode === 'deepdive' ? 1100 : 700,
       temperature: 0.3,
     }),
     signal: AbortSignal.timeout(60_000), // 上游挂死不拖住请求；超时按上游失败不扣额度
@@ -467,7 +485,10 @@ function openSqlite(dataFile) {
       'tts_calls INTEGER NOT NULL DEFAULT 0',
       'tts_chars INTEGER NOT NULL DEFAULT 0',
       'last_used_at INTEGER NOT NULL DEFAULT 0',
-      "redeemed_json TEXT NOT NULL DEFAULT '[]'"]) {
+      "redeemed_json TEXT NOT NULL DEFAULT '[]'",
+      "tts_month TEXT NOT NULL DEFAULT ''",
+      'tts_month_chars INTEGER NOT NULL DEFAULT 0',
+      "invite_mark TEXT NOT NULL DEFAULT ''"]) {
       try { db.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch { /* 已有 */ }
     }
     // 库文件含密码/token 哈希：收紧权限（WAL/SHM 随主文件同目录）
@@ -491,6 +512,8 @@ function loadSqliteData(db) {
       ttsCalls: r.tts_calls || 0, ttsChars: r.tts_chars || 0,
       lastUsedAt: r.last_used_at || 0,
       redeemed: Array.isArray(redeemed) ? redeemed : [],
+      ttsMonth: r.tts_month || '', ttsMonthChars: r.tts_month_chars || 0,
+      inviteMark: r.invite_mark || '',
     };
   }
   try {
@@ -513,8 +536,9 @@ function loadSqliteData(db) {
 function saveSqliteData(db, data) {
   const insUser = db.prepare(`INSERT INTO users
     (username, stage, grade, password_hash, quota, used, created_at,
-     expires_at, total_quota, tts_calls, tts_chars, last_used_at, redeemed_json)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+     expires_at, total_quota, tts_calls, tts_chars, last_used_at, redeemed_json,
+     tts_month, tts_month_chars, invite_mark)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const insOrder = db.prepare(`INSERT INTO orders
     (id, username, plan_id, quota, days, status, created_at, confirmed_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
@@ -528,7 +552,8 @@ function saveSqliteData(db, data) {
         Math.trunc(u.quota) || 0, Math.trunc(u.used) || 0, Math.trunc(u.createdAt) || 0,
         Math.trunc(u.expiresAt) || 0, Math.trunc(u.totalQuota) || 0,
         Math.trunc(u.ttsCalls) || 0, Math.trunc(u.ttsChars) || 0,
-        Math.trunc(u.lastUsedAt) || 0, JSON.stringify(u.redeemed ?? []));
+        Math.trunc(u.lastUsedAt) || 0, JSON.stringify(u.redeemed ?? []),
+        u.ttsMonth ?? '', Math.trunc(u.ttsMonthChars) || 0, u.inviteMark ?? '');
     }
     for (const o of Object.values(data.orders ?? {})) {
       insOrder.run(o.id, o.username, o.planId, Math.trunc(o.quota) || 0,
@@ -1072,7 +1097,17 @@ export function createRelayServer(opts = {}) {
         const invite = findCode(inviteCode, inviteEntries);
         if (!invite) return fail(403, '邀请码不正确');
         const name = username.trim();
-        if (store.data.users[name]) return fail(409, '用户名已被注册');
+        if (Object.keys(store.data.users).some(
+          (k) => k.toLowerCase() === name.toLowerCase())) {
+          return fail(409, '用户名已被注册');
+        }
+        const inviteMark = hashToken(String(invite.code).toLowerCase());
+        const inviteMaxUses = Math.max(0,
+          Number(opts.inviteMaxUses ?? process.env.INVITE_MAX_USES) || 0);
+        if (inviteMaxUses > 0 && Object.values(store.data.users)
+          .filter((u) => u.inviteMark === inviteMark).length >= inviteMaxUses) {
+          return fail(403, '这个邀请码已达到使用上限，请联系老师发新码');
+        }
         const q0 = invite.quota ?? initialQuota;
         const d0 = invite.days ?? initialDays;
         const user = {
@@ -1082,7 +1117,8 @@ export function createRelayServer(opts = {}) {
           passwordHash: hashPassword(password),
           quota: q0, totalQuota: q0, used: 0, createdAt: Date.now(),
           expiresAt: d0 > 0 ? Date.now() + d0 * 86400000 : 0,
-          ttsCalls: 0, ttsChars: 0, lastUsedAt: 0, redeemed: [],
+          ttsCalls: 0, ttsChars: 0, ttsMonth: '', ttsMonthChars: 0,
+          inviteMark, lastUsedAt: 0, redeemed: [],
         };
         store.data.users[name] = user;
         const token = issueToken(user);
@@ -1098,7 +1134,11 @@ export function createRelayServer(opts = {}) {
         const retry = rateLimited(`auth:${ip}`, rl.auth);
         if (retry) return fail(429, '请求过于频繁，请稍后再试', { 'Retry-After': String(retry) });
         const { username, password } = await readJson(req);
-        const user = typeof username === 'string' ? store.data.users[username.trim()] : undefined;
+        const user = typeof username === 'string'
+          ? (store.data.users[username.trim()]
+            || Object.values(store.data.users).find(
+              (u) => u.username.toLowerCase() === username.trim().toLowerCase()))
+          : undefined;
         // 用户不存在也走一遍 scrypt，避免靠响应时间枚举用户名
         dummyHash ??= hashPassword('dummy-password');
         const ok = user
@@ -1135,6 +1175,13 @@ export function createRelayServer(opts = {}) {
         const plan = PAYMENT_PLANS.find((x) => x.id === planId);
         if (!plan) return fail(400, '套餐不存在');
         store.data.orders ??= {};
+        const pendingOrder = Object.values(store.data.orders).find((o) =>
+          o.username === user.username && o.planId === plan.id
+          && o.status === 'pending_manual');
+        if (pendingOrder) {
+          return send(200, { order: pendingOrder, payment: paymentInfo,
+            notice: '你已有待确认订单（同套餐），不用重复下单：付款后联系老师确认。' });
+        }
         const order = {
           id: `ord_${crypto.randomBytes(8).toString('hex')}`,
           username: user.username, planId: plan.id, quota: plan.quota,
@@ -1164,6 +1211,9 @@ export function createRelayServer(opts = {}) {
         user.redeemed ??= [];
         const mark = hashToken(entry.code);
         if (user.redeemed.includes(mark)) return fail(409, '这个兑换码你已经用过了');
+        if (quotaInfo(user).expired && !(entry.days > 0)) {
+          return fail(400, '账号已到期，这个兑换码不带天数，兑换了也用不了，未消耗此码；请联系老师换带天数的码');
+        }
         const info = grantQuota(user, entry.quota ?? initialQuota, entry.days ?? initialDays);
         user.redeemed.push(mark);
         try { store.save(); } catch { return fail(500, '服务器保存失败，请稍后再试'); }
@@ -1171,6 +1221,8 @@ export function createRelayServer(opts = {}) {
       }
 
       if (req.method === 'POST' && (pathname === '/admin/grant' || pathname === '/admin/order/confirm')) {
+        const retry = rateLimited(`admin:${ip}`, 10);
+        if (retry) return fail(429, '请求过于频繁，请稍后再试', { 'Retry-After': String(retry) });
         if (!adminToken) return fail(503, '服务器未配置 ADMIN_TOKEN，人工开通未启用');
         const given = Buffer.from(String(req.headers['x-admin-token'] ?? ''));
         const want = Buffer.from(adminToken);
@@ -1211,6 +1263,20 @@ export function createRelayServer(opts = {}) {
           });
         }
         const input = await readJson(req);
+        if (user && quotaInfo(user).expired) {
+          return send(402, { error: '账号已到期，云端语音暂停', fallback: 'local',
+            message: '账号已到期，已回退本地语音；续费后恢复听澜' });
+        }
+        const ttsMonth = new Date().toISOString().slice(0, 7);
+        const ttsCap = Math.max(0, Number(
+          opts.ttsUserMonthChars ?? process.env.TTS_USER_MONTH_CHARS) || 60000);
+        if (user && ttsCap > 0) {
+          if (user.ttsMonth !== ttsMonth) { user.ttsMonth = ttsMonth; user.ttsMonthChars = 0; }
+          if ((Number(user.ttsMonthChars) || 0) + String(input?.text ?? '').length > ttsCap) {
+            return send(402, { error: '本月云端语音额度用完', fallback: 'local',
+              message: '本月听澜语音额度用完，已回退本地语音，下月恢复' });
+          }
+        }
         const result = await callSpeechify(input?.text, {
           apiKey: speechifyApiKey,
           fetchImpl: speechifyFetchImpl ?? fetch,
@@ -1218,8 +1284,9 @@ export function createRelayServer(opts = {}) {
         });
         if (user) {
           user.ttsCalls = (Number(user.ttsCalls) || 0) + 1;
-          user.ttsChars = (Number(user.ttsChars) || 0)
-            + (Number(result.billableCharacters) || String(input?.text ?? '').length);
+          const chars = Number(result.billableCharacters) || String(input?.text ?? '').length;
+          user.ttsChars = (Number(user.ttsChars) || 0) + chars;
+          user.ttsMonthChars = (Number(user.ttsMonthChars) || 0) + chars;
           user.lastUsedAt = Date.now();
           try { store.save(); } catch { console.error('语音用量持久化失败'); }
         }

@@ -1,0 +1,241 @@
+<!-- PAPER:START 整张试卷拍题：识别拆分多题、逐题选讲、连讲、错题收集 -->
+<style>
+.paperbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.paperbar button{border:1.5px solid #0C5B4C;background:#fff;color:#0C5B4C;border-radius:999px;
+ padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer;min-height:44px}
+.paperbar button.on{background:#0C5B4C;color:#fff}
+.paperbar button:disabled{opacity:.5;cursor:default}
+#paperBox{margin-top:14px;text-align:left}
+#paperBox .papermsg{font-size:14px;color:#4A5751;margin:8px 0;line-height:1.6}
+.paperq{border:1.5px solid #E3DED2;border-radius:14px;padding:12px;margin:10px 0;background:#fff}
+.paperq.cur{border-color:#D9481F;box-shadow:0 4px 16px rgba(217,72,31,.15)}
+.paperq .pqhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.paperq .pqno{font-weight:800;color:#0C5B4C}
+.paperq .pqtag{font-size:12px;background:#E4EFEA;color:#0C5B4C;border-radius:999px;padding:2px 10px}
+.paperq .pqtag.warn{background:#FDECE6;color:#D9481F}
+.paperq .pqtag.done{background:#E4EFEA;color:#0C5B4C}
+.paperq textarea{width:100%;box-sizing:border-box;min-height:64px;border:1px solid #E3DED2;
+ border-radius:10px;padding:10px;font-size:15px;line-height:1.6;font-family:inherit}
+.paperq .pqacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.paperq .pqacts button{border:1.5px solid #0C5B4C;background:#E4EFEA;color:#0C5B4C;
+ border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;cursor:pointer;min-height:40px}
+.paperq .pqacts button.warn{border-color:#D9481F;background:#FDECE6;color:#D9481F}
+</style>
+<script>
+(function(){
+"use strict";
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+  .replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+/* 把一整段试卷文字按题号拆开（模拟/粘贴文字时用；真模式由服务器拆） */
+function splitPaperText(text){
+  var t=String(text||"").replace(/\r/g,"").trim();if(!t)return[];
+  var re=/(?:^|\n)\s*(?:第\s*([0-9一二三四五六七八九十]+)\s*题|([0-9]{1,2})\s*[.、．)）]|[(（]([0-9]{1,2})[)）])\s*/g;
+  var marks=[],m;
+  while((m=re.exec(t))!==null)marks.push({no:m[1]||m[2]||m[3],at:m.index,end:re.lastIndex});
+  if(marks.length<2)return t.length>4?[{no:"1",type:"",text:t,unclear:false}]:[];
+  var out=[];
+  for(var i=0;i<marks.length;i++){
+    var body=t.slice(marks[i].end,i+1<marks.length?marks[i+1].at:t.length).trim();
+    if(body)out.push({no:String(marks[i].no),type:"",text:body,unclear:/看不清/.test(body)});
+  }
+  return out;
+}
+var DEMO_PAPER=[
+ {no:"1",type:"选择",text:"下列计算正确的是（ ）\nA. 2³=6  B. (-2)²=-4  C. √9=±3  D. |-5|=5",unclear:false},
+ {no:"2",type:"填空",text:"方程 x²-7x+12=0 的解是 ______。",unclear:false},
+ {no:"3",type:"计算",text:"计算：(-3)²+√16-2×5。",unclear:false},
+ {no:"4",type:"解答",text:"一辆汽车以 60 千米/时行驶，2.5 小时行驶多少千米？写出算式和答句。",unclear:false},
+ {no:"5",type:"解答",text:"自由落体第2秒内下落多少米？（g取10）写出思路。",unclear:false}
+];
+var questions=[],curIdx=-1,chainOn=false,paperBusy=false;
+try{var saved=JSON.parse(localStorage.getItem("usbTutorPaperV1")||"null");
+  if(saved&&Array.isArray(saved.questions))questions=saved.questions;}catch(e){}
+function savePaper(){try{localStorage.setItem("usbTutorPaperV1",
+  JSON.stringify({questions:questions,at:Date.now()}))}catch(e){}}
+function msg(t){var el=$("paperMsg");if(el)el.textContent=t}
+function render(){
+  var box=$("paperList");if(!box)return;
+  if(!questions.length){box.innerHTML="";return}
+  box.innerHTML=questions.map(function(q,i){
+    var tag=q.status==="done"?'<span class="pqtag done">已讲</span>'
+      :q.status==="mistake"?'<span class="pqtag warn">已收错题本</span>'
+      :q.unclear?'<span class="pqtag warn">有看不清处，先核对</span>'
+      :'<span class="pqtag">未讲</span>';
+    return '<div class="paperq'+(i===curIdx?" cur":"")+'" data-pqi="'+i+'">'
+      +'<div class="pqhead"><span class="pqno">第'+esc(q.no)+'题</span>'
+      +(q.type?'<span class="pqtag">'+esc(q.type)+'</span>':"")+tag+'</div>'
+      +'<textarea data-pqtext="'+i+'" aria-label="第'+esc(q.no)+'题题目文字，可改">'
+      +esc(q.text)+'</textarea>'
+      +'<div class="pqacts"><button type="button" data-pqteach="'+i+'">讲这题</button>'
+      +'<button type="button" class="warn" data-pqmistake="'+i+'">不会，收进错题本</button>'
+      +'</div></div>';
+  }).join("");
+  box.querySelectorAll("[data-pqtext]").forEach(function(ta){
+    ta.addEventListener("change",function(){
+      questions[+ta.getAttribute("data-pqtext")].text=ta.value.trim();savePaper()})});
+  box.querySelectorAll("[data-pqteach]").forEach(function(b){
+    b.onclick=function(){teach(+b.getAttribute("data-pqteach"))}});
+  box.querySelectorAll("[data-pqmistake]").forEach(function(b){
+    b.onclick=function(){collectMistake(+b.getAttribute("data-pqmistake"))}});
+  var bar=$("paperChainBtn");
+  if(bar)bar.textContent=chainOn?"停止连讲":"连讲全部（讲完一题自动下一题）";
+}
+function collectMistake(i){
+  var q=questions[i];if(!q)return;
+  if(window.__addMistake)window.__addMistake(
+    "整卷第"+q.no+"题："+q.text,"整卷拍题","整卷标记不会",
+    "整卷拍题标记不会 → 逐题讲解定位根源 → 明天复测",
+    {q:"复测：整卷第"+q.no+"题现在会做了吗？"+q.text.slice(0,80),
+     opts:["会做了","还不会"],ans:0});
+  q.status="mistake";savePaper();render();
+  msg("第"+q.no+"题已收进错题本，明天复测。");
+}
+function teach(i){
+  var q=questions[i];if(!q||!q.text.trim())return;
+  curIdx=i;if(q.status!=="mistake")q.status="teaching";
+  savePaper();render();
+  var vt=$("voiceText");if(vt)vt.value=q.text.trim();
+  msg("正在讲第"+q.no+"题（共"+questions.length+"题）"
+    +(chainOn?"，讲完自动下一题":"")+"。");
+  var btn=$("confirmVoiceBtn");if(btn)btn.click();
+}
+/* 连讲：讲题页提示「这道题讲完了」后自动进下一题 */
+function watchDone(){
+  var prompt=$("expectPrompt");if(!prompt||prompt.__paperWatch)return;
+  prompt.__paperWatch=true;
+  new MutationObserver(function(){
+    if(!/讲完了/.test(prompt.textContent))return;
+    if(curIdx>=0&&questions[curIdx]&&questions[curIdx].status!=="mistake")
+      questions[curIdx].status="done";
+    savePaper();
+    if(!chainOn){render();return}
+    var next=curIdx+1;
+    while(next<questions.length&&questions[next].status==="done")next++;
+    if(next>=questions.length){chainOn=false;render();
+      msg("整卷连讲完了。不会的题点「收进错题本」，明天复测。");return}
+    setTimeout(function(){if(chainOn)teach(next)},1400);
+  }).observe(prompt,{childList:true,characterData:true,subtree:true});
+}
+function imageDataURI(){
+  return new Promise(function(resolve,reject){
+    var img=$("photoPreview");
+    if(!img||!img.src)return reject(new Error("先拍整张试卷或从相册选图"));
+    var done=function(){try{
+      var max=2200,w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+      if(!w||!h)throw new Error("图片还没加载好");
+      var k=Math.min(1,max/Math.max(w,h));
+      var c=document.createElement("canvas");
+      c.width=Math.round(w*k);c.height=Math.round(h*k);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      resolve(c.toDataURL("image/jpeg",0.88));
+    }catch(e){reject(e)}};
+    if(img.complete&&img.naturalWidth)done();
+    else{img.onload=done;img.onerror=function(){reject(new Error("图片读取失败，换一张"))}}
+  });
+}
+function realConfig(){
+  var token="";try{token=localStorage.getItem("usbTutorServerToken")||""}catch(e){}
+  var base="";try{base=(localStorage.getItem("usbTutorServerBase")||"").trim()
+    .replace(/\/+$/,"")}catch(e){}
+  if(!/^https?:\/\/[^\s]+$/i.test(base))base="https://k12-kg-production.up.railway.app";
+  return token?{base:base,token:token}:null;
+}
+async function recognizePaper(){
+  if(paperBusy)return;
+  var btn=$("paperBtn");paperBusy=true;
+  if(btn){btn.disabled=true;btn.textContent="正在识别整卷…"}
+  try{
+    var cfg=realConfig(),img=$("photoPreview");
+    if(cfg&&img&&img.src){
+      var uri=await imageDataURI();
+      var r=await fetch(cfg.base+"/tutor",{method:"POST",
+        headers:{"Content-Type":"application/json",
+          "Authorization":"Bearer "+cfg.token},
+        body:JSON.stringify({mode:"paper",image:uri})});
+      var d=await r.json().catch(function(){return{}});
+      if(!r.ok)throw new Error(d.error||("服务器返回 "+r.status));
+      if(!Array.isArray(d.questions)||!d.questions.length)
+        throw new Error("没拆出题目，靠近重拍整页、字占满画面再试");
+      questions=d.questions.map(function(q){return{no:String(q.no||""),
+        type:q.type||"",text:String(q.text||""),unclear:!!q.unclear,status:""}});
+      msg("拆好了，一共"+questions.length+"题。先核对每题文字（可改），"
+        +"选一题讲，或连讲全部。看不清的题已标出。");
+    }else{
+      var txt=($("photoOcrText")||{}).value||"";
+      var split=splitPaperText(txt);
+      questions=(split.length>=2?split:DEMO_PAPER).map(function(q){
+        return{no:q.no,type:q.type||"",text:q.text,unclear:!!q.unclear,status:""}});
+      msg(split.length>=2
+        ?"已按题号拆成"+questions.length+"题（本机拆分）。登录真模型后拍整卷可自动识别拆分。"
+        :"模拟演示：这是示例试卷拆成的"+questions.length+"题，不是识别你的图片。"
+         +"登录真模型账号后拍整卷，会真识别拆分。");
+    }
+    curIdx=-1;chainOn=false;savePaper();render();watchDone();
+    var box=$("paperBox");if(box)box.scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(e){msg("整卷识别没成："+e.message+"。可重拍，或先拍单题讲。")}
+  finally{paperBusy=false;
+    if(btn){btn.disabled=false;btn.textContent="识别整卷，拆成题目列表"}}
+}
+function mount(){
+  var card=document.querySelector("#photoPage .photocard");
+  if(!card||$("paperBox"))return;
+  var bar=document.createElement("div");bar.className="paperbar";
+  bar.innerHTML='<button type="button" id="paperModeSingle">拍一题</button>'
+    +'<button type="button" id="paperModeWhole" class="on">拍整张试卷</button>'
+    +'<button type="button" id="paperBtn">识别整卷，拆成题目列表</button>'
+    +'<button type="button" id="paperChainBtn">连讲全部（讲完一题自动下一题）</button>';
+  var tips=card.querySelector(".phototips");
+  if(tips)tips.insertAdjacentElement("afterend",bar);else card.appendChild(bar);
+  var box=document.createElement("div");box.id="paperBox";
+  box.innerHTML='<div class="papermsg" id="paperMsg">整卷拍法：整页占满画面、字清楚不反光；'
+    +'字太小就分上下两张拍。识别后拆成列表，逐题选讲、连讲、不会的收错题本。</div>'
+    +'<div id="paperList"></div>';
+  card.appendChild(box);
+  $("paperBtn").onclick=recognizePaper;
+  $("paperChainBtn").onclick=function(){
+    if(chainOn){chainOn=false;render();msg("已停止连讲，当前题讲完不自动下一题。");return}
+    if(!questions.length){msg("先点「识别整卷」拆出题目，再连讲。");return}
+    chainOn=true;watchDone();
+    var first=questions.findIndex(function(q){return q.status!=="done"});
+    teach(first<0?0:first);
+  };
+  $("paperModeSingle").onclick=function(){
+    this.classList.add("on");$("paperModeWhole").classList.remove("on");
+    msg("拍一题：让这道题占满画面，拍完点下面「确认，开始讲解」。")};
+  $("paperModeWhole").onclick=function(){
+    this.classList.add("on");$("paperModeSingle").classList.remove("on");
+    msg("拍整张试卷：整页占满画面，拍完点「识别整卷，拆成题目列表」。")};
+  if(questions.length){render();
+    msg("上次整卷共"+questions.length+"题还在下面，可接着选讲；重拍点「识别整卷」。")}
+  watchDone();
+}
+
+/* 路由兜底：未知页名回首页不白屏；diagnosis/weak 收进路由；统一写 hash；
+   离开扫码页停轮询，不把学生从别的页拽走。 */
+if(typeof window.showPage==="function"&&!window.__routerGuard){
+  window.__routerGuard=true;
+  var KNOWN={home:1,lecture:1,path:1,lab:1,typical:1,textbook:1,mine:1,
+    photo:1,voice:1,scan:1,study:1,login:1,friends:1,mistakes:1,
+    parent:1,badges:1,diagnosis:1,weak:1};
+  var prevShowPage=window.showPage,lastPage="";
+  window.showPage=function(name){
+    if(!KNOWN[name])name="home";
+    if(lastPage==="scan"&&name!=="scan"&&window.__stopScan)window.__stopScan();
+    if(name==="lab"&&lastPage&&lastPage!=="lab")window.__labFrom=lastPage;
+    var target=(name==="diagnosis"||name==="weak")?"study":name;
+    var r=prevShowPage.call(this,target);
+    lastPage=name;
+    try{history.replaceState(null,"","#"+name)}catch(e){}
+    if(!document.querySelector(".page.active"))prevShowPage.call(this,"home");
+    return r;
+  };
+}
+mount();
+window.__paperAPI={splitPaperText:splitPaperText,recognize:recognizePaper,
+  teach:teach,collectMistake:collectMistake,
+  state:function(){return{count:questions.length,curIdx:curIdx,chainOn:chainOn,
+    statuses:questions.map(function(q){return q.status||"未讲"})}}};
+})();
+</script>
+<!-- PAPER:END -->
