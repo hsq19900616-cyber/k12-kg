@@ -770,8 +770,8 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
   </div>
   <button class="bigbtn white" id="guestBtn">先游客体验</button>
   <button class="bigbtn white" id="parentEntryLogin">家长入口 · 看周报与设置</button>
-  <p class="sub" style="text-align:center;margin-top:14px;font-weight:700">版本：20261229 整卷拍题版（单例语音·老师讲解·不叠声）</p>
-  <p class="sub" style="text-align:center;margin-top:10px">家长用绑定码进入，不用孩子的账号密码（体验版模拟绑定）。</p>
+  <p class="sub" style="text-align:center;margin-top:14px;font-weight:700">版本：20261229 点哪题讲哪题版（删假演示·语音只读讲解）</p>
+  <p class="sub" style="text-align:center;margin-top:10px">家长在本机查看真实学习记录和设置，不用孩子的账号密码。</p>
   <div class="serverbox" style="margin-top:18px">
    <div class="field"><label>真模型服务器地址（已预填）</label><input id="serverBaseLogin" value="https://k12-kg-production.up.railway.app" placeholder="如 https://服务器地址（开通后发放）" inputmode="url" autocomplete="off" style="text-transform:none"></div>
    <div class="serverbtns"><button id="serverSaveLogin">保存地址</button><button id="serverTestLogin">测试连接</button><button id="serverClearLogin">恢复默认</button></div>
@@ -813,17 +813,15 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
     <label>年级<select id="homeGrade"></select></label>
     <label>讲题科目（数学/物理）<select id="homeSubject"><option selected>数学</option><option>物理</option></select></label>
    </div>
-   <div class="today" aria-label="今日学习概览（体验版模拟数据）">
-    <div><b>60</b>综合掌握度</div><div class="warn"><b>2</b>待补根源</div><div><b>2</b>错题待复测</div>
    </div>
   </div>
   <nav class="morelist" aria-label="更多功能">
    <button data-go="voice"><span class="moreic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></span><b>语音说题</b><span>说出题目，确认后讲</span><i>›</i></button>
    <button data-go="mistakes"><b>错题本</b><span>错过的题，再练一遍</span><i>›</i></button>
    <button data-go="diagnosis"><b>测一测</b><span>看看哪里没学好</span><i>›</i></button>
-   <button data-go="weak"><b>薄弱分析</b><span>先补最要紧的</span><i>›</i></button>
+   <button data-go="weak"><b>学习路径</b><span>先补最要紧的</span><i>›</i></button>
    <button data-go="friends"><b>学习好友</b><span>模拟好友一起学（体验版）</span><i>›</i></button>
-   <button data-go="parent"><b>家长报告</b><span>模拟周报给家长看</span><i>›</i></button>
+   <button data-go="parent"><b>家长报告</b><span>本周学习情况给家长看</span><i>›</i></button>
    <button data-go="badges"><b>我的徽章</b><span>等级和奖励</span><i>›</i></button>
   </nav>
   <section class="optcard offlinecard" id="offlineCardHome">
@@ -867,11 +865,11 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
    </div>
    <div class="cropthumb" id="cropThumb"><img id="cropThumbImg" alt="框选裁剪后的题目区域"><span id="cropThumbText"></span></div>
    <div class="ocrbox">
-    <label>题目文字（模拟时是示例题，不是识别你的图片；可改）</label>
-    <textarea id="photoOcrText" placeholder="模拟讲解时这里预填一道示例题；真模型识别后显示你的题目，识别错了直接改"></textarea>
+    <label>题目文字（可选：把题目打出来或改对，确认时随图片一起发给老师）</label>
+    <textarea id="photoOcrText" placeholder="可不填，老师会看图识别；字迹不清楚时把题目打在这里更准"></textarea>
    </div>
    <div class="smallnote" id="smallImgNote"></div>
-   <div class="simnote" id="photoModeNote"><b>模拟讲解说明：</b>这里只预览你上传的图片，不会真的识别图片内容，下面预填的是示例题。确认后将用模拟题演示逐笔板书讲解；真模型版需填已开通服务器并登录，联网后才会识别你的题目再讲。</div>
+   <div class="simnote" id="photoModeNote">确认后老师会识别你拍的这道题并逐笔讲解（需登录并联网）；没登录时这题不会讲，也不会拿别的题冒充。</div>
    <div class="photobtns">
     <button class="bigbtn white" id="retakeBtn">重拍 / 换一张</button>
     <button class="bigbtn red" id="confirmPhotoBtn">确认，开始讲解 →</button>
@@ -886,7 +884,7 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
  <div class="pagehead"><button data-go="home">← 首页</button><b>扫码传题</b><span>手机 / 儿童手表 / 平板通用</span></div>
  <section class="scancard">
   <h1>扫码拍照，题目传到电脑（需服务器开通）</h1>
-  <p>台式机、笔记本不方便拍照：服务器开通后，用手机、儿童手表或平板扫下面这个码，拍下题目传到电脑讲；没开通时下面会明示并给出演示码。</p>
+  <p>台式机、笔记本不方便拍照：服务器开通后，用手机、儿童手表或平板扫下面这个码，拍下题目传到电脑讲；没登录服务器时扫码传题不可用，可改用本机拍照。</p>
   <div class="qrbox" id="qrBox"><span class="qrwait">正在生成二维码…</span></div>
   <div class="paircode" id="pairCode">····</div>
   <div class="scancount" id="scanCount"></div>
@@ -898,7 +896,6 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
   </div>
   <div class="simnote" id="scanModeNote" style="text-align:left"></div>
   <button class="bigbtn white" id="scanRefreshBtn">换一个新码</button>
-  <button class="bigbtn red" id="scanDemoBtn" style="display:none">模拟：手表拍了一张小图传过来</button>
   <button class="bigbtn white" data-go="photo">改用本机拍照 / 选图</button>
  </section>
 </div></main>
@@ -920,29 +917,27 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
  <div class="pagehead"><button data-go="home">← 首页</button><b>我的</b><span>账号与学习档案</span></div>
  <section class="minecard">
   <div class="profilehead"><div class="avatar" id="mineAvatar">学</div><div><h1 id="mineName" style="margin:0">同学</h1><p id="mineMeta">初中 · 八年级 · 数学</p></div></div>
-  <div class="today"><div><b id="mineMastery">60</b>综合掌握度</div><div class="warn"><b id="mineRoots">2</b>待补根源</div><div><b id="mineStreak">3</b>连续学习（天）</div></div>
+  <div class="today"><div><b id="mineMastery">0</b>综合掌握度</div><div class="warn"><b id="mineRoots">0</b>待补根源</div><div><b id="mineStreak">0</b>连续学习（天）</div></div>
   <div class="minesec"><h3>账号信息</h3>
    <div class="minerow"><b>登录用户名</b><span id="mineAccount">游客体验</span></div>
    <div class="minerow"><b>邀请码来源</b><span id="mineInvite">—</span></div>
    <div class="minerow"><b>我的好友码</b><span id="mineCode">—</span></div>
    <div class="minerow"><b>当前学段</b><span id="mineStage">初中 · 八年级 · 数学</span></div>
    <div class="minerow"><b>真模型额度</b><span id="mineQuota">模拟讲解，无额度消耗</span></div>
-   <div class="minerow"><b>最薄弱（示例）</b><span>二次函数（根源：因式分解）</span></div>
-  </div>
+     </div>
   <div class="minesec"><h3>切换学生档案（同一设备分开存）</h3><div id="profileList"></div>
    <div class="addrow"><input id="newChildName" maxlength="10" placeholder="新学生昵称" style="text-transform:none"><button id="addChildBtn">添加档案</button></div>
   </div>
   <div class="minesec"><h3>学习与社交</h3>
-   <button class="bigbtn red" data-go="weak">学习报告 · 薄弱分析</button>
+   <button class="bigbtn red" data-go="weak">学习路径</button>
    <button class="bigbtn white" data-go="friends">学习好友 · PK 与排行榜</button>
    <button class="bigbtn white" data-go="mistakes">错题本 · 按根源复测</button>
    <button class="bigbtn white" data-go="parent">家长报告 · 本周学习报告</button>
    <button class="bigbtn white" data-go="badges">徽章墙 · 等级与连学</button>
   </div>
   <div class="minesec"><h3>设置</h3>
-   <div class="setrow"><div>好友社交<span>关闭后隐藏好友与 PK（本机开关，孩子也能改；家长端开关为模拟）</span></div><button class="tgl on" id="socialToggle" aria-label="好友社交开关"></button></div>
+   <div class="setrow"><div>好友社交<span>关闭后隐藏好友与 PK（本机开关，孩子也能改；家长可在家长设置里关）</span></div><button class="tgl on" id="socialToggle" aria-label="好友社交开关"></button></div>
    <div class="setrow"><div>语音朗读<span>讲解时尽量同步朗读老师的话</span></div><button class="tgl on" id="ttsToggle" aria-label="语音朗读开关"></button></div>
-   <div class="setrow"><div>每日学习提醒<span>体验版模拟开关，不会真的提醒</span></div><button class="tgl" id="remindToggle" aria-label="学习提醒开关"></button></div>
    <div class="serverbox">
     <div class="setrow" style="border-top:0"><div>真模型服务器<span>填地址并登录服务器账号后，拍照/说题走真模型识别讲解；不填或连不上自动模拟并明示原因</span></div><span class="tag" id="serverStateMine">模拟讲解</span></div>
     <div class="field" style="margin-top:2px"><label>服务器地址（已预填）</label><input id="serverBaseMine" value="https://k12-kg-production.up.railway.app" placeholder="如 https://服务器地址（开通后发放）" inputmode="url" autocomplete="off" style="text-transform:none"></div>
@@ -951,7 +946,7 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
    </div>
   </div>
   <div class="minesec"><h3>家长与学习设置</h3>
-   <button class="bigbtn white" id="parentEntryMine">家长入口 · 周报 / 时长 / 社交开关（模拟绑定）</button>
+   <button class="bigbtn white" id="parentEntryMine">家长入口 · 周报 / 时长 / 社交开关</button>
    <button class="bigbtn white" id="replayOnboardBtn">重新设置年级 / 科目（学习路径）</button>
   </div>
   <div class="minesec"><h3>老师声音（讲题朗读）</h3>
@@ -965,7 +960,6 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
   </div>
   <div class="minesec"><h3>离线包</h3>
    <div class="setrow"><div>离线状态<span id="offlineStateMine">在线</span></div><span class="tag" id="offlineCacheMine"></span></div>
-   <div class="setrow"><div>模拟离线<span>演示断网效果：本地功能可用，真模型讲题明示不可用</span></div><button class="tgl" id="simOfflineToggle" aria-label="模拟离线开关"></button></div>
    <div class="offbtns">
     <button class="smallbtn primary" data-go="mistakes">离线错题复测</button>
     <button class="smallbtn" data-go="study">离线题库练习</button>
@@ -977,25 +971,20 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
    <button class="bigbtn white" id="exportBackupBtn">导出备份文件（JSON）</button>
    <button class="bigbtn white" id="importBackupBtn">导入恢复备份</button>
    <input id="importBackupFile" type="file" accept=".json,application/json" hidden>
-   <button class="bigbtn white" id="cloudSyncBtn">云端同步（体验版模拟）</button>
-   <div class="backupmsg" id="backupMsg">云端同步为体验版模拟（没有真上传）；正式版规划服务器同步，尚未开通。</div>
+   <div class="backupmsg" id="backupMsg">学习数据保存在本机，可导出备份文件换设备导入。</div>
   </div>
   <button class="bigbtn white" id="logoutBtn">退出登录</button>
-  <div class="authnote">未填服务器时，账号与档案只保存在本机浏览器；填服务器并注册/登录后，账号在服务器校验。密码不明文保存（演示哈希）；正式版规划由服务器校验，尚未开通。</div>
+  <div class="authnote">未填服务器时，账号与档案只保存在本机浏览器；填服务器并注册/登录后，账号在服务器校验。密码不明文保存；服务器账号由服务器校验。</div>
  </section>
 </div></main>
-<div class="bar"><b>U盘 AI 私教 · 体验版</b><span>当前模式见页面状态；真模型需已开通服务器</span></div><div class="guide"><b>怎么体验：</b>① 看逐笔板书讲自由落体题 → ② 点板书里带红虚线的公式深挖 → ③ 往下到学习中心做练习题（故意答错试刨根问底）→ ④ 点入学诊断样品看薄弱排行示例</div>
+<div class="guide"><b>讲题：</b>拍照、拍整张试卷或语音说题把题目发来，老师逐笔板书一步步讲；公式带红虚线可点深挖。</div>
 <div class="stage">
  <div class="paper">
-  <h1>高一物理练习</h1><div class="sub">匀变速直线运动 · 课堂练习</div>
-  <div class="q">1. 物体做匀速直线运动，速度为 10 m/s，5 秒内通过的距离是（　）<div class="opt"><span>A. 5 m</span><span>B. 10 m</span><span>C. 15 m</span><span>D. 50 m</span></div></div>
-    <div class="q">2. 物体由静止自由落下，不计空气阻力，第 2 秒内下落的距离是（　）<div class="opt"><span>A. 5 m</span><span>B. 10 m</span><span>C. 15 m</span><span>D. 20 m</span></div>
-      <div class="timeline"><span class="seg seg1"></span><span class="seg seg2"></span><i style="left:6%"></i><i style="left:40%"></i><i style="left:74%"></i><em style="left:6%">0秒</em><em style="left:40%">1秒</em><em style="left:74%">2秒</em></div>
-   </div>
+  <h1>讲题</h1><div class="sub">拍照、拍整张试卷或语音说题，点哪题讲哪题</div>
        
   <div class="board"><svg id="board" viewBox="0 0 780 560" aria-label="逐笔板书演示"></svg></div>
-  <div class="boardstep" id="boardStepNote"><b>这一步：</b>点「重播逐笔板书」，我一步一步写、一步一步讲，不跳步。</div>
-  <div class="boardctl"><button id="replay">重播逐笔板书</button><button id="finish" class="ghost">直接写完</button><button id="voiceTerm" class="ghost">说“这个公式不懂”</button><label>书写速度 <input type="range" id="speed" min="0.4" max="2.4" step="0.2" value="1"></label><span id="speedLab">1.0×</span></div>
+  <div class="boardstep" id="boardStepNote"><b>这一步：</b>先把题目发来，我一步一步写、一步一步讲，不跳步。</div>
+  <div class="boardctl"><button id="replay">重播板书</button><button id="finish" class="ghost">直接写完</button><button id="voiceTerm" class="ghost">这个公式不懂</button><label>书写速度 <input type="range" id="speed" min="0.4" max="2.4" step="0.2" value="1"></label><span id="speedLab">1.0×</span></div>
   <div class="ttsbar" id="ttsBar">
    <b>老师声音</b>
    <label>音色 <select id="ttsVoice" aria-label="老师音色选择"></select></label>
@@ -1005,24 +994,20 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
    <button class="smallbtn" id="ttsStopBtn">停止朗读</button>
    <span>按句朗读、句间停顿，答对答错有鼓励话，尽量与板书同步。</span>
   </div>
-  <div class="hint">板书里的<b>公式 / 公理写完后带红色虚线标记，点它</b>就能暂停主讲解、打开详细解说；解说里不懂的词还能继续点，深挖到底。</div>
+  <div class="hint">板书里的公式带红色虚线，点它可以深挖为什么成立。</div>
 
-  <div class="stepsbar" id="stepsBar" aria-label="讲解步骤，可点任意一步提问">
-   <button data-step="0" class="on">第1步 · 审题</button>
-   <button data-step="1">第2步 · 时间轴</button>
-   <button data-step="2">第3步 · 套公式</button>
-   <button data-step="3">第4步 · 作差选C</button>
+  <div class="stepsbar" id="stepsBar" aria-label="讲解中可暂停提问">
    <button class="askbtn" id="askBtn">暂停提问</button>
   </div>
-  <div class="askbox" id="askBox">
+  <div class="askbox" id="askBox" hidden>
    <h4 id="askTitle">暂停一下，你问我答</h4>
-   <p>主讲解已暂停，板书停在当前这一笔。点快捷问题，或直接打字问这一步；问完点「返回续讲」，我从停的地方接着写。</p>
+   <p>主讲解已暂停。点快捷问题，或直接打字问这一步；问完点「返回续讲」。</p>
    <div class="askchips">
     <button data-ask="why">这步为什么？</button>
     <button data-ask="simple">换个说法讲</button>
     <button data-ask="example">举个例子</button>
    </div>
-   <div class="askrow"><input id="askInput" maxlength="60" placeholder="比如：为什么要减掉前1秒？"><button id="askSubmit">提问</button></div>
+   <div class="askrow"><input id="askInput" maxlength="60" placeholder="比如：这一步为什么这样算？"><button id="askSubmit">提问</button></div>
    <div class="askanswer" id="askAnswer"></div>
    <button class="bigbtn red" id="askResume" style="margin-top:14px">懂了，返回续讲 →</button>
   </div>
@@ -1030,19 +1015,12 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
   <div class="cardwrap" id="cardwrap"><div class="kcard" id="kcard"></div></div>
  </div>
  <div class="panel">
-  <div class="brand"><div class="logo">私</div><div><b>AI 私教</b><small>U盘版 · 演示小窗（未连接云端模型）</small></div></div>
-  <div class="status" id="status">● 演示状态：没有在看你的屏幕</div>
-  <div class="modes">
-   <button class="on" data-m="讲题模式：不直接给答案，一步步引导你想。">讲题</button>
-   <button data-m="演示批注模式：在本页板书上画圈，指给你看。">批注</button>
-   <button data-m="演示操作模式：体验版不会真的操作你的电脑。">操作</button>
-  </div>
-  <div class="say"><small>AI 私教说</small><span id="say">第2题先想一想：「第2秒内」是从第几秒到第几秒？我已经在题下面画了时间轴。</span></div>
-  <button class="voice" id="voice"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>点一下说话（演示，不识别语音）</button>
-  <div class="row"><span>允许 AI 操作电脑（演示开关，不会真的操作）</span><button class="sw" id="allow" aria-label="允许操作开关"></button></div>
-  <div class="row"><span>板书批注显示（本页演示）</span><button class="sw on" id="annoSw" aria-label="批注开关"></button></div>
-  <button class="stop" id="stop">■ 紧急停止</button>
-  <div class="quota">演示额度（不是你的真实额度）<div class="track"><div class="fill"></div></div></div>
+  <div class="brand"><div class="logo">私</div><div><b>AI 私教</b><small>讲题 · 逐笔板书</small></div></div>
+  <div class="say"><small>AI 私教说</small><span id="say">把不会的题发给我：拍照、拍整张试卷，或者语音说题，我一步步讲给你听。</span></div>
+  <button class="voice" data-go="photo">拍照讲题 / 拍整张试卷</button>
+  <button class="voice" data-go="voice">语音说题</button>
+  <button class="stop" id="stopSpeakBtn">停止朗读</button>
+  <div class="quota" id="lectureQuota"></div>
  </div>
 </div>
 <div class="study"><!--STUDY_HTML_START-->
@@ -1057,7 +1035,7 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
   <div>
    <h3 style="margin-bottom:10px">教材目录（年级 · 单元 · 知识点）</h3>
    <div id="units"></div>
-   <button class="reportbtn" id="diagBtn">开始入学诊断（样品演示）</button>
+   <button class="reportbtn" id="diagBtn">开始入学诊断（做5道题定位起点）</button>
   </div>
   <div>
    <h3 style="margin-bottom:10px">知识点讲解</h3>
@@ -1077,13 +1055,12 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
   <div class="plan" id="plan"></div>
  </div>
 <!--STUDY_HTML_END--></div>
-<div class="note">样品演示：上方为讲题板书与悬浮小窗，下方为学习中心。桌面版规划批注叠加在其他软件窗口上（尚未交付）；教材目录为本文件内嵌内容，不联网更新。</div>
 
 
 <main id="friendsPage" class="page"><div class="appwrap">
  <div class="pagehead"><button data-go="home">← 首页</button><b>学习好友（模拟）</b><span>一起学，互相鼓励</span></div>
  <div class="safetynote"><b>安全提示：</b>只加你认识的同学和朋友，不要把好友码发给陌生人，不要在聊天里透露家庭住址、学校班级等个人信息。好友社交可在「我的 → 设置」里关闭（本机开关，孩子也能改）。体验版好友为模拟数据，不是真人在线。</div>
- <div class="socialoffnote" id="socialOffNote">好友社交已关闭：好友与 PK 入口已隐藏，这里也不能加好友或 PK。在家长端（模拟）或「我的 → 设置」可重新开启。</div>
+ <div class="socialoffnote" id="socialOffNote">好友社交已关闭：好友与 PK 入口已隐藏，这里也不能加好友或 PK。在家长设置或「我的 → 设置」可重新开启。</div>
  <section class="friendcard">
   <h1>加好友</h1>
   <p class="sub">体验版为模拟添加：输入对方的好友码即可添加模拟好友，不会真的联系对方。</p>
@@ -1115,8 +1092,8 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
  <section class="reportcard" id="parentCard"></section>
  <section class="optcard parentctl" id="parentControls">
   <h2>家长设置</h2>
-  <div class="sub" id="parentBindState">未绑定（模拟），先输演示绑定码进入</div>
-  <div class="setrow"><div>每日学习时长目标（分钟）<span>仅保存设置，不强制拦截学习；周报为模拟数据，不做真实对照</span></div>
+  <div class="sub" id="parentBindState">本机家长视图：下面是这台设备上的真实记录</div>
+  <div class="setrow"><div>每日学习时长目标（分钟）<span>仅保存目标，不强制拦截学习</span></div>
    <span><input type="number" id="parentDailyMinutes" min="5" max="600" step="5" value="40"> <button class="smallbtn primary" id="parentSaveMinutes">保存</button></span></div>
   <div class="backupmsg" id="parentMinutesMsg"></div>
   <div class="setrow"><div>好友社交<span id="parentSocialState">已开启：孩子能看到好友与 PK 入口</span></div>
@@ -1125,11 +1102,11 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
   <div class="rootrows" id="parentRootSummary"></div>
   <div class="offbtns">
    <button class="smallbtn" id="parentBackBtn">返回</button>
-   <button class="smallbtn coral" id="parentUnbindBtn">解除绑定（模拟）</button>
+   <button class="smallbtn coral" id="parentUnbindBtn">返回</button>
   </div>
  </section>
  <button class="bigbtn red" id="shareReportBtn">分享给家长（复制周报文字）</button>
- <div class="homenote">体验版周报为模拟数据；正式版规划按真实学习记录生成（尚未开通），分享时只发给家长本人。</div>
+ <div class="homenote">周报按这台设备上的真实记录统计（错题、连学、今日计划）；没有记录的项目不会编数字。分享时只发给家长本人。</div>
 </div></main>
 <main id="badgesPage" class="page"><div class="appwrap">
  <div class="pagehead"><button data-go="home">← 首页</button><b>徽章墙</b><span>等级 · 连学 · 成就</span></div>
@@ -1140,17 +1117,14 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
   <div class="badges" id="badgeWall"></div>
  </section>
 </div></main>
-<div class="modalwrap" id="parentGate" role="dialog" aria-label="家长绑定">
+<div class="modalwrap" id="parentGate" role="dialog" aria-label="家长设置">
  <div class="modalcard">
   <div class="eyebrow">U盘 AI 私教 <span class="seal">家长端</span></div>
-  <h1>家长绑定</h1>
-  <p>输入演示绑定码，进入家长端看模拟周报、设每日学习时长、开关好友社交。体验版为模拟扫码与模拟绑定；正式版规划扫孩子设备上的码绑定，尚未开通。</p>
-  <div class="qrsim"><span><b>扫码</b>体验版模拟<br>正式版规划扫孩子<br>设备上的绑定码</span></div>
-  <button class="scanbtn" id="parentScanBtn">扫一扫绑定（体验版模拟）</button>
-  <div class="field"><label>绑定码</label><input id="parentBindCode" maxlength="12" placeholder="输入绑定码（演示码 JZ2026）" style="text-transform:uppercase"></div>
+  <h1>家长设置（本机）</h1>
+  <p>看本周学习情况、设每日学习时长、开关好友社交。设置保存在这台设备上。</p>
   <div class="autherr" id="parentBindErr"></div>
-  <button class="bigbtn red" id="parentBindBtn">模拟绑定并进入家长端</button>
-  <button class="obskip" id="parentGateClose">先不绑定，返回</button>
+  <button class="bigbtn red" id="parentBindBtn">进入家长设置（本机）</button>
+  <button class="obskip" id="parentGateClose">返回</button>
  </div>
 </div>
 <div class="modalwrap" id="onboardModal" role="dialog" aria-label="新手引导">
@@ -1178,18 +1152,9 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
  <button data-nav="textbook"><i><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2Z"/><path d="M12 6v14"/></svg></i>教材</button>
  <button data-nav="mine"><i><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg></i>我的</button>
 </nav>
-<script>
-const say=document.getElementById('say'),status=document.getElementById('status');
-document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.modes button').forEach(x=>x.classList.remove('on'));b.classList.add('on');say.textContent=b.dataset.m});
-const v=document.getElementById('voice');let on=false;
-v.onclick=()=>{on=!on;v.classList.toggle('listening',on);v.textContent=on?'演示中…再点结束':'点一下说话（演示，不识别语音）';if(on)say.textContent='这是演示小窗，没有在听你说话；说题请用首页「语音说题」。'};
-const allow=document.getElementById('allow');
-allow.onclick=()=>{allow.classList.toggle('on');say.textContent=allow.classList.contains('on')?'演示开关已打开：体验版不会真的操作你的电脑。':'演示开关已关闭：体验版只讲和画，不操作电脑。'};
-const asw=document.getElementById('annoSw');
-asw.onclick=()=>{asw.classList.toggle('on');document.querySelectorAll('.board,.boardctl').forEach(e=>e.style.display=asw.classList.contains('on')?'':'none')};
-document.getElementById('stop').onclick=()=>{on=false;v.classList.remove('listening');v.textContent='点一下说话（演示，不识别语音）';allow.classList.remove('on');status.textContent='● 演示已停止';status.style.color='#FF9B7E';say.textContent='已紧急停止演示：体验版没有在看屏幕，也不会操作电脑。'};
-
-// ===== 逐笔板书演示：汉字用 Hanzi Writer 笔画中线数据(Arphic许可)，数字/字母/符号为手写路径 =====
+<script> const say=document.getElementById('say');
+ document.getElementById('stopSpeakBtn').onclick=()=>{if(window.__stopSpeak)window.__stopSpeak();else if(window.speechSynthesis)speechSynthesis.cancel()};
+ // ===== 逐笔板书：汉字用 Hanzi Writer 笔画中线数据(Arphic许可)，数字/字母/符号为手写路径 =====
 const MEDIANS={"第": [[[303, 804], [328, 768], [287, 680], [221, 597], [175, 562]], [[341, 707], [353, 714], [412, 716], [486, 735], [530, 735]], [[367, 649], [400, 625], [415, 603]], [[595, 835], [622, 800], [604, 754], [567, 694], [511, 639]], [[632, 736], [688, 742], [787, 764], [819, 763]], [[648, 683], [703, 657], [735, 622]], [[312, 526], [383, 525], [648, 573], [669, 564], [687, 535], [663, 482], [637, 471]], [[330, 404], [345, 395], [620, 440], [669, 439], [686, 433]], [[273, 425], [293, 401], [299, 380], [275, 263], [307, 261], [418, 289], [716, 333], [765, 335], [793, 317], [807, 291], [775, 168], [754, 128], [743, 119], [728, 123], [642, 162]], [[481, 527], [507, 497], [509, 451], [506, -52]], [[479, 274], [463, 251], [457, 228], [367, 131], [259, 46], [167, -2]]], "秒": [[[455, 735], [384, 742], [315, 689], [209, 633], [173, 624], [165, 615]], [[68, 484], [99, 477], [130, 480], [391, 544], [451, 545]], [[290, 649], [319, 625], [315, 281], [305, 113], [318, 34]], [[295, 496], [287, 490], [273, 425], [225, 345], [143, 237], [78, 170]], [[340, 411], [354, 397], [408, 373], [424, 356]], [[624, 776], [653, 756], [670, 730], [655, 405], [660, 355]], [[529, 536], [521, 478], [499, 401]], [[771, 607], [881, 554], [906, 533], [933, 493]], [[770, 471], [794, 426], [792, 418], [743, 301], [680, 201], [612, 124], [552, 72], [467, 13], [381, -30]]], "到": [[[191, 711], [212, 705], [276, 706], [460, 743], [504, 742]], [[301, 674], [331, 651], [324, 632], [278, 560], [238, 514], [220, 470], [255, 467], [428, 518], [455, 517]], [[430, 590], [494, 514], [504, 473]], [[193, 314], [252, 309], [418, 349], [477, 351]], [[313, 462], [341, 442], [346, 418], [345, 227], [328, 199]], [[131, 140], [193, 120], [520, 234]], [[586, 607], [615, 574], [616, 564], [618, 401], [611, 325], [617, 280]], [[746, 780], [768, 768], [802, 735], [796, 400], [805, 108], [784, 56], [741, 72], [654, 120]]], "米": [[[269, 663], [356, 604], [378, 564]], [[694, 751], [715, 729], [723, 708], [693, 674], [590, 584]], [[164, 435], [224, 422], [485, 455], [755, 498], [823, 485]], [[453, 829], [481, 807], [507, 770], [498, 277], [483, -45]], [[471, 425], [363, 275], [293, 202], [223, 142], [122, 79]], [[524, 431], [540, 391], [581, 339], [693, 216], [751, 166], [796, 138], [954, 117]]], "选": [[[455, 668], [482, 638], [472, 605], [426, 526], [392, 494]], [[487, 571], [496, 577], [531, 575], [577, 582], [702, 619], [754, 623]], [[576, 797], [620, 759], [610, 494], [594, 467]], [[384, 416], [435, 411], [569, 441], [755, 472], [812, 472], [856, 462]], [[511, 404], [538, 374], [508, 295], [463, 231], [383, 167]], [[618, 424], [641, 409], [647, 397], [637, 264], [644, 201], [661, 172], [688, 158], [738, 148], [802, 152], [834, 161], [859, 177], [868, 186], [868, 328]], [[218, 755], [300, 701], [327, 658]], [[104, 438], [161, 446], [246, 485], [261, 485], [287, 468], [284, 427], [254, 360], [248, 327], [294, 220], [294, 189], [279, 175]], [[108, 128], [149, 115], [240, 147], [314, 144], [610, 45], [749, 18], [828, 21], [939, 50]]]};
 // 手写字形路径，100x100格，多笔数组
 const GLYPH={
@@ -1323,7 +1288,7 @@ async function play(resume){
  unlockRegions();
 }
 function pauseBoard(){token++;paused=curIdx<queue.length}
-document.getElementById('finish').onclick=()=>{token++;queue.forEach(({p})=>p.style.strokeDashoffset=0);curIdx=queue.length;paused=false;unlockRegions();showBoardNote('板书写完了。回看每一行：先分清时间段，再套公式分别算，最后相减。');say.textContent='板书写完了。点带红色虚线标记的公式或「第2秒」，我详细讲给你听。'};
+document.getElementById('finish').onclick=()=>{token++;queue.forEach(({p})=>p.style.strokeDashoffset=0);curIdx=queue.length;paused=false;unlockRegions();showBoardNote('板书写完了。回看每一行：先分清时间段，再套公式分别算，最后相减。');say.textContent='板书写完了。哪个公式没懂，你直接问我，我详细讲给你听。'};
 document.getElementById('replay').onclick=()=>play(false);
 const sp=document.getElementById('speed');
 sp.oninput=()=>document.getElementById('speedLab').textContent=parseFloat(sp.value).toFixed(1)+'×';
@@ -1389,9 +1354,9 @@ function closeCard(){
 function renderArchive(){
  const entries=Object.entries(clickCount).sort((a,b)=>b[1]-a[1]);
  const el=document.getElementById('archive');el.style.display='block';
- el.textContent='学习档案（样品，仅作示例）：已点开 '+entries.reduce((s,e)=>s+e[1],0)+' 次 · 反复点的是薄弱点：'+entries.map(([id,c])=>NODES[id].title+'×'+c).join('、');
+ el.textContent='学习档案：已点开 '+entries.reduce((s,e)=>s+e[1],0)+' 次 · 反复点的是薄弱点：'+entries.map(([id,c])=>NODES[id].title+'×'+c).join('、');
 }
-document.getElementById('voiceTerm').onclick=()=>{say.textContent='听到了，你说这个公式不懂，我打开详细解说。';openCard('formula')};
+document.getElementById('voiceTerm').onclick=()=>{const b=document.getElementById('studentAnswerBox'),i=document.getElementById('studentAnswerInput');if(b&&i){b.hidden=false;i.value='这个公式为什么成立？';i.focus()}else say.textContent='先发一道题，讲到公式时再问我。'};
 document.getElementById('cardwrap').addEventListener('click',e=>{if(e.target.id==='cardwrap')closeCard()});
 
 //STUDY_JS_START
@@ -1890,7 +1855,7 @@ function subringsHtml(sub, k) {
       '<span class="chainbadge">' + CHAIN_STATUS_LABEL[s] + '</span>' +
       '<p>' + escStudy(x.detail) + '</p></div>' +
       '<button data-subring="' + escStudy(x.id) + '">' +
-      (s === 'mastered' ? '已自评 ✓' : '我会了（自评）') + '</button></div>';
+      ((kpMastery[x.id] ?? 0) >= 60 ? '已自评 ✓' : '我会了（自评）') + '</button></div>';
   });
   return h + '</div>';
 }
@@ -1898,12 +1863,8 @@ function bindSubrings(root) {
   root.querySelectorAll('[data-subring]').forEach((b) => {
     b.onclick = () => {
       const id = b.dataset.subring;
-      if ((kpMastery[id] ?? 0) >= 80) delete kpMastery[id];
-      else kpMastery[id] = 100;
-      const node = FINE.nodes.get(id);
-      if (node && subringProgressStudy(node.kpId) === SUBRING_TYPES.length) {
-        kpMastery[node.kpId] = Math.max(kpMastery[node.kpId] ?? 0, 80);
-      }
+      if ((kpMastery[id] ?? 0) >= 60) delete kpMastery[id];
+      else kpMastery[id] = 60; // 自评打卡不等于测评通过，不解锁掌握
       saveMastery(); renderStudy();
     };
   });
@@ -2573,46 +2534,9 @@ function openDeep(sub, id, push) {
 }
 
 // ---------- 入学诊断（目录演示，明确标注样品数据） ----------
-function hashScore(str) {
-  let h = 0;
-  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-  return 38 + (h % 53);
-}
 document.getElementById('diagBtn').onclick = () => {
-  const sub = curSubject();
-  const units = [...new Set(sub.kps.map((k) => k.unit))];
-  const scored = units.map((u) => ({ u, v: hashScore(curStage + curSubj + u) }))
-    .sort((a, b) => a.v - b.v);
-  const avg = Math.round(scored.reduce((s, x) => s + x.v, 0) / scored.length);
-  document.getElementById('report').style.display = 'block';
-  document.getElementById('reportSub').textContent =
-    subjLabel() + ' · 入学诊断（样品演示数据，按本科 ' + units.length +
-    ' 个单元目录生成；真实掌握度以做题与复测结果为准）：综合掌握度 ' + avg;
-  document.getElementById('heat').innerHTML = scored.slice(0, 8).map((x) =>
-    '<div class="' + (x.v >= 75 ? 'g' : x.v >= 55 ? 'y' : 'r') + '"><b>' + x.v + '</b>' +
-    escStudy(x.u) + '</div>').join('');
-  document.getElementById('rank').innerHTML = '<b>薄弱环节排行：</b><br>' +
-    scored.slice(0, 3).map((x, i) => (i + 1) + '. ' + escStudy(x.u) + '（掌握度 ' + x.v + '）' +
-      '<span class="tag">' + (i === 0 ? '根源薄弱，先补前置' : i === 1 ? '错题集中：概念没吃透' : '公式/要点深挖最多') + '</span>').join('<br>') +
-    '<br><b>刨根问底闭环：</b>练习答错 → 探针定位终极原因 → 根源讲解 → 变式/复测 → 回原题重做，复测通过才更新掌握度。';
-  document.getElementById('plan').innerHTML = '<b>针对性补练计划（本周）：</b>先补「' +
-    escStudy(scored[0].u) + '」基础 3 天（每天选 2 个知识点各做 5 题，答错走探针）→ 再练「' +
-    escStudy(scored[1] ? scored[1].u : scored[0].u) + '」→ 周末单元复测更新掌握度。数据只存本机/U盘。';
-  const famKeys = familyKeys(sub);
-  const stMap = chainStatusMap();
-  const weakChain = CHAIN.order.map((id) => CHAIN.nodes.get(id))
-    .filter((n) => famKeys.includes(n.key) && stMap.get(n.id) !== 'mastered')
-    .sort((a, b) => (CHAIN.downstream.get(b.id).size - CHAIN.downstream.get(a.id).size))
-    .slice(0, 5);
-  const planChain = CHAIN.order.map((id) => CHAIN.nodes.get(id))
-    .filter((n) => famKeys.includes(n.key) && stMap.get(n.id) === 'current').slice(0, 5);
-  document.getElementById('rank').innerHTML += '<br><b>薄弱按知识链排序（补它解锁最多）：</b><br>' +
-    weakChain.map((n, i) => (i + 1) + '. ' + escStudy(n.group + '·' + n.name) +
-      '（后面连着 ' + CHAIN.downstream.get(n.id).size + ' 环 · ' + CHAIN_STATUS_LABEL[stMap.get(n.id)] + '）').join('<br>');
-  document.getElementById('plan').innerHTML += '<br><b>计划按知识链顺序：</b>' +
-    (planChain.length ? planChain.map((n, i) => (i + 1) + '. ' + escStudy(n.group + '·' + n.name)).join(' → ')
-      : '整链已掌握，换学科继续。');
-  document.getElementById('report').scrollIntoView({ behavior: 'smooth' });
+  // 真诊断在学习路径：选学段年级科目后做5道诊断题定位起点，不编假分数
+  if (window.showPage) showPage('path');
 };
 
 // 供首页同步、难度按钮与自测使用的接口
@@ -2693,19 +2617,19 @@ const ROOT_STEPS={
   wrong:'定位到了：终极原因是<b>因式分解「找两数之和与积」不熟</b>——这是前置知识缺失，不是这道方程题本身难。先补根源。',
   nextRight:'lessonSign',nextWrong:'lessonFind'},
  lessonFind:{chain:'原题答错 › 探针定位 › <b>补根源</b>',title:'补根源：因式分解找数',
-  lesson:'口诀：<b>乘积定常数，相加定系数</b>。x²−5x+6：找两数乘积=+6、相加=−5 → 两数同为负数，试 −2×−3=6、−2+(−3)=−5，正好。所以 x²−5x+6=(x−2)(x−3)。（正式版规划此处逐笔板书讲解、公式可点击深挖，尚未交付。）',
+  lesson:'口诀：<b>乘积定常数，相加定系数</b>。x²−5x+6：找两数乘积=+6、相加=−5 → 两数同为负数，试 −2×−3=6、−2+(−3)=−5，正好。所以 x²−5x+6=(x−2)(x−3)。',
   next:'variant'},
  lessonSign:{chain:'原题答错 › 探针定位 › <b>补根源</b>',title:'补根源：括号里的符号',
-  lesson:'找到两数 −2、−3 后，括号里写 <b>(x+(−2))(x+(−3))</b>，即 (x−2)(x−3)。符号跟着找的数走，不要凭感觉改。（正式版规划此处逐笔板书讲解，尚未交付。）',
+  lesson:'找到两数 −2、−3 后，括号里写 <b>(x+(−2))(x+(−3))</b>，即 (x−2)(x−3)。符号跟着找的数走，不要凭感觉改。',
   next:'variant'},
  lessonConcept:{chain:'原题答错 › 探针定位 › <b>补根源</b>',title:'补根源：乘积为零',
-  lesson:'两个数相乘得 0，<b>至少有一个是 0</b>。所以 (x−2)(x−3)=0 → x−2=0 或 x−3=0 → x=2 或 x=3。（正式版规划此处逐笔板书讲解，尚未交付。）',
+  lesson:'两个数相乘得 0，<b>至少有一个是 0</b>。所以 (x−2)(x−3)=0 → x−2=0 或 x−3=0 → x=2 或 x=3。',
   next:'variant'},
  variant:{chain:'补根源完成 › <b>变式验证</b>',title:'变式验证：换一道同根源的题',
   body:'方程 x²−7x+12=0 的解是？',
   opts:[['A. x=3 或 x=4',1],['B. x=−3 或 x=−4',0],['C. x=2 或 x=6',0],['D. x=7 或 x=12',0]],
   right:'变式答对，根源补上了。最后回原题，独立重做一遍。',
-  wrong:'变式还没过，说明根源没补牢——正式版规划换一种讲法再补，不硬过；样品里先回根源讲解再试。',
+  wrong:'变式还没过，说明根源没补牢——先回根源讲解再试，不硬过。',
   nextRight:'redo',nextWrong:'lessonFind'},
  redo:{chain:'变式通过 › <b>回原题重做</b>',title:'回原题：独立重做',
   body:'方程 x²−5x+6=0 的解是（　）',
@@ -2749,14 +2673,14 @@ renderStudy();
 <script>
 // ===== 主页面 / 拍照上传 / 页面导航 =====
 (function(){
- const bar=document.querySelector('.bar'),guide=document.querySelector('.guide'),stage=document.querySelector('.stage'),study=document.querySelector('.study'),note=document.querySelector('.note');
+ const guide=document.querySelector('.guide'),stage=document.querySelector('.stage'),study=document.querySelector('.study'),note=document.querySelector('.note');
  const lecture=document.createElement('main');lecture.id='lecturePage';lecture.className='page';
  stage.parentNode.insertBefore(lecture,stage);
  lecture.innerHTML='<div class="pagehead"><button data-go="home">← 首页</button><b>讲题</b><span>逐笔板书 · 公式可点深挖</span></div>';
- [bar,guide,stage].forEach(x=>lecture.appendChild(x));
+ [guide,stage].forEach(x=>lecture.appendChild(x));
  const studyPage=document.createElement('main');studyPage.id='studyPage';studyPage.className='page';
  study.parentNode.insertBefore(studyPage,study);
- studyPage.innerHTML='<div class="pagehead"><button data-go="home">← 首页</button><b>练习与测评</b><span>教材目录 · 刨根问底 · 薄弱分析</span></div>';
+ studyPage.innerHTML='<div class="pagehead"><button data-go="home">← 首页</button><b>练习与测评</b><span>教材目录 · 刨根问底 · 学习路径</span></div>';
  studyPage.appendChild(study);if(note)studyPage.appendChild(note);
 
  const paper=document.querySelector('.paper');
@@ -2777,15 +2701,11 @@ renderStudy();
  window.showPage=function(name){
    Object.entries(pages).forEach(([k,id])=>document.getElementById(id).classList.toggle('active',k===name));
    setNav(name);window.scrollTo({top:0,behavior:'instant'});
-   if(name==='lecture'&&!lectureStarted){lectureStarted=true;setTimeout(()=>document.getElementById('replay').click(),80)}
+   if(name==='lecture')lectureStarted=true; // 不自动播示例题，等学生发真题
    try{history.replaceState(null,'','#'+name)}catch(e){}
  };
  function go(name){
-   if(name==='diagnosis'||name==='weak'){
-     showPage('study');
-     setTimeout(()=>document.getElementById('diagBtn').click(),60);
-     return;
-   }
+   if(name==='diagnosis'||name==='weak'){showPage('path');return}
    showPage(name);
  }
  document.addEventListener('click',e=>{
@@ -2819,6 +2739,10 @@ renderStudy();
  function handleFile(file){
    if(!file)return;
    if(objectUrl)URL.revokeObjectURL(objectUrl);
+   const ocr=document.getElementById('photoOcrText');if(ocr)ocr.value='';
+   const th=document.getElementById('cropThumb');if(th)th.classList.remove('show');
+   const sm=document.getElementById('smallImgNote');if(sm)sm.textContent='';
+   if(window.__resetCropState)window.__resetCropState();
    objectUrl=URL.createObjectURL(file);
    preview.src=objectUrl;previewBox.classList.add('open');
    previewBox.scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -2830,9 +2754,11 @@ renderStudy();
  document.getElementById('retakeBtn').onclick=()=>camera.click();
  document.getElementById('confirmPhotoBtn').onclick=()=>{
    if(!preview.src)return;
+   const st=window.__realModelState?window.__realModelState():null;
+   if(st&&st.real)return; // 真模型拦截器处理
    document.getElementById('uploadedImg').src=preview.src;
    up.classList.add('open');
-   say.textContent='题目图片已收到。体验版先用模拟题演示：我会逐笔板书，一步步引导你想。';
+   say.textContent='这道题还没讲：先登录老师账号，登录后重新点确认，我就讲你拍的这道题。';
    lectureStarted=false;showPage('lecture');
  };
 
@@ -2865,7 +2791,7 @@ renderStudy();
  let rec=null,listening=false,finalText='';
  if(!SR){
    state.textContent='当前浏览器没有语音识别接口，请直接在下面打字输入题目';
-   note.innerHTML='<b>降级说明：</b>当前浏览器不支持语音识别，已切换为文字输入，不做假按钮。你打字确认后，体验版用模拟题演示讲解；真模型版会按你确认的题目联网讲解。';
+   note.innerHTML='<b>降级说明：</b>当前浏览器不支持语音识别，已切换为文字输入，不做假按钮。你打字确认后，登录老师账号就会按这道题讲解。';
    mic.onclick=()=>{text.focus();state.textContent='当前浏览器没有语音识别接口，请直接打字输入题目'};
  }else{
    rec=new SR();rec.lang='zh-CN';rec.interimResults=true;rec.continuous=true;
@@ -2895,11 +2821,12 @@ renderStudy();
    if(!q){state.textContent='先说出或输入题目，再确认';text.focus();return}
    if(rec&&listening)rec.stop();
    const up=document.getElementById('uploadedBox');
-   up.innerHTML='<div><b>你说的题目：</b>'+q.replace(/</g,'&lt;')+'<br>体验版为模拟讲解，下面用模拟题演示逐笔板书流程；真模型版会按这道题联网讲解。</div>';
+   const st=window.__realModelState?window.__realModelState():null;
+   if(st&&st.real)return; // 真模型拦截器处理
+   up.innerHTML='<div><b>你说的题目：</b>'+q.replace(/</g,'&lt;')+'<br>这道题还没讲：先登录老师账号，登录后重新确认，我就讲这道题。</div>';
    up.classList.add('open');
-   say.textContent='题目收到了。体验版先用模拟题演示：我会逐笔板书，一步步引导你想。';
+   say.textContent='这道题还没讲：先登录老师账号，登录后重新确认，我就讲这道题。';
    showPage('lecture');
-   setTimeout(()=>document.getElementById('replay').click(),120);
  };
 })();
 </script>
@@ -2935,7 +2862,7 @@ renderStudy();
    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
  }
  function hashPw(name,pw){let h=5381;const str='usbTutor::'+name+'::'+pw;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;return 'h'+h.toString(36)}
- function profile(){return S.profiles[S.active]||{name:'同学',stage:'初中',grade:'八年级',subject:'数学',mastery:60,roots:2,streak:3}}
+ function profile(){return S.profiles[S.active]||{name:'同学',stage:'初中',grade:'八年级',subject:'数学',mastery:0,roots:0,streak:0}}
  function friendCode(){const u=S.user;if(!u||u.guest||!u.username)return'GUEST1';return('U'+hashPw(u.username,'code').slice(1,7)).toUpperCase()}
 
  // 页面路由扩展：login / friends
@@ -2984,11 +2911,10 @@ renderStudy();
    });
    $('socialToggle').classList.toggle('on',S.socialOn);
    $('ttsToggle').classList.toggle('on',S.ttsOn);
-   $('remindToggle').classList.toggle('on',S.remindOn);
  }
  function enterApp(msg){
    document.body.classList.remove('loggedout');
-   if(!S.profiles.length)S.profiles=[{name:(S.user&&S.user.name)||'同学',stage:(S.user&&S.user.stage)||'初中',grade:(S.user&&S.user.grade)||'八年级',subject:'数学',mastery:60,roots:2,streak:3}];
+   if(!S.profiles.length)S.profiles=[{name:(S.user&&S.user.name)||'同学',stage:(S.user&&S.user.stage)||'初中',grade:(S.user&&S.user.grade)||'八年级',subject:'数学',mastery:0,roots:0,streak:0}];
    save();applyProfileToHome();renderMine();renderFriends();showPage('home');
    if(msg)toast(msg);
  }
@@ -3013,7 +2939,7 @@ renderStudy();
    if(a.passHash!==hashPw(name,pw)){$('loginErr').textContent='密码不对，再想想（注册时自己设的那个）';return}
    $('loginErr').textContent='';$('loginPassword').value='';
    S.user={name:name,username:name,invite:a.invite,stage:a.stage,grade:a.grade};
-   S.profiles=(a.profiles&&a.profiles.length)?a.profiles:[{name:name,stage:a.stage,grade:a.grade,subject:'数学',mastery:60,roots:2,streak:3}];
+   S.profiles=(a.profiles&&a.profiles.length)?a.profiles:[{name:name,stage:a.stage,grade:a.grade,subject:'数学',mastery:0,roots:0,streak:0}];
    S.active=a.active||0;if(S.active>=S.profiles.length)S.active=0;
    enterApp('登录成功，欢迎回来，'+name);
  };
@@ -3035,7 +2961,7 @@ renderStudy();
  };
  $('guestBtn').onclick=()=>{
    S.user={name:'游客同学',guest:true,stage:'初中',grade:'八年级'};
-   if(!S.profiles.length)S.profiles=[{name:'游客同学',stage:'初中',grade:'八年级',subject:'数学',mastery:60,roots:2,streak:3}];
+   if(!S.profiles.length)S.profiles=[{name:'游客同学',stage:'初中',grade:'八年级',subject:'数学',mastery:0,roots:0,streak:0}];
    enterApp('游客体验中，档案只存在这台设备；注册登录后才有自己的账号');
  };
  $('logoutBtn').onclick=logout;
@@ -3045,7 +2971,7 @@ renderStudy();
    S.profiles.push({name:name,stage:'小学',grade:'三年级',subject:'数学',mastery:0,roots:0,streak:0});
    $('newChildName').value='';save();renderMine();toast('已添加 '+name+' 的档案（默认小学三年级，可在首页改），点切换即可使用');
  };
- [['socialToggle','socialOn','好友社交'],['ttsToggle','ttsOn','语音朗读'],['remindToggle','remindOn','每日学习提醒（模拟，不会真的提醒）']].forEach(([id,key,label])=>{
+ [['socialToggle','socialOn','好友社交'],['ttsToggle','ttsOn','语音朗读']].forEach(([id,key,label])=>{
    $(id).onclick=()=>{S[key]=!S[key];save();renderMine();renderFriends();toast(label+(S[key]?'已开启':'已关闭'))};
  });
 
@@ -3126,11 +3052,9 @@ renderStudy();
      b.classList.add(right?'right':'wrong');
      if(!right)box.querySelector('[data-pk-opt="1"]').classList.add('right');
      const bar=$('pkBar');if(bar)bar.style.width='100%';const lab=$('pkPct');if(lab)lab.textContent='100%';
-     const pr=profile();
-     if(right){pr.streak+=1;pr.mastery=Math.min(100,pr.mastery+1)}
-     save();renderMine();
+     // 模拟PK不改真实档案掌握度/连学
      $('pkResult').innerHTML=right?
-       '<b>你赢了！</b>用时 '+sec+' 秒。x²−5x+6=(x−2)(x−3)，所以根是 2 和 3。本局模拟获胜，奖励已记入档案。模拟好友 '+f.name+' 发来鼓励：打得好，下一局我赢回来！<br><button class="smallbtn" data-go="lecture" style="margin-top:10px">去讲题页看逐笔板书</button>':
+       '<b>你赢了！</b>用时 '+sec+' 秒。x²−5x+6=(x−2)(x−3)，所以根是 2 和 3。本局是模拟练习，不计入真实掌握度。模拟好友 '+f.name+' 发来鼓励：打得好，下一局我赢回来！<br><button class="smallbtn" data-go="lecture" style="margin-top:10px">去讲题页看逐笔板书</button>':
        '<b>这局模拟好友 '+f.name+' 赢了。</b>正确答案 x=2，x=3，因为 (x−2)(x−3)=x²−5x+6。别灰心，点下面去逐笔板书把因式分解补齐再战。<br><button class="smallbtn" data-go="lecture" style="margin-top:10px">去讲题页补根源</button>';
      box.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>showPage(x.dataset.go));
    });
@@ -3146,11 +3070,7 @@ renderStudy();
 (function(){
  const $=id=>document.getElementById(id);
  const KEY='usbTutorOptV1', today=new Date().toISOString().slice(0,10);
- function seed(){return{xp:120,streakDays:3,lastCheckin:'',level:2,diffStreak:0,plan:{},badges:{streak3:true},mistakes:[
-  {id:'m1',q:'方程 x²−5x+6=0 的解是（　）',subj:'数学',root:'因式分解找数不熟',status:'待补齐',due:'明天复测',chain:'原题答错 → 探针定位 → 终极原因：找两数之和与积不熟',retest:{q:'复测：方程 x²−7x+12=0 的解是？',opts:['x=3 或 x=4','x=−3 或 x=−4','x=2 或 x=6'],ans:0}},
-  {id:'m2',q:'物体自由落下第2秒内下落距离（g取10）',subj:'物理',root:'概念没吃透',status:'待补齐',due:'明天复测',chain:'原题答错 → 把「第2秒内」当成前2秒 → 终极原因：时间段与时刻分不清',retest:{q:'复测：第3秒内是指哪一段时间？',opts:['2秒末到3秒末','0到3秒','3秒末这一刻'],ans:0}},
-  {id:'m3',q:'二次函数 y=x²−4x+3 的顶点坐标',subj:'数学',root:'公式不会用',status:'已攻克',due:'已复测通过',chain:'原题答错 → 补根源：配方 → 变式通过 → 回原题重做 ✓',retest:{q:'复测：y=x²−4x+3 的顶点是？',opts:['(2,−1)','(−2,−1)','(2,1)'],ans:0}}
- ]}}
+ function seed(){return{xp:0,streakDays:0,lastCheckin:'',level:1,diffStreak:0,plan:{},badges:{},mistakes:[]}}
  let O; try{O=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){O=seed()}
  if(!O.mistakes)O=seed(); if(!O.plan[today])O.plan[today]={};
  function save(){try{localStorage.setItem(KEY,JSON.stringify(O))}catch(e){}}
@@ -3178,19 +3098,23 @@ renderStudy();
   if(bn)bn.innerHTML='我的等级 Lv.'+levelInfo().lv+' · 连学 '+O.streakDays+' 天 · 徽章 '+Object.keys(O.badges).length+' 枚，PK 赢了还能解锁「PK之星」（体验版模拟）';
  }
  const TASKS=[
-  {id:'root',tt:'补根源：因式分解找数',sub:'逐笔讲解 + 变式练习',xp:30,go:'study'},
-  {id:'practice',tt:'做 5 道练习题',sub:'难度自适应，连对2题升档、连错2题降档并回根源',xp:25,go:'study'},
-  {id:'mistake',tt:'复习错题本 2 道',sub:'隔天复测，答对才算攻克',xp:25,go:'mistakes'},
-  {id:'photo',tt:'拍照讲 1 道不会的题',sub:'拍下来逐笔板书引导（模拟演示；真讲需服务器）',xp:20,go:'photo'}];
+  {id:'root',tt:'补一个根源',sub:'按学习路径下一步学，或补错题根源',xp:30,go:'study',need:1},
+  {id:'practice',tt:'做 5 道练习题',sub:'难度自适应，连对2题升档、连错2题降档并回根源',xp:25,go:'study',need:5},
+  {id:'mistake',tt:'复习错题本 2 道',sub:'复测答对才算攻克',xp:25,go:'mistakes',need:2},
+  {id:'photo',tt:'拍照讲 1 道不会的题',sub:'拍下来老师逐笔板书引导',xp:20,go:'photo',need:1}];
+ function taskTitle(t){
+  if(t.id==='root'){const m=O.mistakes.find(x=>x.status==='待补齐');return m?('补根源：'+m.root):'按学习路径学下一步'}
+  return t.tt}
  function renderPlan(){
   const done=O.plan[today],n=TASKS.filter(t=>done[t.id]).length;
   $('planBar').style.width=Math.round(n/TASKS.length*100)+'%';
   $('planPct').textContent='今日进度 '+n+'/'+TASKS.length+'（'+Math.round(n/TASKS.length*100)+'%）'+(n===TASKS.length?' · 今日计划全部完成':'');
-  $('planTasks').innerHTML=TASKS.map(t=>'<button class="task'+(done[t.id]?' done':'')+'" data-task="'+t.id+'"><span class="box">'+(done[t.id]?'✓':'')+'</span><span class="tt">'+t.tt+'<small>'+t.sub+' · 点任务去做，做完再点方框打勾</small></span><span class="xp">+'+t.xp+'经验</span></button>').join('');
-  document.querySelectorAll('[data-task]').forEach(b=>b.onclick=e=>{
+  const counts=(O.planCounts&&O.planCounts[today])||{};
+  $('planTasks').innerHTML=TASKS.map(t=>'<button class="task'+(done[t.id]?' done':'')+'" data-task="'+t.id+'"><span class="box">'+(done[t.id]?'✓':'')+'</span><span class="tt">'+taskTitle(t)+'<small>'+t.sub+' · 已做 '+(counts[t.id]||0)+'/'+t.need+'，做满自动打勾</small></span><span class="xp">+'+t.xp+'经验</span></button>').join('');
+  document.querySelectorAll('[data-task]').forEach(b=>b.onclick=()=>{
    const t=TASKS.find(x=>x.id===b.dataset.task);
-   if(e.target.classList.contains('box')||O.plan[today][t.id])toggleTask(t.id);
-   else{showPage(t.go);toast2('去完成「'+t.tt+'」，做完回首页打勾')}
+   if(O.plan[today][t.id]){toast2('「'+taskTitle(t)+'」今天已完成');return}
+   showPage(t.go);toast2('去完成「'+taskTitle(t)+'」，做满会自动打勾');
   });
   $('checkinBtn').textContent=O.lastCheckin===today?'今日已打卡 ✓':'每日打卡';
   $('checkinBtn').disabled=O.lastCheckin===today;
@@ -3201,16 +3125,26 @@ renderStudy();
   save();renderPlan();renderIncentive();
   if(TASKS.every(x=>O.plan[today][x.id]))unlock('plan',50)}
  function autoTask(id){if(O.plan[today][id])return;
-  O.plan[today][id]=true;const t=TASKS.find(x=>x.id===id);O.xp+=t.xp;
-  save();renderPlan();renderIncentive();toast2('今日计划自动打勾：「'+t.tt+'」+'+t.xp+' 经验');
+  const t=TASKS.find(x=>x.id===id);if(!t)return;
+  O.planCounts=O.planCounts||{};O.planCounts[today]=O.planCounts[today]||{};
+  O.planCounts[today][id]=(O.planCounts[today][id]||0)+1;
+  if(O.planCounts[today][id]<t.need){save();renderPlan();return}
+  O.plan[today][id]=true;O.xp+=t.xp;
+  save();renderPlan();renderIncentive();toast2('今日计划完成：「'+taskTitle(t)+'」+'+t.xp+' 经验');
   if(TASKS.every(x=>O.plan[today][x.id]))unlock('plan',50)}
+ window.__autoTask=autoTask;
  $('checkinBtn').onclick=()=>{if(O.lastCheckin===today)return;
-  O.lastCheckin=today;O.streakDays++;O.xp+=20;save();renderPlan();renderIncentive();
+  const y=new Date(Date.now()-864e5).toISOString().slice(0,10);
+  O.streakDays=(O.lastCheckin===y)?(O.streakDays||0)+1:1;
+  O.lastCheckin=today;O.xp+=20;save();renderPlan();renderIncentive();
+  if(O.streakDays>=3)unlock('streak3',30);
   unlock('checkin',20);toast2('打卡成功，连学 '+O.streakDays+' 天，+20 经验')};
  let mistakeFilter='全部';
  function addMistake(q,subj,root,chain,retest){
-  if(O.mistakes.some(m=>m.q===q&&m.status==='待补齐'))return;
-  O.mistakes.unshift({id:'m'+Date.now(),q:q,subj:subj,root:root,status:'待补齐',due:'明天复测',chain:chain,retest:retest});
+  const ex=O.mistakes.find(m=>m.q===q&&m.status==='待补齐');
+  if(ex){ex.wrongCount=(ex.wrongCount||1)+1;ex.lastWrongAt=today;save();renderMistakes();return}
+  O.mistakes.unshift({id:'m'+Date.now(),q:q,subj:subj,root:root,status:'待补齐',due:'隔天复测',chain:chain,retest:retest,
+   firstWrongAt:today,lastWrongAt:today,wrongCount:1,retestPass:0,lastRetestAt:''});
   save();renderMistakes()}
  window.__addMistake=addMistake;
  function renderMistakes(){
@@ -3220,41 +3154,48 @@ renderStudy();
   const list=O.mistakes.filter(m=>mistakeFilter==='全部'||m.root===mistakeFilter);
   $('mistakeList').innerHTML=list.length?list.map(m=>
    '<div class="mistake"><div class="mq">'+m.q+'</div><div class="meta"><span class="roottag">根源：'+m.root+'</span><span class="statetag'+(m.status==='已攻克'?' ok':'')+'">'+m.status+'</span> '+m.subj+' · '+m.due+'<br>'+m.chain+'</div>'
-   +'<div class="acts"><button class="smallbtn primary" data-retest="'+m.id+'">现在复测（建议隔天）</button><button class="smallbtn" data-go="lecture">去讲题页补根源</button></div>'
+   +'<div class="acts"><button class="smallbtn primary" data-retest="'+m.id+'">现在复测（建议隔天）</button><button class="smallbtn" data-rootq="'+m.id+'">讲这道错题补根源</button></div>'
    +'<div class="retest" id="retest-'+m.id+'"></div></div>').join('')
    :'<p class="sub" style="padding:16px 0">这个根源分类下暂无错题。</p>';
+  document.querySelectorAll('[data-rootq]').forEach(b=>b.onclick=()=>{
+   const m=O.mistakes.find(x=>x.id===b.dataset.rootq);if(!m)return;
+   const vt=$('voiceText');if(vt)vt.value=m.q;
+   showPage('voice');toast2('已把这道错题填好，点确认老师就讲这道题（根源：'+m.root+'）')});
   document.querySelectorAll('[data-retest]').forEach(b=>b.onclick=()=>{
    const m=O.mistakes.find(x=>x.id===b.dataset.retest),box=$('retest-'+m.id);
    box.classList.add('open');
-   box.innerHTML='<b>'+m.retest.q+'</b><div class="opts">'+m.retest.opts.map((o,i)=>'<button data-ri="'+i+'">'+o+'</button>').join('')+'</div><div class="meta" style="margin-top:9px">体验版模拟复测：答对状态变「已攻克」，答错继续待补齐并回根源讲解。</div>';
+   box.innerHTML='<b>'+m.retest.q+'</b><div class="opts">'+m.retest.opts.map((o,i)=>'<button data-ri="'+i+'">'+o+'</button>').join('')+'</div><div class="meta" style="margin-top:9px">复测答对一次还不算攻克，隔天再答对一次才算；答错继续待补齐。</div>';
    box.querySelectorAll('[data-ri]').forEach(ob=>ob.onclick=()=>{
     const ok=+ob.dataset.ri===m.retest.ans;ob.classList.add(ok?'right':'wrong');
-    if(ok){m.status='已攻克';m.due='已复测通过';O.xp+=25;save();
-     toast2('复测答对，错题已攻克 +25 经验');unlock('clear',30);unlock('root',30);autoTask('mistake');
-     setTimeout(renderMistakes,700)}
+    if(ok){
+     if(m.lastRetestAt===today){toast2('今天已经复测答对过，隔天再答对一次才算攻克');return}
+     m.retestPass=(m.retestPass||0)+1;m.lastRetestAt=today;
+     if(m.retestPass>=2){m.status='已攻克';m.due='已复测通过';O.xp+=25;
+      toast2('两次间隔复测都答对，错题已攻克 +25 经验');unlock('clear',30);unlock('root',30)}
+     else{m.due='明天再复测一次';toast2('复测答对一次，隔天再答对一次才算攻克')}
+     autoTask('mistake');save();setTimeout(renderMistakes,700)}
     else{box.querySelectorAll('[data-ri]')[m.retest.ans].classList.add('right');
+     m.retestPass=0;m.lastRetestAt=today;m.wrongCount=(m.wrongCount||1)+1;m.lastWrongAt=today;save();
      toast2('复测没过，状态保持待补齐，先去补根源')}
    })});
  }
  function renderParent(){
   const fixed=O.mistakes.filter(m=>m.status==='已攻克').length;
   const pending=O.mistakes.filter(m=>m.status==='待补齐').length;
-  const bars=[38,45,30,52,47,63,58];
+  const firstPending=O.mistakes.find(m=>m.status==='待补齐');
   $('parentCard').innerHTML=
-   '<div class="eyebrow">U盘 AI 私教 · 家长周报 <span class="seal">体验版模拟</span></div>'
-   +'<h1>这周，孩子把「因式分解」<br>这个根源补上了</h1>'
-   +'<div class="rsub">不是只看分数：这周定位并补齐了错题背后的终极原因，隔天复测通过才算数。</div>'
-   +'<div class="rgrid"><div><b>3.6 小时</b><span>本周学习时长 · 比上周多 40 分钟</span></div>'
-   +'<div><b>60 → 68</b><span>综合掌握度 · 本周 +8</span></div>'
-   +'<div><b>'+fixed+' 道已攻克</b><span>错题复测通过 · 还剩 '+pending+' 道待补齐</span></div>'
-   +'<div><b>连学 '+O.streakDays+' 天</b><span>等级 Lv.'+levelInfo().lv+' · 今日计划完成 '+Object.keys(O.plan[today]).length+'/4</span></div></div>'
-   +'<div class="weekbars">'+bars.map((v,i)=>'<figure><i style="height:'+v+'%"></i><figcaption>'+'一二三四五六日'[i]+'</figcaption></figure>').join('')+'</div>'
-   +'<div class="rsub" style="margin-top:8px">每日学习分钟数（模拟）：周末学得最久，周三最少。</div>'
-   +'<div class="rsuggest"><b>给家长的建议：</b>下周重点补「二次函数」——它的根源还是因式分解，这周已经补牢，下周趁热打铁。每天 20 分钟就够，先做今日计划里的补根源任务，错题隔天复测别跳过。孩子讲题中途爱提问是好事，多鼓励。</div>';
+   '<div class="eyebrow">U盘 AI 私教 · 家长周报</div>'
+   +'<h1>'+(pending?'还有 '+pending+' 道错题待补齐':'错题都补齐了')+'</h1>'
+   +'<div class="rsub">按这台设备上的真实记录统计：错题攻克、待补、连学和今日计划。</div>'
+   +'<div class="rgrid"><div><b>'+fixed+' 道已攻克</b><span>错题复测通过</span></div>'
+   +'<div><b>'+pending+' 道待补齐</b><span>'+(firstPending?('先补根源：'+firstPending.root):'暂无待补根源')+'</span></div>'
+   +'<div><b>连学 '+O.streakDays+' 天</b><span>等级 Lv.'+levelInfo().lv+'</span></div>'
+   +'<div><b>今日计划 '+Object.keys(O.plan[today]).length+'/4</b><span>完成一项打一个勾</span></div></div>'
+   +'<div class="rsuggest"><b>给家长的建议：</b>'+(firstPending?('先陪孩子把「'+firstPending.root+'」这一根源补上，错题隔天复测别跳过。每天20分钟就够。'):'保持每天学一点，新错题及时收进错题本复测。')+'</div>';
  }
  $('shareReportBtn').onclick=()=>{
-  const txt='【U盘AI私教家长周报·体验版模拟】本周学习3.6小时，综合掌握度60→68；错题已攻克'+O.mistakes.filter(m=>m.status==='已攻克').length+'道，待补齐'+O.mistakes.filter(m=>m.status==='待补齐').length+'道；连学'+O.streakDays+'天，等级Lv.'+levelInfo().lv+'。下周重点：二次函数（根源因式分解已补牢）。';
-  if(navigator.share)navigator.share({title:'家长周报',text:txt}).catch(()=>{});
+  const txt='【U盘AI私教家长周报】错题已攻克'+O.mistakes.filter(m=>m.status==='已攻克').length+'道，待补齐'+O.mistakes.filter(m=>m.status==='待补齐').length+'道；连学'+O.streakDays+'天，等级Lv.'+levelInfo().lv+'。';
+  if(navigator.share)navigator.share({title:'家长周报',text:txt}).catch(()=>{if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast2('周报文字已复制，可粘贴发给家长')).catch(()=>toast2(txt));else toast2(txt)});
   else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast2('周报文字已复制，可粘贴发给家长')).catch(()=>toast2(txt));
   else toast2(txt)};
  const STEPS=[
@@ -3265,25 +3206,20 @@ renderStudy();
  let curStep=0;
  function setStep(i){curStep=i;document.querySelectorAll('#stepsBar [data-step]').forEach(b=>b.classList.toggle('on',+b.dataset.step===i))}
  document.querySelectorAll('#stepsBar [data-step]').forEach(b=>b.onclick=()=>{setStep(+b.dataset.step);openAsk()});
- function openAsk(){pauseBoard();$('askBox').classList.add('open');
-  $('askTitle').textContent='暂停一下 · '+STEPS[curStep].name+'，你问我答';
+ function openAsk(){pauseBoard();$('askBox').classList.add('open');$('askBox').hidden=false;
+  $('askTitle').textContent='暂停一下，你问我答';
   say.textContent='主讲解暂停，板书停在当前这一笔。你问这一步，我针对这一步讲；问完返回续讲。';
   $('askBox').scrollIntoView({behavior:'smooth',block:'nearest'})}
  $('askBtn').onclick=openAsk;
- function answerAsk(kind,free){const st=STEPS[curStep];let txt;
-  if(free){if(/减|为什么/.test(free))txt=st.why;
-   else if(/例子|比如/.test(free))txt=st.example;
-   else if(/不懂|没懂|再讲/.test(free))txt=st.simple;
-   else txt='你问的是「'+free+'」。就这一步说：'+st.why+'（体验版模拟解答，真模型版会按你的问题联网讲解。）'}
-  else txt=st[kind];
-  const box=$('askAnswer');box.innerHTML='<b>老师答（'+st.name+'）：</b>'+txt;box.classList.add('open');
-  say.textContent='针对这一步讲完了。还不懂可以继续问，或点「返回续讲」接着写板书。';unlock('ask',20)}
+ function answerAsk(kind,free){
+  const st=window.__realModelState?window.__realModelState():null;
+  if(!st||!st.real){const box=$('askAnswer');box.innerHTML='<b>还没登录老师账号</b>，登录后发题讲解时再问这一步。';box.classList.add('open');return}
+ }
  document.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>answerAsk(b.dataset.ask));
  $('askSubmit').onclick=()=>{const q=$('askInput').value.trim();
   if(!q){toast2('先输入你想问的问题');return}answerAsk(null,q);$('askInput').value=''};
  $('askResume').onclick=()=>{$('askBox').classList.remove('open');
-  if(paused){say.textContent='好，回到主讲解，从刚才停的那一笔接着写。';play(true)}
-  else say.textContent='好，回到主讲解。哪一步不懂，随时点步骤暂停提问。'};
+  say.textContent='好，回到主讲解。哪一步不懂，随时暂停提问。'};
  const DIFF_NAMES=['基础','巩固','进阶','挑战','冲刺'];
  const BANK={
   '数学':[
@@ -3410,8 +3346,8 @@ renderStudy();
  const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
  function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),3200)}
  function isReal(){return !!(base&&connected&&authToken&&modelConfigured!==false)}
- function gradeSubject(){return{grade:($('homeGrade')||{}).value||'八年级',subject:($('homeSubject')||{}).value||'数学'}}
- function quotaText(){return quotaLeft==null?'':('额度剩 '+quotaLeft+(quotaTotal!=null?(' / '+quotaTotal):''))}
+ function gradeSubject(){try{const pf=JSON.parse(localStorage.getItem('usbTutorPathV1')||'null');if(pf&&pf.grade&&pf.subject)return{grade:pf.grade,subject:pf.subject}}catch(e){}return{grade:($('homeGrade')||{}).value||'八年级',subject:($('homeSubject')||{}).value||'数学'}}
+ function quotaText(){const s=quotaLeft==null?'':('额度剩 '+quotaLeft+(quotaTotal!=null?(' / '+quotaTotal):''));const q=document.getElementById('lectureQuota');if(q)q.textContent=s;return s}
  function setQuota(q){
    if(q==null)return;
    if(typeof q==='number'){quotaLeft=q}
@@ -3565,7 +3501,7 @@ renderStudy();
      if(!old)S.accounts[uname]={username:uname,invite:S.user.invite,stage:stage,grade:grade,profiles:null,active:0,server:true};
      else{old.stage=stage;old.grade=grade;old.server=true}
      const profs=(old&&old.profiles&&old.profiles.length)?old.profiles:null;
-     S.profiles=profs||[{name:uname,stage:stage,grade:grade,subject:($('homeSubject')||{}).value||'数学',mastery:60,roots:2,streak:3}];
+     S.profiles=profs||[{name:uname,stage:stage,grade:grade,subject:($('homeSubject')||{}).value||'数学',mastery:0,roots:0,streak:0}];
      S.active=(old&&old.active)||0;if(S.active>=S.profiles.length)S.active=0;
      try{localStorage.setItem('usbTutorAccountV1',JSON.stringify(S))}catch(e){}
      const pr=S.profiles[S.active];
@@ -3823,12 +3759,12 @@ renderStudy();
  function setLectureReal(on){
    document.querySelectorAll('.paper .q').forEach(q=>q.style.display=on?'none':'');
    const h1=document.querySelector('.paper h1'),sub=document.querySelector('.paper .sub');
-   if(h1)h1.textContent=on?'你的题目 · 真模型讲解':'高一物理练习';
-   if(sub)sub.textContent=on?(gradeSubject().grade+' · '+gradeSubject().subject+' · 识别原文见下方'):'匀变速直线运动 · 课堂练习';
+   if(h1)h1.textContent=on?'你的题目':'讲题';
+   if(sub)sub.textContent=on?(gradeSubject().grade+' · '+gradeSubject().subject+' · 识别原文见下方'):'拍照、拍整张试卷或语音说题，点哪题讲哪题';
    const guide=document.querySelector('.guide');
    if(guide)guide.innerHTML=on
      ?'<b>真模型讲解：</b>先核对识别原文对不对 → 看逐笔板书 → 公式带红虚线可点深挖 → 老师提问时在下方回答，接着讲。'
-     :'<b>怎么体验：</b>① 看逐笔板书讲自由落体题 → ② 点板书里带红虚线的公式深挖 → ③ 往下到学习中心做练习题（故意答错试刨根问底）→ ④ 点入学诊断样品看薄弱排行示例';
+     :'<b>讲题：</b>拍照、拍整张试卷或语音说题把题目发来，老师逐笔板书一步步讲；公式带红虚线可点深挖。';
    if(!on){answerBox.hidden=true;nodeBar.hidden=true}
  }
  function showRecognized(imgSrc,fallbackQ){
@@ -3911,6 +3847,7 @@ renderStudy();
      const data=await callTutor(Object.assign({mode:'tutor'},payload));
      if(payload.question)history.unshift({role:'student',content:payload.question});
      applyTutorData(data);
+     if(payload.image&&window.__autoTask)window.__autoTask('photo');
      showRecognized(imgSrc,fallbackQ);
      if(!data.say&&!(data.boardCommands||[]).length)say.textContent='服务器有响应但没返回讲解内容，请重试一次。';
    }catch(e){
@@ -3919,9 +3856,9 @@ renderStudy();
        // 连接失败自动模拟并明示：模拟板书只是演示流程
        setLectureReal(false);
        up.innerHTML=(imgSrc?'<img src="'+imgSrc+'" alt="你上传的题目">':'')
-         +'<div><b>真模型没连上，已切模拟演示。</b><br>下面是模拟题的逐笔板书，不是你这道题的讲解。检查服务器地址后重新确认。</div>';
+         +'<div><b>真模型没连上，这题没讲。</b><br>不拿模拟题冒充你的题。检查网络和登录后重新确认。</div>';
        up.classList.add('open');
-       document.getElementById('replay').click();
+       say.textContent='真模型没连上，这题先不讲。检查网络和登录后，重新点确认发这题。';
      }else{
        up.innerHTML=(imgSrc?'<img src="'+imgSrc+'" alt="你上传的题目">':'')
          +'<div><b>'+(e.status===402?'额度用完，真模型暂停。':'登录已过期。')+'</b><br>'+(e.status===402?'额度恢复后重新确认即可；也可先游客模拟练流程。':'退出后重新登录服务器账号，再发题。')+'</div>';
@@ -3954,7 +3891,7 @@ renderStudy();
      const btn=$('confirmPhotoBtn');btn.disabled=true;const old=btn.textContent;btn.textContent='正在发送图片…';
      try{
        const uri=await imageDataURI();
-       await startRealTutor({image:uri},uri,'');
+       const qt=($('photoOcrText')||{}).value?$('photoOcrText').value.trim():'';await startRealTutor(qt?{image:uri,question:'学生校对的题目文字：'+qt}:{image:uri},uri,qt);
      }catch(err){toast(err.message)}
      finally{btn.disabled=false;btn.textContent=old}
    }else if(e.target.closest('#confirmVoiceBtn')){
@@ -4097,7 +4034,7 @@ renderStudy();
  const KEY='usbTutorPlusV1';
  function def(){return{tts:{rate:0.93,pitch:1.02,voiceURI:''},
   parent:{bound:false,dailyMinutes:40},
-  onboardDone:false,simOffline:false,lastCloudSync:'',lastBackupAt:''}}
+  onboardDone:false,lastBackupAt:''}}
  let P; try{P=Object.assign(def(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){P=def()}
  P.tts=Object.assign(def().tts,P.tts||{}); P.parent=Object.assign(def().parent,P.parent||{});
  function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
@@ -4234,7 +4171,13 @@ renderStudy();
      if(i+1<chunks.length){ // 句间真停顿：问句多留思考时间
        if(!await waitPause(pauseAfter(chunks[i],i),seq))return}
    }}
+ function stripSpeechMeta(text){ // 只读讲解：界面说明/联动注释/合规注/版本标记一律不读
+   const META=/题型联动|联动.{0,8}典型题型|中高考 ?20 ?年|20 ?年题型分类|自编题|不是真题|真题原文|跳到.{0,10}(练习|题型)|版本[:：]|整卷拍题版|老师讲解版|单例语音|不叠声|正在朗读|已停止朗读|云端听澜或本地|听不到.{0,6}看|不支持语音|模拟数据|体验版模拟|种子模拟|初始模拟|模拟好友|不是真人|AI ?模拟|不能兑换|仅供娱乐|理性购彩|不抄教材|教材原文|目录对齐|主流版本|每型 ?3 ?题|全部题型|点选判分|点「|点击|点一下|按钮|底部导航|截图分享|可截图|每日打卡|自评打卡|掌握度 ?\d|知识链[:：]第|前置环[:：]|学好它解锁|前置知识点[:：]|公式\/概念深挖[:：]|相关深挖[:：]|十六个子环|拖动滑杆|拖好滑杆|一屏显示|不用左右滑动|自动保存|数据自动画图|记录这组数据|按顺序做.{0,10}勾一步|打开就知道|学完一项打|今日进度|已攻克|待补齐|建议隔天|样品演示|尚未交付|不联网更新|安全提示|好友码|正式版规划|尚未开通/;
+   const s=String(text||'').replace(/[（(][^（）()]{0,60}(自编|真题|模拟|版本|联动|合规|仅供|不能兑换)[^（）()]{0,60}[）)]/g,'');
+   return s.split(/(?<=[。！？!?；;\n])\s*/).filter(x=>x.trim()&&!META.test(x)).join('').trim()}
+ window.__stripSpeechMeta=stripSpeechMeta;
  function speakText(text,kind){
+   if(kind!=='guide')text=stripSpeechMeta(text); // 语音导览是用户主动开的界面导览，单独放行
    const sentences=splitSentences(text);if(!sentences.length)return false;
    const full=(kind?cheer(kind):'')+sentences.join('');
    if(full===lastSpoken&&speakingNow)return false; // 同一段连点不叠、不重开
@@ -4332,7 +4275,7 @@ renderStudy();
  document.addEventListener('click',e=>{
   if(e.target.closest('#replay')){gestureSeen=true;
    setTimeout(()=>speakText(sayEl?sayEl.textContent:'我们开始讲这道题。','start'),60)}
-  if(e.target.closest('#finish'))setTimeout(()=>speakText('板书写完了，点带红色虚线的公式，我详细讲给你听。','end'),60);
+  if(e.target.closest('#finish'))setTimeout(()=>speakText('板书写完了。哪个公式没懂，你直接问我，我详细讲给你听。','end'),60);
   if(e.target.closest('#stop'))stopSpeak();
  });
  // 答对/答错鼓励语气词（练习反馈区）
@@ -4400,17 +4343,13 @@ renderStudy();
    toast('已用框选区域，题目文字也可改对再确认');
   };
   const reset=$('cropResetBtn');
+  window.__resetCropState=()=>{origPhotoSrc='';cropped=false;cropRect=null;sel.style.display='none'};
   if(reset)reset.onclick=()=>{
-   if(origPhotoSrc)img.src=origPhotoSrc;
+   if(!cropped||!origPhotoSrc){toast('还没有框选裁剪，现在就是整图');return}
+   img.src=origPhotoSrc;origPhotoSrc='';
    cropped=false;cropRect=null;sel.style.display='none';
    $('cropThumb').classList.remove('show');toast('已恢复整图，可重新框选')};
-  // 预览打开时填入识别文字（模拟明示），可编辑
-  new MutationObserver(()=>{
-   if($('previewBox').classList.contains('open')){
-    const ta=$('photoOcrText');
-    if(ta&&!ta.value.trim())ta.value='物体由静止自由落下，不计空气阻力，第2秒内下落的距离是（　）A. 5 m　B. 10 m　C. 15 m　D. 20 m';
-   }
-  }).observe($('previewBox'),{attributes:true,attributeFilter:['class']});
+  // 题目文字框不预填任何示例题，避免被当成识别结果；学生可补充/改对，确认时随图片发给老师。
   // 确认后把改对的题目文字带进讲题页（模拟模式；真模型模式由服务器识别）
   document.addEventListener('click',e=>{
    if(!e.target.closest('#confirmPhotoBtn'))return;
@@ -4422,7 +4361,7 @@ renderStudy();
      const img2=$('uploadedImg');
      up.innerHTML=(img2&&img2.src?'<img id="uploadedImg" alt="你上传的题目" src="'+img2.src+'">':'')
       +'<div><b>你确认的题目文字：</b>'+esc(q)
-      +'<br>体验版没有识别你的图片，上面文字是预填示例（可改），下面用模拟题演示讲解流程；真模型版联网识别后同样可改。</div>';
+      +'<br>这道题还没讲：先登录老师账号，登录后重新确认，我就讲这道题。</div>';
      up.classList.add('open');
     }
    },30);
@@ -4451,7 +4390,7 @@ renderStudy();
   const O=opt();const box=$('parentRootSummary');if(!box)return;
   const mins=$('parentDailyMinutes');if(mins)mins.value=P.parent.dailyMinutes;
   const bs=$('parentBindState');
-  if(bs)bs.textContent=P.parent.bound?'已绑定（体验版模拟绑定）':'未绑定（模拟），先输演示绑定码进入';
+  if(bs)bs.textContent='本机家长视图：下面是这台设备上的真实记录';
   if(!O||!O.mistakes){box.innerHTML='<p class="sub">暂无错题数据。</p>';return}
   const by={};
   O.mistakes.forEach(m=>{by[m.root]=by[m.root]||{pending:0,fixed:0,total:0};
@@ -4463,45 +4402,30 @@ renderStudy();
    :'<p class="sub">暂无错题根源，孩子练习答错后会自动汇总到这里。</p>';
   applySocial();
  }
- function openParentGate(){
-  if(P.parent.bound){showPage('parent');renderParentCtl();return}
-  $('parentGate').classList.add('open');
-  setTimeout(()=>{const i=$('parentBindCode');if(i)i.focus({preventScroll:true})},80);
- }
+ function openParentGate(){showPage('parent');renderParentCtl()}
  function bindParent(){
   [['parentEntryLogin'],['parentEntryMine']].forEach(([id])=>{
    const b=$(id);if(b)b.onclick=openParentGate});
   const close=$('parentGateClose');if(close)close.onclick=()=>$('parentGate').classList.remove('open');
   $('parentGate').addEventListener('click',e=>{if(e.target.id==='parentGate')$('parentGate').classList.remove('open')});
   const bind=$('parentBindBtn');
-  if(bind)bind.onclick=()=>{
-   const code=($('parentBindCode').value||'').trim().toUpperCase();
-   if(code!=='JZ2026'){$('parentBindErr').textContent='绑定码不对。体验版演示绑定码是 JZ2026；正式版规划扫孩子设备上的码绑定，尚未开通。';return}
-   $('parentBindErr').textContent='';P.parent.bound=true;save();
-   $('parentGate').classList.remove('open');
-   toast('家长绑定成功（模拟），这是模拟周报与本机设置');
-   showPage('parent');renderParentCtl();
-  };
-  const scan=$('parentScanBtn');
-  if(scan)scan.onclick=()=>{$('parentBindCode').value='JZ2026';
-   $('parentBindErr').textContent='模拟扫码已填入演示绑定码，点「模拟绑定并进入家长端」确认。'};
+  if(bind)bind.onclick=()=>{$('parentGate').classList.remove('open');showPage('parent')};
   const saveMin=$('parentSaveMinutes');
   if(saveMin)saveMin.onclick=()=>{
    const v=Math.max(5,Math.min(600,parseInt($('parentDailyMinutes').value,10)||40));
    P.parent.dailyMinutes=v;$('parentDailyMinutes').value=v;save();
-   $('parentMinutesMsg').textContent='已保存：每日学习时长目标 '+v+' 分钟（仅保存设置，不强制拦截学习；周报为模拟数据，不做真实对照）。';
-   toast('每日学习时长已保存：'+v+' 分钟')};
+   const m=$('parentMinutesMsg');if(m)m.textContent='已保存：每日学习时长目标 '+v+' 分钟（只保存目标，不强制拦截学习）。';
+   toast('每日学习时长目标已保存：'+v+' 分钟')};
   const tgl=$('parentSocialToggle');
   if(tgl)tgl.onclick=()=>setSocial(!socialOn(),'parent');
-  const unbind=$('parentUnbindBtn');
-  if(unbind)unbind.onclick=()=>{P.parent.bound=false;save();renderParentCtl();
-   toast('已解除家长绑定（模拟），再进家长端需重新输绑定码')};
   const back=$('parentBackBtn');
   if(back)back.onclick=()=>{const S=acct();showPage(S&&S.user?'home':'login')};
+  const unbind=$('parentUnbindBtn');
+  if(unbind)unbind.onclick=()=>{const S=acct();showPage(S&&S.user?'home':'login')};
  }
 
- // ---------- 5. 离线包：状态提示 / 离线可用项 / 真模型明示不可用 / 已缓存题量 ----------
- function isOffline(){return P.simOffline||!navigator.onLine}
+ // ---------- 离线状态：只看真实网络；离线时本地练习可用，真讲题明示不可用 ----------
+ function isOffline(){return !navigator.onLine}
  function cachedCounts(){
   const t=(window.__studyAPI&&window.__studyAPI.totals)||{};
   return{subjects:t.subjects||0,kps:t.kps||0,questions:t.questions||0,probes:t.probes||0}}
@@ -4509,42 +4433,32 @@ renderStudy();
   const off=isOffline(),c=cachedCounts();
   const bar=$('offlineBar');
   if(bar){bar.classList.toggle('show',off);
-   bar.innerHTML='<b>当前离线'+(P.simOffline&&navigator.onLine?'（模拟离线开关已开）':'')+'。</b>'
-    +'错题复测、每日计划、题库练习可继续用；真模型讲题需联网和服务器；离线时只用本地模拟题演示并明示，不冒充识别你的题目。'}
+   bar.innerHTML='<b>当前离线。</b>错题复测、每日计划、题库练习可继续用；拍照/语音真讲题需要联网，联网后再发题。'}
   [['offlineStateHome'],['offlineStateMine']].forEach(([id])=>{
-   const e=$(id);if(e)e.textContent=off?'离线中：本地功能可用，真模型讲题不可用':'在线：填已开通的服务器地址并登录后，真模型讲题才能用'});
+   const e=$(id);if(e)e.textContent=off?'离线中：本地练习可用，真讲题不可用':'在线：登录后拍照/语音可真讲题'});
   [['offlineCacheHome'],['offlineCacheMine']].forEach(([id])=>{
    const e=$(id);if(e)e.innerHTML='本文件已内嵌：<b>'+c.questions+'</b> 道练习题 · <b>'+c.kps+'</b> 个知识点 · <b>'+c.subjects+'</b> 科 · 探针 '+c.probes+' 道。断网也能练。'});
-  const sim=$('simOfflineToggle');if(sim)sim.classList.toggle('on',!!P.simOffline);
   const note=$('photoModeNote');
-  if(note&&off)note.innerHTML='<b>离线提示：</b>真模型识别讲题需联网，离线时不可用。下面确认后只用本地模拟题演示流程，不冒充识别你的题目；联网、填已开通服务器并登录后再拍可真讲。';
+  if(note&&off)note.innerHTML='<b>离线提示：</b>真讲题需联网，离线时这题讲不了。先用错题复测/题库练习，联网并登录后再拍这道题。';
  }
  function bindOffline(){
-  window.addEventListener('online',()=>{renderOffline();toast('已联网：填已开通服务器并登录后可真模型讲题')});
-  window.addEventListener('offline',()=>{renderOffline();toast('已离线：错题复测/计划/题库练习可用，真模型讲题不可用')});
-  const sim=$('simOfflineToggle');
-  if(sim)sim.onclick=()=>{P.simOffline=!P.simOffline;save();renderOffline();
-   toast(P.simOffline?'已开模拟离线（演示断网效果）':'已关模拟离线（真实联网状态以设备为准）')};
-  // 离线且已填服务器（打算用真模型）时拦截确认，明示不可用
+  window.addEventListener('online',()=>{renderOffline();toast('已联网：登录后可拍照/语音真讲题')});
+  window.addEventListener('offline',()=>{renderOffline();toast('已离线：本地练习可用，真讲题不可用')});
   document.addEventListener('click',e=>{
    if(!isOffline())return;
    if(!e.target.closest('#confirmPhotoBtn,#confirmVoiceBtn'))return;
-   const st=window.__realModelState?window.__realModelState():{};
-   if(st.base){e.preventDefault();e.stopPropagation();
-    toast('离线中：真模型讲题不可用。确认后只用本地模拟题演示流程；联网、填服务器并登录后再拍可真讲，或先用错题复测/题库练习');
-    const n=$('photoModeNote');if(n)n.scrollIntoView({behavior:'smooth',block:'nearest'});
-   }
+   e.preventDefault();e.stopPropagation();
+   toast('离线中：这题现在讲不了。联网并登录后再点确认，或先做本地练习');
   },true);
   renderOffline();
  }
-
- // ---------- 6. 新手引导三步 ----------
+ // ---------- 新手引导三步 ----------
  const OB=[
   {t:'不会的题，点这里',d:'点首页最大的按钮「拍照讲题」，把题拍下来。老师会一步步讲给你听。',
    icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.6"/></svg>'},
   {t:'想练习，点这里',d:'点「继续学习」，接着上次往下学。答错了不要怕，老师会帮你找到错在哪。',
    icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg>'},
-  {t:'不知道学什么，点这里',d:'点「今日计划」，照着上面的顺序学就行。其他功能都在首页下方的「更多功能」里。',
+  {t:'不知道学什么，点这里',d:'照学习路径的下一步学就行。其他功能都在首页下方的「更多功能」里。',
    icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 16.5v-3M12 16.5v-6M15 16.5v-4.5"/></svg>'}];
  let obIdx=0;
  function renderOb(){
@@ -4566,21 +4480,21 @@ renderStudy();
  }
  function bindOb(){
   $('obNextBtn').onclick=()=>{if(obIdx<OB.length-1){obIdx++;renderOb()}
-   else{closeOb(true);toast('点「拍照讲题」，拍一道不会的题试试（体验版模拟讲解）')}};
+   else{closeOb(true);toast('点「拍照讲题」，拍一道不会的题试试')}};
   $('obPrevBtn').onclick=()=>{if(obIdx>0){obIdx--;renderOb()}};
   $('obSkipBtn').onclick=()=>{closeOb(true);toast('已跳过引导，在「我的」里可重看')};
   const again=$('replayOnboardBtn');if(again)again.onclick=openOb;
  }
-
- // ---------- 7. 数据备份：导出 JSON / 导入恢复 / 云端同步模拟 ----------
+ // ---------- 数据备份：导出全部学习数据 / 导入恢复（导入不改服务器地址） ----------
  function collectBackup(){
   const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
-  return{app:'usb-ai-tutor',kind:'experience-backup',version:1,
+  return{app:'usb-ai-tutor',kind:'experience-backup',version:2,
    exportedAt:new Date().toISOString(),
-   account:read('usbTutorAccountV1')||acct(), // 账号/档案/好友/社交与朗读开关
-   opt:read('usbTutorOptV1')||opt(),          // 错题/计划/经验/徽章/难度进度（未落盘时取内存态）
-   plus:JSON.parse(JSON.stringify(P)),  // 老师声音/家长设置/引导状态
-   serverBase:(function(){var s=(localStorage.getItem('usbTutorServerBase')||'').trim().replace(/\/+$/,'');return /^https?:\/\/[^\s]+$/i.test(s)?s:'https://k12-kg-production.up.railway.app'})()}}
+   account:read('usbTutorAccountV1')||acct(),
+   opt:read('usbTutorOptV1')||opt(),
+   plus:JSON.parse(JSON.stringify(P)),
+   path:read('usbTutorPathV1'),
+   kpMastery:read('usbTutorKpMasteryV1')}}
  function bindBackup(){
   const msg=$('backupMsg');
   const exp=$('exportBackupBtn');
@@ -4594,7 +4508,7 @@ renderStudy();
    document.body.appendChild(a);a.click();a.remove();
    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
    msg.className='backupmsg ok';
-   msg.textContent='备份文件已导出（含账号档案、密码校验信息与邀请码、错题、计划与进度；不含服务器登录令牌），不要发给别人。换电脑/U盘时用「导入恢复」选这个文件。';
+   msg.textContent='备份文件已导出（含账号档案、错题、计划、学习路径与掌握度；不含服务器登录令牌），不要发给别人。换电脑/U盘时用「导入恢复」选这个文件。';
    toast('备份已导出')};
   const imp=$('importBackupBtn'),file=$('importBackupFile');
   if(imp&&file)imp.onclick=()=>file.click();
@@ -4603,30 +4517,21 @@ renderStudy();
    f.text().then(txt=>{
     let d;try{d=JSON.parse(txt)}catch(e){msg.className='backupmsg';msg.textContent='导入失败：这个文件不是有效的备份 JSON。';return}
     if(!d||d.app!=='usb-ai-tutor'||!d.account){msg.className='backupmsg';msg.textContent='导入失败：不是 U盘AI私教 的备份文件，未改动现有数据。';return}
+    if(!confirm('导入会覆盖这台设备上现有的账号档案、错题、计划和学习路径，确定导入吗？')){msg.textContent='已取消导入，现有数据未改动。';return}
     try{
      localStorage.setItem('usbTutorAccountV1',JSON.stringify(d.account));
      if(d.opt)localStorage.setItem('usbTutorOptV1',JSON.stringify(d.opt));
      if(d.plus)localStorage.setItem(KEY,JSON.stringify(d.plus));
-     localStorage.setItem('usbTutorServerBase',/^https?:\/\/[^\s]+$/i.test(String(d.serverBase||'').trim())?String(d.serverBase).trim().replace(/\/+$/,''):'https://k12-kg-production.up.railway.app');
+     if(d.path)localStorage.setItem('usbTutorPathV1',JSON.stringify(d.path));
+     if(d.kpMastery)localStorage.setItem('usbTutorKpMasteryV1',JSON.stringify(d.kpMastery));
+     localStorage.removeItem('usbTutorServerToken');
     }catch(e){msg.textContent='导入失败：本机存储写入出错。';return}
-    msg.className='backupmsg ok';msg.textContent='导入成功，正在刷新恢复账号档案、错题与计划进度…';
+    msg.className='backupmsg ok';msg.textContent='导入成功，正在刷新恢复账号档案、错题、计划与学习路径…';
     toast('备份导入成功，正在刷新');
     setTimeout(()=>location.reload(),700);
    }).catch(()=>{msg.textContent='导入失败：文件读不出来，换备份文件再试。'});
    file.value='';
   };
-  const cloud=$('cloudSyncBtn');
-  if(cloud)cloud.onclick=()=>{
-   if(isOffline()){msg.className='backupmsg';msg.textContent='云端同步是模拟功能，离线时也不能用；先导出备份文件保底。';return}
-   cloud.disabled=true;const old=cloud.textContent;cloud.textContent='模拟同步中…';
-   msg.className='backupmsg';msg.textContent='正在模拟同步（体验版演示，没有真上传）：正式版规划把账号档案、错题与计划同步到服务器，尚未开通。';
-   setTimeout(()=>{cloud.disabled=false;cloud.textContent=old;
-    P.lastCloudSync=new Date().toISOString();save();
-    msg.className='backupmsg ok';
-    msg.textContent='模拟同步完成（体验版未真上传）。上次模拟同步：'+P.lastCloudSync.slice(0,16).replace('T',' ')+'。正式版规划服务器同步，尚未开通。';
-    toast('云端同步模拟完成')},900);
-  };
-  if(P.lastCloudSync&&msg)msg.textContent='上次模拟云端同步：'+P.lastCloudSync.slice(0,16).replace('T',' ')+'（体验版模拟，正式版规划服务器同步，尚未开通）。';
  }
 
  // ---------- 路由挂钩：进家长页刷新汇总、进首页查引导、社交显隐 ----------
@@ -4679,7 +4584,7 @@ var qrcode=function(){var i=function(r,t){var u=r,a=y[t],c=null,h=0,n=null,f=[],
 // ===== 通用扫码传题 + 小图识别增强 =====
 // 真模式（已填服务器+登录）：POST /pair/create 拿一次性配对码，二维码=服务器/upload?code=
 //   手机/手表/平板扫码拍照上传，电脑轮询 /pair/poll 自动收到进入讲题。
-// 模拟模式（未连服务器）：明示模拟，演示码+模拟手表小图，流程与真模式一致。
+// 未连服务器：明示不可用，不生成假二维码。
 (function(){
  const $=id=>document.getElementById(id);
  const BASE_KEY='usbTutorServerBase',TOKEN_KEY='usbTutorServerToken';
@@ -4798,10 +4703,7 @@ var qrcode=function(){var i=function(r,t){var u=r,a=y[t],c=null,h=0,n=null,f=[],
    window.__lastScanMeta=m;
    showPage('photo');
    toast('题目已传到电脑');
-   // 真模式且图清晰：自动进入讲题；低清停在核对页，识别文字可改
-   if(!simMode&&!m.lowClear){
-     setTimeout(()=>{const b=$('confirmPhotoBtn');if(b)b.click()},450);
-   }
+   // 不自动讲：学生核对后点「确认，开始讲解」才讲这题
  }
  window.__receiveScanImage=receiveImage;
 
@@ -4823,7 +4725,6 @@ var qrcode=function(){var i=function(r,t){var u=r,a=y[t],c=null,h=0,n=null,f=[],
    drawQR(base+data.uploadPath);
    deadline=data.expiresAt||(Date.now()+(data.ttlSec||300)*1000);
    $('scanModeNote').innerHTML='<b>真模式：</b>二维码连到你的服务器，手机/手表/平板扫码拍照后题目自动传到这台电脑。配对码一次性、过期失效，图片只在服务器内存里临时保存，电脑取走即删。';
-   $('scanDemoBtn').style.display='none';
    setStatus('等待扫码拍照…');
    tick();timer=setInterval(tick,1000);
    pollTimer=setInterval(async()=>{
@@ -4837,16 +4738,11 @@ var qrcode=function(){var i=function(r,t){var u=r,a=y[t],c=null,h=0,n=null,f=[],
    },2000);
  }
  function startSim(){
-   const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let code='';
-   for(let i=0;i<10;i++)code+=chars[Math.floor(Math.random()*chars.length)];
-   $('pairCode').textContent=code;
-   drawQR('https://example.invalid/upload?code='+code);
-   deadline=Date.now()+300000;
-   $('scanModeNote').innerHTML='<b>扫码传题需服务器：</b>服务器还没部署/没连上，所以真二维码生成不了，下面是本地生成的演示码，扫了打不开。'
-     +'<b>现在能用的替代：</b>点「拍照讲题」直接拍照或从相册选图，一样进讲题；或点下面红色按钮模拟手表小图传过来。服务器部署好并登录后，这里会自动变真二维码。';
-   $('scanDemoBtn').style.display='block';
-   setStatus('模拟等待扫码…（点红色按钮模拟传图）');
-   tick();timer=setInterval(tick,1000);
+   // 没连上服务器就不生成假二维码：明示不可用，给真替代入口
+   $('pairCode').textContent='—';
+   $('qrBox').innerHTML='<span class="qrwait">扫码传题需先登录服务器</span>';
+   $('scanModeNote').innerHTML='<b>扫码传题还没连上服务器。</b>登录后这里会生成真二维码，手机/手表/平板扫码拍照传到电脑。现在先用下面「改用本机拍照 / 选图」一样进讲题。';
+   setStatus('扫码传题不可用：未登录服务器');
  }
  async function startScan(){
    stopTimers();
@@ -4855,7 +4751,7 @@ var qrcode=function(){var i=function(r,t){var u=r,a=y[t],c=null,h=0,n=null,f=[],
    const watchdog=setTimeout(()=>{
      if($('qrBox').textContent.includes('正在生成')){
        simMode=true;startSim();
-       setStatus('二维码超时没生成：服务器还没部署或连不上。已显示演示码，可改用拍照/相册选图传题。');
+       setStatus('二维码超时没生成：服务器连不上。可改用拍照/相册选图传题。');
      }
    },7000);
    try{
@@ -4863,22 +4759,11 @@ var qrcode=function(){var i=function(r,t){var u=r,a=y[t],c=null,h=0,n=null,f=[],
      await startReal();
    }catch(e){
      simMode=true;startSim();
-     setStatus('连不上服务器（'+e.message+'），真二维码生成不了。已显示演示码，可改用拍照/相册选图传题，不假装真传图。');
+     setStatus('连不上服务器（'+e.message+'），扫码传题不可用。可改用拍照/相册选图传题。');
    }finally{clearTimeout(watchdog)}
  }
  window.__startScan=startScan;
  $('scanRefreshBtn').onclick=startScan;
- $('scanDemoBtn').onclick=function(){
-   // 模拟儿童手表低像素小图：320px、字小、带白边和噪点
-   const c=document.createElement('canvas');c.width=320;c.height=240;
-   const x=c.getContext('2d');x.fillStyle='#f4f1e8';x.fillRect(0,0,320,240);
-   x.fillStyle='#222';x.font='17px sans-serif';
-   x.fillText('解方程：x² − 5x + 6 = 0',58,96);
-   x.font='14px sans-serif';x.fillText('求 x 的值',58,132);
-   for(let i=0;i<900;i++){x.fillStyle='rgba(0,0,0,'+(Math.random()*0.16)+')';
-     x.fillRect(Math.random()*320,Math.random()*240,1.4,1.4)}
-   receiveImage(c.toDataURL('image/jpeg',0.62),null,'模拟手表小图');
- };
 
  // 本机拍照/选图也是小图时同样增强（手表图先传到手机相册再选的场景）
  ['cameraInput','albumInput'].forEach(id=>{
@@ -5065,7 +4950,7 @@ var qrcode=function(){var i=function(r,t){var u=r,a=y[t],c=null,h=0,n=null,f=[],
       '<div class="pathbar"><i style="width:'+pct+'%"></i></div>'+
       '<div class="pathpct">今日进度 '+done+'/'+total+' · 整条链已掌握 '+overallPct()+'%</div>'+
       '<button class="nextbig" id="doStepBtn">开始这一步 →</button>'+
-      '<button class="nextdone" id="doneStepBtn">学完了，下一步 ✓</button>';
+      '<button class="nextdone" id="doneStepBtn">学完了（自评），下一步</button>';
     card.querySelector('#doStepBtn').onclick=function(){goLearn(n)};
     card.querySelector('#doneStepBtn').onclick=function(){completeStep(n)};
   }
@@ -5074,7 +4959,7 @@ var qrcode=function(){var i=function(r,t){var u=r,a=y[t],c=null,h=0,n=null,f=[],
     setTimeout(function(){try{jumpToNode(n.id)}catch(e){}},80);
   }
   function completeStep(n){
-    kpMastery[n.id]=Math.max(kpMastery[n.id]||0,80);saveMastery();
+    // 自评「学完了」只记今天走过这一步，不算掌握；掌握靠练习/诊断答对。
     prof.done=prof.done||{};var t=today();prof.done[t]=prof.done[t]||[];
     if(prof.done[t].indexOf(n.id)<0)prof.done[t].push(n.id);
     saveProf();renderHomeNext();
@@ -5135,7 +5020,7 @@ var qrcode=function(){var i=function(r,t){var u=r,a=y[t],c=null,h=0,n=null,f=[],
     function answer(i){
       var ok=i===q.answerIndex;
       if(ok)diag.score++;
-      kpMastery[q.kpId]=ok?Math.max(kpMastery[q.kpId]||0,80):Math.min(kpMastery[q.kpId]==null?40:kpMastery[q.kpId],40);
+      kpMastery[q.kpId]=ok?Math.max(kpMastery[q.kpId]||0,65):Math.min(kpMastery[q.kpId]==null?40:kpMastery[q.kpId],40); // 诊断一题答对只是初步估计，不算掌握
       saveMastery();diag.idx++;
       if(diag.idx>=diag.qs.length)finishDiag();else renderPath();
     }
@@ -5163,7 +5048,7 @@ var qrcode=function(){var i=function(r,t){var u=r,a=y[t],c=null,h=0,n=null,f=[],
         '<b>'+(isNext?'先学':(isDone?'已完成':'再学'))+'「'+esc(n.name)+'」</b>'+
         '<span>'+esc(n.group)+' · '+esc(n.grade)+' · 先看讲解，再练 5 题'+(unlock?' · 学好它解锁「'+esc(unlock.name)+'」':'')+'</span>'+
         (isNext?'<div class="stepbtns"><button class="nextbig small" data-learn="'+esc(n.id)+'">开始这一步 →</button>'+
-          '<button class="nextdone" data-done="'+esc(n.id)+'">学完了 ✓</button></div>':'')+
+          '<button class="nextdone" data-done="'+esc(n.id)+'">学完了（自评）</button></div>':'')+
         '</div></section>';
     }).join('');
     if(!r.steps.length)list='<section class="pathcard"><h2>这一科的链都掌握了</h2><p>换个科目继续，或者拍照讲不会的题。</p></section>';
@@ -5814,7 +5699,7 @@ function renderDetail(){
     +'<div class="typmethod"><b>方法速查（跟老师走完再对照）：</b><br>'+t.method.map(function(m,i){return (i+1)+". "+esc(m)}).join("<br>")+"</div>";
   t.questions.forEach(function(q,qi){
     html+='<div class="typq"><div class="typstem">第'+(qi+1)+"题："+esc(q.q)+'</div><div class="typopts">'+q.options.map(function(o,oi){
-      return '<button data-q="'+qi+'" data-o="'+oi+'">'+"ABCD"[oi]+". "+esc(o)+"</button>"}).join("")+'</div><div class="typwhy" id="typWhy'+qi+'"></div><button class="typboardbtn" data-board="'+qi+'">逐笔板书讲这题</button>'
+      return '<button data-q="'+qi+'" data-o="'+oi+'">'+"ABCD"[oi]+". "+esc(o)+"</button>"}).join("")+'</div><div class="typwhy" id="typWhy'+qi+'"></div><button class="typboardbtn" data-board="'+qi+'">讲这题（逐笔板书）</button>'
       +voiceBar(boardTalk(t,q),"板书老师讲解")
       +'<div class="typboard" id="typBoard'+qi+'"></div></div>';
   });
@@ -5842,7 +5727,7 @@ function answer(qi,oi){
   if(done===3){
     var right=t.questions.filter(function(qq,i){return state.answers[i]===qq.a}).length;
     var p=prog();p[t.subject+"|"+t.type]=right;saveProg(p);
-    document.getElementById("typScore").textContent="这个题型做完：答对 "+right+"/3 题。"+(right===3?"全对，换下一个题型。":"错的题点「逐笔板书讲这题」看一遍再走。");
+    document.getElementById("typScore").textContent="这个题型做完：答对 "+right+"/3 题。"+(right===3?"全对，换下一个题型。":"错的题点「讲这题（逐笔板书）」看一遍再走。");
   }
 }
 var boardTimer=null;
@@ -5871,280 +5756,6 @@ window.__typicalAPI={types:DATA.length,questions:totalQ,
 })();
 </script>
 <!-- TYPICAL:END -->
-<!-- OPTIMIZE:START 不加新功能优化：种子统计标模拟 / 首屏主线清理 / 语音导览自动翻页 -->
-<style>
-.seedtag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#FFF3D6;
- border:1px solid #EAD9A8;color:#6E520E;font-size:11.5px;font-weight:700;vertical-align:middle;white-space:nowrap}
-.today .seedtag{position:absolute;top:6px;right:6px;margin:0}
-.today{position:relative}
-/* 首屏主线：下一步卡是唯一主行动，其余降为次要 */
-#homePage .simplehero{padding:20px 24px 16px}
-#homePage .simplehero h1{font-size:clamp(28px,4vw,40px);margin:10px 0 4px}
-#homePage .nextcard{margin:12px 0 10px;border:2px solid var(--brand,#0C5B4C)}
-#homePage .nextcard .nextbig{width:100%;min-height:58px;font-size:19px;font-weight:800}
-#homePage .quickrow{opacity:.92}
-#homePage .quickbtn{font-weight:600}
-#homePage #moreHomeBtn{opacity:.72;font-size:15px;min-height:44px}
-#onboardModal.guide-open{display:grid;place-items:center}
-#obVoiceBtn{display:block;margin:12px auto 0;border:1.5px solid #0C5B4C;background:#E4EFEA;color:#0C5B4C;
- border-radius:999px;padding:9px 18px;font-size:15px;font-weight:700;cursor:pointer;min-height:42px}
-</style>
-<script>
-(function(){
-"use strict";
-function $(id){return document.getElementById(id)}
-function seedOpt(){try{var o=window.__optState&&window.__optState();
- return !!(o&&o.xp===120&&o.streakDays===3&&!o.lastCheckin)}catch(e){return false}}
-function addTag(el,text){
- if(!el||el.querySelector(":scope > .seedtag"))return;
- var t=document.createElement("span");t.className="seedtag";t.textContent=text||"模拟数据";
- el.appendChild(t);
-}
-function decorateSeed(){
- document.querySelectorAll("#homePage .today,#minePage .today").forEach(function(el){
-   addTag(el,"模拟数据");el.setAttribute("aria-label","学习概览（体验版模拟数据）")});
- if(seedOpt()){
-   addTag($("xpStrip"),"初始模拟");addTag($("badgeStrip"),"初始模拟");
-   document.querySelectorAll("#badgeWall .badge").forEach(function(b){
-     if(/连学三天/.test(b.textContent))addTag(b,"种子模拟")});
- }
- document.querySelectorAll("#profileList .profrow").forEach(function(r){
-   if(/掌握度\s*60\b/.test(r.textContent))addTag(r,"模拟")});
-}
-/* 首屏主线清理：hero → 下一步 → 次要入口 → 计划/更多（折叠在后） */
-function cleanHome(){
- var home=$("homePage");if(!home)return;
- var wrap=home.querySelector(".appwrap");if(!wrap)return;
- var sub=home.querySelector(".simplesub");
- if(sub&&/点一个大按钮/.test(sub.textContent))sub.textContent="照着下面这一步学就行。";
- var core=home.querySelector(".coregrid");if(core)core.style.display="none";
- ["planCard","moreHomeBtn","moreHome"].forEach(function(id){
-   var el=$(id);if(el&&el.parentNode===wrap)wrap.appendChild(el)});
- /* 今日计划入口原在被隐藏的 coregrid 里，计划卡又默认 hidden，
-    不接线就永远点不到打卡：展开「更多功能」时同步展开计划卡 */
- var moreBtn=$("moreHomeBtn"),more=$("moreHome"),plan=$("planCard");
- if(moreBtn&&more&&plan&&!moreBtn.dataset.planSync){
-  moreBtn.dataset.planSync="1";
-  moreBtn.addEventListener("click",function(){plan.hidden=more.hidden});
- }
-}
-/* 语音导览：朗读当前步，读完估时自动翻页；手动上一步/跳过即停自动 */
-var guideOn=true;try{guideOn=localStorage.getItem("usbTutorGuideVoice")!=="0"}catch(e){}
-var guideTimer=null,guideAuto=true,lastGuideText="";
-function guideBtn(){
- var modal=$("onboardModal");if(!modal)return null;
- var b=$("obVoiceBtn");
- if(!b){b=document.createElement("button");b.type="button";b.id="obVoiceBtn";
-  var btns=modal.querySelector(".obbtns");
-  if(btns)btns.parentNode.insertBefore(b,btns);else modal.appendChild(b);
-  b.onclick=function(){guideOn=!guideOn;guideAuto=guideOn;
-   try{localStorage.setItem("usbTutorGuideVoice",guideOn?"1":"0")}catch(e){}
-   syncGuideBtn();if(guideOn)runGuide(true);else stopGuide()};}
- syncGuideBtn();return b;
-}
-function syncGuideBtn(){var b=$("obVoiceBtn");if(b)
- b.textContent=guideOn?"🔊 语音导览：开（读完自动翻页）":"🔇 语音导览：关（点开）"}
-function stopGuide(){clearTimeout(guideTimer);guideTimer=null;lastGuideText="";
- if(window.__voiceStop)window.__voiceStop();else if(window.__stopSpeak)window.__stopSpeak()}
-function runGuide(force){
- var modal=$("onboardModal");
- if(!guideOn||!guideAuto||!modal||!(modal.classList.contains("open")||modal.classList.contains("guide-open")))return;
- var title=($("obTitle")||{}).textContent||"",desc=($("obDesc")||{}).textContent||"";
- var text=(title+"。"+desc).trim();if(!text||(!force&&text===lastGuideText))return;
- lastGuideText=text;guideBtn();
- if(window.__voiceExplain)window.__voiceExplain(text);
- else if(window.__speakText)window.__speakText(text);
- clearTimeout(guideTimer);
- var delay=window.__guideDelayMs||Math.max(3500,text.length*260+1200);
- guideTimer=setTimeout(function(){
-   if(!guideOn||!guideAuto||!(modal.classList.contains("open")||modal.classList.contains("guide-open")))return;
-   var next=$("obNextBtn");if(next)next.click();
- },delay);
-}
-/* 旧新手弹窗已被学习路径设置替代并被强制关闭；语音导览由首页入口显式打开，
-   用 guide-open 标记区分，模块自管三步翻页，不与旧逻辑打架 */
-var GUIDE=[
- {t:"先学下一步",d:"打开首页，照着「下一步」大按钮学就行，不用自己找从哪开始。"},
- {t:"不会的题拍照讲",d:"有不会的题，点「拍照讲题」，老师会逐笔板书一步步讲。"},
- {t:"其他功能在底部",d:"讲题、学习路径、实验台、典型题型、教材都在底部导航，点一下就到。"}];
-var guideIdx=0,guideClosing=false;
-function renderGuide(){
- var modal=$("onboardModal");if(!modal)return;
- modal.classList.add("open","guide-open");
- $("obTitle").textContent=GUIDE[guideIdx].t;
- $("obDesc").textContent=GUIDE[guideIdx].d;
- var dots=$("obDots");if(dots)dots.innerHTML=GUIDE.map(function(_,i){
-  return '<i class="'+(i<=guideIdx?"on":"")+'"></i>'}).join("");
- var prev=$("obPrevBtn");if(prev)prev.style.display=guideIdx===0?"none":"";
- var next=$("obNextBtn");if(next)next.textContent=guideIdx===GUIDE.length-1?"好，开始吧":"下一步";
- lastGuideText="";guideBtn();runGuide(true);
-}
-function closeGuide(){guideClosing=true;stopGuide();
- var modal=$("onboardModal");if(modal)modal.classList.remove("open","guide-open");
- setTimeout(function(){guideClosing=false},50)}
-function guideEntry(){
- var quick=document.querySelector("#homePage .quickrow");
- if(quick&&!$("guideEntryBtn")){
-  var b=document.createElement("button");b.type="button";b.className="quickbtn";
-  b.id="guideEntryBtn";b.textContent="🔊 语音导览";
-  b.onclick=function(){guideIdx=0;guideAuto=true;renderGuide()};
-  quick.appendChild(b);}
-}
-document.addEventListener("click",function(e){
- var modal=$("onboardModal");
- if(!modal||!modal.classList.contains("guide-open"))return;
- if(e.target.closest&&e.target.closest("#obSkipBtn")){
-  e.preventDefault();e.stopPropagation();guideAuto=false;closeGuide()}
- else if(e.target.closest&&e.target.closest("#obPrevBtn")){
-  e.preventDefault();e.stopPropagation();guideAuto=false;stopGuide();
-  if(guideIdx>0){guideIdx--;renderGuide()}}
- else if(e.target.closest&&e.target.closest("#obNextBtn")){
-  e.preventDefault();e.stopPropagation();
-  if(guideIdx<GUIDE.length-1){guideIdx++;renderGuide()}else closeGuide()}
-},true);
-var queued=false;
-function refresh(){if(queued)return;queued=true;
- requestAnimationFrame(function(){queued=false;decorateSeed();cleanHome();guideBtn();guideEntry();runGuide(false)})}
-refresh();setTimeout(refresh,600);setTimeout(refresh,1600);
-new MutationObserver(function(muts){
- for(var i=0;i<muts.length;i++){var m=muts[i];
-  var onlyTags=[].every.call(m.addedNodes,function(n){
-   return n.nodeType!==1||n.classList.contains("seedtag")||n.id==="obVoiceBtn"});
-  if(m.addedNodes.length&&onlyTags&&!m.removedNodes.length)continue;
-  refresh();return}
-}).observe(document.body,{childList:true,subtree:true,attributes:true,
- attributeFilter:["class"]});
-window.__optimizeAPI={decorateSeed:decorateSeed,cleanHome:cleanHome,
- guide:function(){return{on:guideOn,auto:guideAuto,idx:guideIdx,last:lastGuideText}},
- seedTags:function(){return document.querySelectorAll(".seedtag").length}};
-})();
-</script>
-<!-- OPTIMIZE:END -->
-<!-- PAYMENT:START 额度与支付：邀请码额度/用量/到期提醒/微信支付宝收款码占位 -->
-<style>
-#payCard{margin-top:14px}
-#payCard .paygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
-#payCard .paystat{background:#fff;border:1px solid var(--line,#E3DED2);border-radius:14px;padding:12px}
-#payCard .paystat b{display:block;font-size:22px;color:var(--brand,#0C5B4C)}
-#payCard .paywarn{background:#FBF0D9;border:1px solid #EAD9A8;color:#6E520E;border-radius:12px;padding:10px 12px;line-height:1.7;margin:10px 0}
-#payCard .payplans{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:10px 0}
-#payCard .payplan{border:1.5px solid var(--line,#E3DED2);border-radius:14px;padding:12px;background:#fff;text-align:left;cursor:pointer;font:inherit}
-#payCard .payplan.sel{border-color:var(--brand,#0C5B4C);box-shadow:0 0 0 2px rgba(12,91,76,.15)}
-#payCard .qrrow{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0}
-#payCard .qrbox{width:150px;text-align:center}
-#payCard .qrbox img{width:150px;height:150px;object-fit:contain;border:1px solid var(--line,#E3DED2);border-radius:12px;background:#fff}
-#payCard .qrph{width:150px;height:150px;border:2px dashed #C9C2B2;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#8A7F63;background:#FBF9F3;line-height:1.6;padding:10px;box-sizing:border-box}
-#payCard input{padding:11px 12px;border:1px solid var(--line,#E3DED2);border-radius:12px;font:inherit;min-width:180px}
-#payMsg{line-height:1.75;margin-top:8px;font-weight:600}
-</style>
-<script>
-(function(){
-  if(window.__payQuotaInit)return; window.__payQuotaInit=true;
-  var PLANS=[{id:'trial',name:'体验包',quota:100,days:30,priceText:'价格待老师确认'},
-             {id:'month',name:'月卡',quota:500,days:30,priceText:'价格待老师确认'},
-             {id:'term',name:'学期卡',quota:2000,days:180,priceText:'价格待老师确认'}];
-  var sel='month', info=null, me=null;
-  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
-  function base(){var s=(localStorage.getItem('usbTutorServerBase')||'').trim().replace(/\/+$/,'');if(!/^https?:\/\/[^\s]+$/i.test(s)){s='https://k12-kg-production.up.railway.app';localStorage.setItem('usbTutorServerBase',s)}return s}
-  function token(){return localStorage.getItem('usbTutorServerToken')||''}
-  function fmtDate(ts){if(!ts)return '不过期';var d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-  function card(){
-    var mine=document.getElementById('minePage'); if(!mine)return null;
-    var el=document.getElementById('payCard');
-    if(!el){
-      el=document.createElement('section'); el.className='minecard'; el.id='payCard';
-      el.innerHTML='<h2 style="margin:4px 0">额度与支付</h2><div id="payBody">正在读取额度…</div>';
-      var wrap=mine.querySelector('.appwrap')||mine; wrap.appendChild(el);
-    }
-    return el;
-  }
-  function render(){
-    card(); var body=document.getElementById('payBody'); if(!body)return;
-    var b=base(), t=token();
-    var qi=me&&me.quotaInfo, usage=(me&&me.usage)||(qi&&qi.usage)||{};
-    var warn='';
-    if(qi&&qi.expired)warn='<div class="paywarn">⚠️ 额度已到期（'+fmtDate(qi.expiresAt)+'），真模型讲题已暂停，请联系老师续费开通。</div>';
-    else if(qi&&(qi.expiringSoon||qi.lowQuota))warn='<div class="paywarn">⏰ 到期/额度提醒：'+(qi.expiringSoon?('还有 '+qi.daysLeft+' 天到期（'+fmtDate(qi.expiresAt)+'）'):'')+(qi.expiringSoon&&qi.lowQuota?'，':'')+(qi.lowQuota?('额度只剩 '+qi.quotaLeft+' 轮'):'')+'，请提前联系老师续费。</div>';
-    var stats;
-    if(!b)stats='<p>未填服务器地址：当前模拟讲解，不消耗额度。填服务器地址并登录后，这里显示邀请码额度、用量和到期日。</p>';
-    else if(!t)stats='<p>已填服务器地址但未登录服务器账号：登录后显示邀请码额度、用量和到期日。</p>';
-    else if(!qi)stats='<p>正在向服务器读取额度…（读不到会明示，不会编数字）</p>';
-    else stats='<div class="paygrid">'
-      +'<div class="paystat"><b>'+qi.quotaLeft+'</b>剩余额度（轮）</div>'
-      +'<div class="paystat"><b>'+(qi.totalQuota!=null?qi.totalQuota:'—')+'</b>总获得额度</div>'
-      +'<div class="paystat"><b>'+(usage.tutorRounds||0)+'</b>已讲题（轮）</div>'
-      +'<div class="paystat"><b>'+(usage.ttsCalls||0)+'</b>云端语音次数</div>'
-      +'<div class="paystat"><b>'+fmtDate(qi.expiresAt)+'</b>到期日'+(qi.daysLeft!=null?('（剩 '+qi.daysLeft+' 天）'):'')+'</div>'
-      +'</div>';
-    var plans=(info&&info.plans&&info.plans.length?info.plans:PLANS);
-    var planHtml='<h3>续费套餐</h3><div class="payplans">'+plans.map(function(p){
-      return '<button type="button" class="payplan'+(p.id===sel?' sel':'')+'" data-plan="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><br>'+p.quota+' 轮 · '+p.days+' 天<br>'+esc(p.priceText||'价格待老师确认')+'</button>';
-    }).join('')+'</div>';
-    var configured=!!(info&&info.configured);
-    var qr='<h3>微信 / 支付宝付款</h3><div class="qrrow">'
-      +'<div class="qrbox">'+(info&&info.wechatQrUrl?'<img alt="微信收款码" src="'+esc(info.wechatQrUrl)+'">':'<div class="qrph">微信收款码<br>占位<br>尚未开通</div>')+'<div>微信</div></div>'
-      +'<div class="qrbox">'+(info&&info.alipayQrUrl?'<img alt="支付宝收款码" src="'+esc(info.alipayQrUrl)+'">':'<div class="qrph">支付宝收款码<br>占位<br>尚未开通</div>')+'<div>支付宝</div></div>'
-      +'</div><p>'+esc(info&&info.notice?info.notice:'收款码占位：微信/支付宝收款尚未开通，请联系老师开通额度，不要向任何陌生二维码付款。')
-      +(info&&info.contact?('<br>联系老师：'+esc(info.contact)):'')+'</p>';
-    body.innerHTML=warn+stats+planHtml+qr
-      +'<button type="button" class="bigbtn red" id="payOrderBtn">选这个套餐，联系老师开通</button>'
-      +'<h3>兑换码开通</h3><p>老师发的兑换码填这里，兑换成功额度立刻增加。</p>'
-      +'<input id="redeemInput" placeholder="兑换码" autocomplete="off"> '
-      +'<button type="button" class="bigbtn white" id="redeemBtn" style="width:auto;display:inline-block;padding:11px 18px">兑换</button>'
-      +'<div id="payMsg" role="status"></div>'
-      +'<button type="button" class="bigbtn white" id="payRefresh">刷新额度</button>';
-    body.querySelectorAll('[data-plan]').forEach(function(btn){btn.onclick=function(){sel=btn.dataset.plan;render()}});
-    var msg=document.getElementById('payMsg');
-    document.getElementById('payRefresh').onclick=function(){load(true)};
-    document.getElementById('redeemBtn').onclick=async function(){
-      var code=document.getElementById('redeemInput').value.trim();
-      if(!base()||!token()){msg.textContent='先填服务器地址并登录服务器账号，才能兑换。';return}
-      if(!code){msg.textContent='先填兑换码。';return}
-      msg.textContent='正在兑换…';
-      try{
-        var r=await fetch(base()+'/quota/redeem',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},body:JSON.stringify({code:code})});
-        var d=await r.json().catch(function(){return{}});
-        if(!r.ok)throw new Error(d.error||('服务器返回 '+r.status));
-        msg.textContent='兑换成功，额度剩 '+d.quota+' 轮。'; load(false);
-      }catch(e){msg.textContent='兑换没成功：'+e.message}
-    };
-    document.getElementById('payOrderBtn').onclick=async function(){
-      if(!base()||!token()){msg.textContent='先填服务器地址并登录服务器账号，再选套餐联系老师开通。当前收款码为占位、尚未开通。';return}
-      msg.textContent='正在创建待确认订单…';
-      try{
-        var r=await fetch(base()+'/payment/order',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},body:JSON.stringify({planId:sel})});
-        var d=await r.json().catch(function(){return{}});
-        if(!r.ok)throw new Error(d.error||('服务器返回 '+r.status));
-        msg.textContent=(d.notice||'订单已创建，待老师确认。')+' 订单号：'+(d.order&&d.order.id||'');
-      }catch(e){msg.textContent='订单没创建：'+e.message+'。请直接联系老师开通。'}
-    };
-  }
-  async function load(manual){
-    render();
-    var b=base(), t=token(); if(!b)return;
-    try{
-      var r=await fetch(b+'/payment/info'); if(r.ok)info=await r.json();
-    }catch(e){ if(manual){var m=document.getElementById('payMsg'); if(m)m.textContent='服务器连不上，额度没读到：'+e.message} }
-    if(t){
-      try{
-        var r2=await fetch(b+'/me',{headers:{'Authorization':'Bearer '+t}});
-        if(r2.ok){me=await r2.json(); try{localStorage.setItem('usbTutorQuota',JSON.stringify({left:me.quota,total:me.quotaInfo&&me.quotaInfo.totalQuota}))}catch(e){}}
-        else if(manual){var m2=document.getElementById('payMsg'); if(m2)m2.textContent='额度没读到：服务器返回 '+r2.status+'（可能登录过期）'}
-      }catch(e){ if(manual){var m3=document.getElementById('payMsg'); if(m3)m3.textContent='额度没读到：'+e.message} }
-    }
-    render();
-  }
-  function boot(){card(); render(); load(false);
-    document.addEventListener('click',function(e){
-      var go=e.target.closest&&e.target.closest('[data-go="mine"]');
-      if(go)setTimeout(function(){load(false)},80);
-    });
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot); else boot();
-  window.__payQuota={load:load,render:render};
-})();
-</script>
-<!-- PAYMENT:END -->
 <style>
 /* 全面自查修复：徽章/设备切换不重叠、导航字号、电视放大 */
 #deviceSwitch{top:64px!important}
@@ -6155,6 +5766,233 @@ body[data-device="tv"] .nextbig,body[data-device="projector"] .nextbig{font-size
 body[data-device="tv"] .quickbtn,body[data-device="projector"] .quickbtn{font-size:22px;padding:18px}
 body[data-device="tv"] .bottomnav button,body[data-device="projector"] .bottomnav button{font-size:20px!important}
 </style>
+<!-- VOICEALL:START 所有讲解/分析统一语音：听澜云端优先、本地回退、带停止 -->
+<style>
+.voicebar-all{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.voicebar-all button{border:1.5px solid #0C5B4C;background:#E4EFEA;color:#0C5B4C;border-radius:999px;
+ padding:9px 16px;font-size:15px;font-weight:700;cursor:pointer;min-height:42px}
+.voicebar-all button.voice-stop-all{border-color:#C9C2B2;background:#fff;color:#4A5751}
+.voicebar-all .voice-msg-all{font-size:13px;color:#4A5751}
+body.tts-playing [data-voice-text],body.tts-playing .voicebar-all button:not(.voice-stop-all){opacity:.75}
+.tbvoicebar,.typvoicebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.tbvoicebar button,.typvoicebar button{border:1.5px solid #0C5B4C;background:#E4EFEA;color:#0C5B4C;
+ border-radius:999px;padding:9px 16px;font-size:15px;font-weight:700;cursor:pointer;min-height:42px}
+.tbvoicebar button.stop,.typvoicebar button.stop{border-color:#C9C2B2;background:#fff;color:#4A5751}
+</style>
+<script>
+(function(){
+"use strict";
+/* 只读讲解，不读界面说明/联动注释/合规注/版本标记/按钮话术。
+   页面上该标的照标（合规需要），但语音一律过滤掉这些元信息句。 */
+var META_RE=/题型联动|联动.{0,8}典型题型|中高考 ?20 ?年|20 ?年题型分类|自编题|不是真题|真题原文|跳到.{0,10}(练习|题型)|版本[:：]|整卷拍题版|老师讲解版|单例语音|不叠声|正在朗读|已停止朗读|云端听澜或本地|听不到.{0,6}看|不支持语音|模拟数据|体验版模拟|种子模拟|初始模拟|模拟好友|不是真人|AI ?模拟|不能兑换|仅供娱乐|理性购彩|不抄教材|教材原文|目录对齐|主流版本|每型 ?3 ?题|全部题型|点选判分|点「|点击|点一下|按钮|底部导航|截图分享|可截图|每日打卡|自评打卡|我会了|掌握度 ?\d|知识链[:：]第|前置环[:：]|学好它解锁|前置知识点[:：]|公式\/概念深挖[:：]|相关深挖[:：]|十六个子环|子环都过|拖动滑杆|拖好滑杆|一屏显示|不用左右滑动|自动保存|保存中|数据自动画图|记录这组数据|加一行|按顺序做.{0,10}勾一步|已完成 ?\d+\/\d+|打开就知道|学完一项打|今日进度|已攻克|待补齐|建议隔天|样品演示|尚未交付|不联网更新|安全提示|好友码|正式版规划|尚未开通|只在好友之间/;
+function stripMeta(t){
+  t=String(t||"")
+    /* 括号里的合规/来源注释整段去掉，如（自编题，不是真题原文） */
+    .replace(/[（(][^（）()]{0,60}(自编|真题|模拟|版本|联动|合规|仅供|不能兑换)[^（）()]{0,60}[）)]/g,"");
+  /* 按句过滤：含元信息关键词的整句不读，其余讲解原样保留 */
+  var parts=t.split(/(?<=[。！？!?；;\n])\s*/);
+  var kept=parts.filter(function(s){return s.trim()&&!META_RE.test(s)});
+  return kept.join("").replace(/\s+/g," ").trim();
+}
+function clean(t){
+  return stripMeta(String(t||"")
+    .replace(/🔊|⏸|▶|🎯|📝|📈|⚠|✓|✗|›|▌/g," "));
+}
+var lastClickAt=0,lastClickText="";
+function speak(text){
+  text=clean(text);
+  if(!text)return false;
+  var now=Date.now();
+  /* 防连点：同一段 900ms 内重复点直接忽略；不同段由单例播放器先停旧再播新 */
+  if(text===lastClickText&&now-lastClickAt<900)return true;
+  lastClickAt=now;lastClickText=text;
+  if(window.__speakText)return window.__speakText(text);
+  if("speechSynthesis" in window){
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);u.lang="zh-CN";u.rate=.95;
+    speechSynthesis.speak(u);return true;
+  }
+  return false;
+}
+function stop(){
+  lastClickText="";
+  if(window.__stopSpeak)window.__stopSpeak();
+  else if("speechSynthesis" in window)speechSynthesis.cancel();
+  document.querySelectorAll(".voice-msg-all").forEach(function(m){
+    if(/正在朗读/.test(m.textContent))m.textContent="已停止朗读"});
+}
+/* 页面切换/切后台/点底部导航：立即停声，不把上一页讲解带到下一页叠 */
+if(typeof window.showPage==="function"&&!window.__voicePageGuard){
+  window.__voicePageGuard=true;
+  var prevShow=window.showPage;
+  window.showPage=function(name){stop();return prevShow.apply(this,arguments)};
+}
+document.addEventListener("click",function(e){
+  if(e.target.closest&&e.target.closest("[data-nav]"))stop();
+  if(e.target.closest&&e.target.closest("#ttsToggle"))
+    setTimeout(function(){var st=window.__accountState&&window.__accountState();
+      if(st&&st.ttsOn===false)stop()},60);
+},true);
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden)stop()});
+window.addEventListener("pagehide",stop);
+window.__voiceExplain=speak;
+window.__voiceStop=stop;
+
+function textOf(el){
+  if(!el)return "";
+  /* 知识点详情只读标题+讲解+公式，不读面包屑/知识链层数/子环打卡/深挖按钮区 */
+  if(el.id==="kpDetail"){
+    var bits=[];
+    el.querySelectorAll(":scope > h3,:scope > p,:scope > .formulabox").forEach(function(x){
+      bits.push(x.textContent)});
+    if(bits.length)return clean(bits.join("。"));
+  }
+  var c=el.cloneNode(true);
+  c.querySelectorAll([
+    "button","script","style","footer","small","input","select","textarea",
+    "canvas","svg","table","[data-no-voice]","[role='status']",
+    ".voicebar-all",".tbvoicebar",".typvoicebar",".voice-msg-all",
+    ".crumb",".kplinks",".chainpos",".chainwarn",".subrings",".k12box",
+    ".eyebrow",".seal",".statetag",".acts",".retest",".planhead",".xpstrip",
+    ".progress","#planPct",".heat",".weekbars",".seedtag",".note",".safetynote",".authnote",
+    ".tbmeta",".typmeta",".tbnote",".qmeta",".probeprog"
+  ].join(",")).forEach(function(x){x.remove()});
+  /* 实验台小字提示（text-xs）是操作说明，不是讲解 */
+  c.querySelectorAll(".text-xs").forEach(function(x){x.remove()});
+  return clean(c.textContent);
+}
+/* 动态讲解区自动语音：不照本宣科逐句念原文，改老师带学串联——
+   先提问、因为/所以串推导、停顿先猜、最后口诀收口。
+   教材/典型题型的显式 data-voice-text 已是老师话术，不走这里；
+   已含老师话术标记或本就是讲题叙事的文本原样朗读，避免二次加工。 */
+function narrate(text,label){
+  text=clean(text);
+  if(!text)return text;
+  if(/老师带学|你先猜|一句口诀/.test(text))return text;
+  if(label==="讲题讲解"||label==="板书这一步")return text;
+  var parts=text.split(/(?<=[。！？!?；;])\s*/).map(function(s){
+    return s.trim().replace(/[。；;]+$/,"");
+  }).filter(function(s){return s.length>1});
+  var head=(label?label+"。":"")+"来，我们不照着念，一步步想。先问自己：这一步到底在说什么、依据在哪里？";
+  if(parts.length<2){
+    return head+"先看："+parts.join("")+"。停一停，你先猜为什么会这样？……因为依据对上了，所以结论才站得住。最后记住一句口诀：先找依据，再下结论。";
+  }
+  var lead=["先看第一点","再往前推一步","接着看","然后","最后收口"];
+  var gloss=["因为它是后面判断的起点，所以先弄清它在说什么",
+    "你看，它和上一点是连着的，所以不要孤立地记",
+    "停一停，你先猜它和前面有什么关系？……猜完再往下，因为分清关系才不会被带偏",
+    "所以每一步都要回扣依据，不能跳",
+    "所以结论要核对一遍再定案"];
+  var body=parts.map(function(p,i){
+    var j=Math.min(i,lead.length-1);
+    return lead[j]+"："+p+"。"+gloss[j]+"。";
+  }).join("");
+  return head+body+"最后记住一句口诀：先找依据，再下结论。";
+}
+function makeBar(getText,label){
+  var bar=document.createElement("div");
+  bar.className="voicebar-all";bar.setAttribute("data-voice-all","1");
+  var b=document.createElement("button");b.type="button";
+  b.textContent="🔊 语音讲解";b.setAttribute("aria-label","语音朗读"+(label||"讲解"));
+  var s=document.createElement("button");s.type="button";s.className="voice-stop-all";
+  s.textContent="停止";s.setAttribute("aria-label","停止朗读");
+  var m=document.createElement("span");m.className="voice-msg-all";m.setAttribute("role","status");
+  b.onclick=function(){
+    var t=typeof getText==="function"?getText():getText;
+    m.textContent=speak(narrate(t,label))?"正在朗读（云端听澜或本地语音）":"这台设备不支持语音朗读，请看文字";
+  };
+  s.onclick=function(){stop();m.textContent="已停止朗读"};
+  bar.appendChild(b);bar.appendChild(s);bar.appendChild(m);
+  return bar;
+}
+window.__voiceBar=makeBar;
+
+/* 显式按钮：data-voice-text / data-voice-stop（教材、典型题型等模块用） */
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("[data-voice-text]");
+  if(b){speak(b.getAttribute("data-voice-text"));return}
+  var s=e.target.closest&&e.target.closest("[data-voice-stop]");
+  if(s)stop();
+});
+
+/* 动态讲解/分析区自动加语音条：题目解析、根源、深挖、薄弱、报告、错题、板书步 */
+var TARGETS=[
+  ["#kpDetail","知识点讲解"],["#feedback","题目解析"],["#rootcause","根源分析"],
+  ["#deepBox","公式深挖讲解"],["#report","学习路径"],["#parentCard","家长报告"],
+  ["#planCard","学习计划"],["#boardStepNote","板书这一步"],["#say","讲题讲解"]
+];
+function decorateTargets(){
+  TARGETS.forEach(function(pair){
+    var el=document.querySelector(pair[0]);
+    if(!el)return;
+    var bar=el.parentNode&&el.parentNode.querySelector(
+      ':scope > .voicebar-all[data-for="'+pair[0]+'"]');
+    var hasText=textOf(el).length>=8;
+    if(!hasText){if(bar)bar.remove();return}
+    if(bar)return;
+    bar=makeBar(function(){return textOf(document.querySelector(pair[0]))},pair[1]);
+    bar.setAttribute("data-for",pair[0]);
+    el.parentNode.insertBefore(bar,el.nextSibling);
+  });
+  document.querySelectorAll("#mistakeList .mistake").forEach(function(el){
+    if(el.querySelector(":scope > .voicebar-all"))return;
+    if(textOf(el).length<8)return;
+    el.appendChild(makeBar(function(){return textOf(el)},"错题根源分析"));
+  });
+}
+
+/* 实验台：只给步骤/误差/配套练习加语音。原理动画区（含题型联动注释、
+   朗读状态小字）和数据记录表（填表说明）是界面说明，不加语音条、不朗读。 */
+var LAB_HEADS=/步骤引导|误差分析|易错点分析|配套练习/;
+function decorateLab(){
+  var lab=document.getElementById("labPage");
+  if(!lab)return;
+  lab.querySelectorAll("h3").forEach(function(h){
+    if(!LAB_HEADS.test(h.textContent))return;
+    var sec=h.closest("section")||h.parentElement;
+    if(!sec||sec.querySelector(":scope > .voicebar-all"))return;
+    var bar=makeBar(function(){return textOf(sec)},h.textContent.trim());
+    h.insertAdjacentElement("afterend",bar);
+  });
+  /* 配套练习逐题解析、数据错误提示 */
+  lab.querySelectorAll("p").forEach(function(p){
+    var t=p.textContent||"";
+    if(!/^(答对了。|正确答案|✓ 数据检查通过)/.test(t.trim())&&!/数据错误提示/.test(t))return;
+    var host=p.parentElement;
+    if(!host||host.querySelector(':scope > .voicebar-all[data-quiz-why="1"]'))return;
+    var bar=makeBar(function(){return textOf(p)},"题目解析");
+    bar.setAttribute("data-quiz-why","1");
+    p.insertAdjacentElement("afterend",bar);
+  });
+  lab.querySelectorAll('[role="alert"]').forEach(function(el){
+    if(el.querySelector(":scope > .voicebar-all"))return;
+    if(!/数据错误提示|重复|异常|偏离/.test(el.textContent))return;
+    el.appendChild(makeBar(function(){return textOf(el)},"数据错误分析"));
+  });
+}
+
+var queued=false;
+function decorate(){
+  if(queued)return;queued=true;
+  requestAnimationFrame(function(){queued=false;decorateTargets();decorateLab()});
+}
+decorate();
+setTimeout(decorate,600);setTimeout(decorate,1600);
+new MutationObserver(function(muts){
+  for(var i=0;i<muts.length;i++){
+    var m=muts[i];
+    /* 自己插入语音条引起的变动不重复触发 */
+    var onlyBars=[].every.call(m.addedNodes,function(n){
+      return n.nodeType!==1||n.classList.contains("voicebar-all")});
+    if(m.addedNodes.length&&onlyBars&&!m.removedNodes.length)continue;
+    decorate();return;
+  }
+}).observe(document.body,{childList:true,subtree:true});
+window.__voiceAllAPI={speak:speak,stop:stop,decorate:decorate,textOf:textOf,narrate:narrate,stripMeta:stripMeta};
+})();
+</script>
+<!-- VOICEALL:END -->
 <!-- TEXTBOOK:START 实时教材：主流版本目录对齐+每章自编深度讲解，不抄教材原文 -->
 <style>
 #textbookPage{width:100%;box-sizing:border-box}
@@ -6470,11 +6308,17 @@ function renderDetail(){
     +'<div class="tbsec"><h4>练习（点选判分）</h4>';
   d.practice.forEach(function(q,qi){
     html+='<div class="tbq"><div class="tbstem">第'+(qi+1)+"题："+esc(q.q)+'</div><div class="tbopts">'+q.options.map(function(o,oi){
-      return '<button data-q="'+qi+'" data-o="'+oi+'">'+"ABCD"[oi]+". "+esc(o)+"</button>"}).join("")+'</div><div class="tbwhy" id="tbWhy'+qi+'"></div></div>';
+      return '<button data-q="'+qi+'" data-o="'+oi+'">'+"ABCD"[oi]+". "+esc(o)+"</button>"}).join("")+'</div><button type="button" class="tbteach" data-teach="'+qi+'">讲这题</button><div class="tbwhy" id="tbWhy'+qi+'"></div></div>';
   });
   html+='<div class="tbscore" id="tbScore"></div></div></div>';
   body.innerHTML=html;
   body.querySelectorAll("[data-q]").forEach(function(b){b.onclick=function(){answer(+b.dataset.q,+b.dataset.o)}});
+  body.querySelectorAll("[data-teach]").forEach(function(b){b.onclick=function(){
+    var q=d.practice[+b.dataset.teach];
+    var text=q.q+"\n"+q.options.map(function(o,oi){return "ABCD"[oi]+". "+o}).join("  ");
+    var vt=document.getElementById("voiceText");if(vt)vt.value=text;
+    var btn=document.getElementById("confirmVoiceBtn");if(btn)btn.click();
+  }});
 }
 function answer(qi,oi){
   var d=state.cur,q=d.practice[qi];
@@ -6506,205 +6350,7 @@ window.__textbookAPI={chapters:DATA.length,books:books,open:openTextbook,familie
 })();
 </script>
 <!-- TEXTBOOK:END -->
-<!-- VOICEALL:START 所有讲解/分析统一语音：听澜云端优先、本地回退、带停止 -->
-<style>
-.voicebar-all{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
-.voicebar-all button{border:1.5px solid #0C5B4C;background:#E4EFEA;color:#0C5B4C;border-radius:999px;
- padding:9px 16px;font-size:15px;font-weight:700;cursor:pointer;min-height:42px}
-.voicebar-all button.voice-stop-all{border-color:#C9C2B2;background:#fff;color:#4A5751}
-.voicebar-all .voice-msg-all{font-size:13px;color:#4A5751}
-body.tts-playing [data-voice-text],body.tts-playing .voicebar-all button:not(.voice-stop-all){opacity:.75}
-.tbvoicebar,.typvoicebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
-.tbvoicebar button,.typvoicebar button{border:1.5px solid #0C5B4C;background:#E4EFEA;color:#0C5B4C;
- border-radius:999px;padding:9px 16px;font-size:15px;font-weight:700;cursor:pointer;min-height:42px}
-.tbvoicebar button.stop,.typvoicebar button.stop{border-color:#C9C2B2;background:#fff;color:#4A5751}
-</style>
-<script>
-(function(){
-"use strict";
-function clean(t){
-  return String(t||"")
-    .replace(/🔊|⏸|▶|🎯|📝|📈|⚠|✓|✗|›|▌/g," ")
-    .replace(/\s+/g," ").trim();
-}
-var lastClickAt=0,lastClickText="";
-function speak(text){
-  text=clean(text);
-  if(!text)return false;
-  var now=Date.now();
-  /* 防连点：同一段 900ms 内重复点直接忽略；不同段由单例播放器先停旧再播新 */
-  if(text===lastClickText&&now-lastClickAt<900)return true;
-  lastClickAt=now;lastClickText=text;
-  if(window.__speakText)return window.__speakText(text);
-  if("speechSynthesis" in window){
-    speechSynthesis.cancel();
-    var u=new SpeechSynthesisUtterance(text);u.lang="zh-CN";u.rate=.95;
-    speechSynthesis.speak(u);return true;
-  }
-  return false;
-}
-function stop(){
-  lastClickText="";
-  if(window.__stopSpeak)window.__stopSpeak();
-  else if("speechSynthesis" in window)speechSynthesis.cancel();
-  document.querySelectorAll(".voice-msg-all").forEach(function(m){
-    if(/正在朗读/.test(m.textContent))m.textContent="已停止朗读"});
-}
-/* 页面切换/切后台/点底部导航：立即停声，不把上一页讲解带到下一页叠 */
-if(typeof window.showPage==="function"&&!window.__voicePageGuard){
-  window.__voicePageGuard=true;
-  var prevShow=window.showPage;
-  window.showPage=function(name){stop();return prevShow.apply(this,arguments)};
-}
-document.addEventListener("click",function(e){
-  if(e.target.closest&&e.target.closest("[data-nav]"))stop();
-  if(e.target.closest&&e.target.closest("#ttsToggle"))
-    setTimeout(function(){var st=window.__accountState&&window.__accountState();
-      if(st&&st.ttsOn===false)stop()},60);
-},true);
-document.addEventListener("visibilitychange",function(){
-  if(document.hidden)stop()});
-window.addEventListener("pagehide",stop);
-window.__voiceExplain=speak;
-window.__voiceStop=stop;
-
-function textOf(el){
-  if(!el)return "";
-  var c=el.cloneNode(true);
-  c.querySelectorAll("button,script,style,.voicebar-all,.tbvoicebar,.typvoicebar").forEach(function(x){x.remove()});
-  return clean(c.textContent);
-}
-/* 动态讲解区自动语音：不照本宣科逐句念原文，改老师带学串联——
-   先提问、因为/所以串推导、停顿先猜、最后口诀收口。
-   教材/典型题型的显式 data-voice-text 已是老师话术，不走这里；
-   已含老师话术标记或本就是讲题叙事的文本原样朗读，避免二次加工。 */
-function narrate(text,label){
-  text=clean(text);
-  if(!text)return text;
-  if(/老师带学|你先猜|一句口诀/.test(text))return text;
-  if(label==="讲题讲解"||label==="板书这一步")return text;
-  var parts=text.split(/(?<=[。！？!?；;])\s*/).map(function(s){
-    return s.trim().replace(/[。；;]+$/,"");
-  }).filter(function(s){return s.length>1});
-  var head=(label?label+"。":"")+"来，我们不照着念，一步步想。先问自己：这一步到底在说什么、依据在哪里？";
-  if(parts.length<2){
-    return head+"先看："+parts.join("")+"。停一停，你先猜为什么会这样？……因为依据对上了，所以结论才站得住。最后记住一句口诀：先找依据，再下结论。";
-  }
-  var lead=["先看第一点","再往前推一步","接着看","然后","最后收口"];
-  var gloss=["因为它是后面判断的起点，所以先弄清它在说什么",
-    "你看，它和上一点是连着的，所以不要孤立地记",
-    "停一停，你先猜它和前面有什么关系？……猜完再往下，因为分清关系才不会被带偏",
-    "所以每一步都要回扣依据，不能跳",
-    "所以结论要核对一遍再定案"];
-  var body=parts.map(function(p,i){
-    var j=Math.min(i,lead.length-1);
-    return lead[j]+"："+p+"。"+gloss[j]+"。";
-  }).join("");
-  return head+body+"最后记住一句口诀：先找依据，再下结论。";
-}
-function makeBar(getText,label){
-  var bar=document.createElement("div");
-  bar.className="voicebar-all";bar.setAttribute("data-voice-all","1");
-  var b=document.createElement("button");b.type="button";
-  b.textContent="🔊 语音讲解";b.setAttribute("aria-label","语音朗读"+(label||"讲解"));
-  var s=document.createElement("button");s.type="button";s.className="voice-stop-all";
-  s.textContent="停止";s.setAttribute("aria-label","停止朗读");
-  var m=document.createElement("span");m.className="voice-msg-all";m.setAttribute("role","status");
-  b.onclick=function(){
-    var t=typeof getText==="function"?getText():getText;
-    m.textContent=speak(narrate(t,label))?"正在朗读（云端听澜或本地语音）":"这台设备不支持语音朗读，请看文字";
-  };
-  s.onclick=function(){stop();m.textContent="已停止朗读"};
-  bar.appendChild(b);bar.appendChild(s);bar.appendChild(m);
-  return bar;
-}
-window.__voiceBar=makeBar;
-
-/* 显式按钮：data-voice-text / data-voice-stop（教材、典型题型等模块用） */
-document.addEventListener("click",function(e){
-  var b=e.target.closest&&e.target.closest("[data-voice-text]");
-  if(b){speak(b.getAttribute("data-voice-text"));return}
-  var s=e.target.closest&&e.target.closest("[data-voice-stop]");
-  if(s)stop();
-});
-
-/* 动态讲解/分析区自动加语音条：题目解析、根源、深挖、薄弱、报告、错题、板书步 */
-var TARGETS=[
-  ["#kpDetail","知识点讲解"],["#feedback","题目解析"],["#rootcause","根源分析"],
-  ["#deepBox","公式深挖讲解"],["#report","薄弱分析"],["#parentCard","家长报告"],
-  ["#planCard","学习计划"],["#boardStepNote","板书这一步"],["#say","讲题讲解"]
-];
-function decorateTargets(){
-  TARGETS.forEach(function(pair){
-    var el=document.querySelector(pair[0]);
-    if(!el)return;
-    var bar=el.parentNode&&el.parentNode.querySelector(
-      ':scope > .voicebar-all[data-for="'+pair[0]+'"]');
-    var hasText=textOf(el).length>=8;
-    if(!hasText){if(bar)bar.remove();return}
-    if(bar)return;
-    bar=makeBar(function(){return textOf(document.querySelector(pair[0]))},pair[1]);
-    bar.setAttribute("data-for",pair[0]);
-    el.parentNode.insertBefore(bar,el.nextSibling);
-  });
-  document.querySelectorAll("#mistakeList .mistake").forEach(function(el){
-    if(el.querySelector(":scope > .voicebar-all"))return;
-    if(textOf(el).length<8)return;
-    el.appendChild(makeBar(function(){return textOf(el)},"错题根源分析"));
-  });
-}
-
-/* 实验台：步骤/误差分析/配套练习解析/数据提示等区块按标题加语音 */
-var LAB_HEADS=/步骤引导|误差分析|易错点分析|配套练习|数据记录表|原理动画演示/;
-function decorateLab(){
-  var lab=document.getElementById("labPage");
-  if(!lab)return;
-  lab.querySelectorAll("h3").forEach(function(h){
-    if(!LAB_HEADS.test(h.textContent))return;
-    var sec=h.closest("section")||h.parentElement;
-    if(!sec||sec.querySelector(":scope > .voicebar-all"))return;
-    var bar=makeBar(function(){return textOf(sec)},h.textContent.trim());
-    h.insertAdjacentElement("afterend",bar);
-  });
-  /* 配套练习逐题解析、数据错误提示 */
-  lab.querySelectorAll("p").forEach(function(p){
-    var t=p.textContent||"";
-    if(!/^(答对了。|正确答案|✓ 数据检查通过)/.test(t.trim())&&!/数据错误提示/.test(t))return;
-    var host=p.parentElement;
-    if(!host||host.querySelector(':scope > .voicebar-all[data-quiz-why="1"]'))return;
-    var bar=makeBar(function(){return textOf(p)},"题目解析");
-    bar.setAttribute("data-quiz-why","1");
-    p.insertAdjacentElement("afterend",bar);
-  });
-  lab.querySelectorAll('[role="alert"]').forEach(function(el){
-    if(el.querySelector(":scope > .voicebar-all"))return;
-    if(!/数据错误提示|重复|异常|偏离/.test(el.textContent))return;
-    el.appendChild(makeBar(function(){return textOf(el)},"数据错误分析"));
-  });
-}
-
-var queued=false;
-function decorate(){
-  if(queued)return;queued=true;
-  requestAnimationFrame(function(){queued=false;decorateTargets();decorateLab()});
-}
-decorate();
-setTimeout(decorate,600);setTimeout(decorate,1600);
-new MutationObserver(function(muts){
-  for(var i=0;i<muts.length;i++){
-    var m=muts[i];
-    /* 自己插入语音条引起的变动不重复触发 */
-    var onlyBars=[].every.call(m.addedNodes,function(n){
-      return n.nodeType!==1||n.classList.contains("voicebar-all")});
-    if(m.addedNodes.length&&onlyBars&&!m.removedNodes.length)continue;
-    decorate();return;
-  }
-}).observe(document.body,{childList:true,subtree:true});
-window.__voiceAllAPI={speak:speak,stop:stop,decorate:decorate,textOf:textOf,narrate:narrate};
-})();
-</script>
-<!-- VOICEALL:END -->
-<!-- PAPER:START 整张试卷拍题：识别拆分多题、逐题选讲、连讲、错题收集 -->
+<!-- PAPER:START 整张试卷拍题：识别拆分多题、点哪题讲哪题、错题收集 -->
 <style>
 .paperbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .paperbar button{border:1.5px solid #0C5B4C;background:#fff;color:#0C5B4C;border-radius:999px;
@@ -6747,14 +6393,7 @@ function splitPaperText(text){
   }
   return out;
 }
-var DEMO_PAPER=[
- {no:"1",type:"选择",text:"下列计算正确的是（ ）\nA. 2³=6  B. (-2)²=-4  C. √9=±3  D. |-5|=5",unclear:false},
- {no:"2",type:"填空",text:"方程 x²-7x+12=0 的解是 ______。",unclear:false},
- {no:"3",type:"计算",text:"计算：(-3)²+√16-2×5。",unclear:false},
- {no:"4",type:"解答",text:"一辆汽车以 60 千米/时行驶，2.5 小时行驶多少千米？写出算式和答句。",unclear:false},
- {no:"5",type:"解答",text:"自由落体第2秒内下落多少米？（g取10）写出思路。",unclear:false}
-];
-var questions=[],curIdx=-1,chainOn=false,paperBusy=false;
+var questions=[],curIdx=-1,paperBusy=false;
 try{var saved=JSON.parse(localStorage.getItem("usbTutorPaperV1")||"null");
   if(saved&&Array.isArray(saved.questions))questions=saved.questions;}catch(e){}
 function savePaper(){try{localStorage.setItem("usbTutorPaperV1",
@@ -6784,8 +6423,6 @@ function render(){
     b.onclick=function(){teach(+b.getAttribute("data-pqteach"))}});
   box.querySelectorAll("[data-pqmistake]").forEach(function(b){
     b.onclick=function(){collectMistake(+b.getAttribute("data-pqmistake"))}});
-  var bar=$("paperChainBtn");
-  if(bar)bar.textContent=chainOn?"停止连讲":"连讲全部（讲完一题自动下一题）";
 }
 function collectMistake(i){
   var q=questions[i];if(!q)return;
@@ -6802,11 +6439,10 @@ function teach(i){
   curIdx=i;if(q.status!=="mistake")q.status="teaching";
   savePaper();render();
   var vt=$("voiceText");if(vt)vt.value=q.text.trim();
-  msg("正在讲第"+q.no+"题（共"+questions.length+"题）"
-    +(chainOn?"，讲完自动下一题":"")+"。");
+  msg("正在讲第"+q.no+"题（共"+questions.length+"题）。讲完回列表，点哪题讲哪题，不自动讲下一题。");
   var btn=$("confirmVoiceBtn");if(btn)btn.click();
 }
-/* 连讲：讲题页提示「这道题讲完了」后自动进下一题 */
+/* 讲完只标记已讲，不自动讲下一题：学生回列表点哪题讲哪题 */
 function watchDone(){
   var prompt=$("expectPrompt");if(!prompt||prompt.__paperWatch)return;
   prompt.__paperWatch=true;
@@ -6814,13 +6450,8 @@ function watchDone(){
     if(!/讲完了/.test(prompt.textContent))return;
     if(curIdx>=0&&questions[curIdx]&&questions[curIdx].status!=="mistake")
       questions[curIdx].status="done";
-    savePaper();
-    if(!chainOn){render();return}
-    var next=curIdx+1;
-    while(next<questions.length&&questions[next].status==="done")next++;
-    if(next>=questions.length){chainOn=false;render();
-      msg("整卷连讲完了。不会的题点「收进错题本」，明天复测。");return}
-    setTimeout(function(){if(chainOn)teach(next)},1400);
+    savePaper();render();
+    msg("这题讲完了。回整卷列表，点哪题讲哪题。");
   }).observe(prompt,{childList:true,characterData:true,subtree:true});
 }
 function imageDataURI(){
@@ -6866,18 +6497,17 @@ async function recognizePaper(){
       questions=d.questions.map(function(q){return{no:String(q.no||""),
         type:q.type||"",text:String(q.text||""),unclear:!!q.unclear,status:""}});
       msg("拆好了，一共"+questions.length+"题。先核对每题文字（可改），"
-        +"选一题讲，或连讲全部。看不清的题已标出。");
+        +"点哪题讲哪题。看不清的题已标出。");
     }else{
       var txt=($("photoOcrText")||{}).value||"";
       var split=splitPaperText(txt);
-      questions=(split.length>=2?split:DEMO_PAPER).map(function(q){
+      questions=split.map(function(q){
         return{no:q.no,type:q.type||"",text:q.text,unclear:!!q.unclear,status:""}});
-      msg(split.length>=2
-        ?"已按题号拆成"+questions.length+"题（本机拆分）。登录真模型后拍整卷可自动识别拆分。"
-        :"模拟演示：这是示例试卷拆成的"+questions.length+"题，不是识别你的图片。"
-         +"登录真模型账号后拍整卷，会真识别拆分。");
+      msg(questions.length
+        ?"已按题号拆成"+questions.length+"题（本机拆分）。点哪题讲哪题。"
+        :"还没登录真模型，整卷识别不了，不拿示例卷冒充。先登录再拍整卷，或拍一题讲。");
     }
-    curIdx=-1;chainOn=false;savePaper();render();watchDone();
+    curIdx=-1;savePaper();render();watchDone();
     var box=$("paperBox");if(box)box.scrollIntoView({behavior:"smooth",block:"start"});
   }catch(e){msg("整卷识别没成："+e.message+"。可重拍，或先拍单题讲。")}
   finally{paperBusy=false;
@@ -6889,23 +6519,15 @@ function mount(){
   var bar=document.createElement("div");bar.className="paperbar";
   bar.innerHTML='<button type="button" id="paperModeSingle">拍一题</button>'
     +'<button type="button" id="paperModeWhole" class="on">拍整张试卷</button>'
-    +'<button type="button" id="paperBtn">识别整卷，拆成题目列表</button>'
-    +'<button type="button" id="paperChainBtn">连讲全部（讲完一题自动下一题）</button>';
+    +'<button type="button" id="paperBtn">识别整卷，拆成题目列表</button>';
   var tips=card.querySelector(".phototips");
   if(tips)tips.insertAdjacentElement("afterend",bar);else card.appendChild(bar);
   var box=document.createElement("div");box.id="paperBox";
   box.innerHTML='<div class="papermsg" id="paperMsg">整卷拍法：整页占满画面、字清楚不反光；'
-    +'字太小就分上下两张拍。识别后拆成列表，逐题选讲、连讲、不会的收错题本。</div>'
+    +'字太小就分上下两张拍。识别后拆成列表，点哪题讲哪题，不自动讲；不会的收错题本。</div>'
     +'<div id="paperList"></div>';
   card.appendChild(box);
   $("paperBtn").onclick=recognizePaper;
-  $("paperChainBtn").onclick=function(){
-    if(chainOn){chainOn=false;render();msg("已停止连讲，当前题讲完不自动下一题。");return}
-    if(!questions.length){msg("先点「识别整卷」拆出题目，再连讲。");return}
-    chainOn=true;watchDone();
-    var first=questions.findIndex(function(q){return q.status!=="done"});
-    teach(first<0?0:first);
-  };
   $("paperModeSingle").onclick=function(){
     this.classList.add("on");$("paperModeWhole").classList.remove("on");
     msg("拍一题：让这道题占满画面，拍完点下面「确认，开始讲解」。")};
@@ -6940,10 +6562,269 @@ if(typeof window.showPage==="function"&&!window.__routerGuard){
 mount();
 window.__paperAPI={splitPaperText:splitPaperText,recognize:recognizePaper,
   teach:teach,collectMistake:collectMistake,
-  state:function(){return{count:questions.length,curIdx:curIdx,chainOn:chainOn,
+  state:function(){return{count:questions.length,curIdx:curIdx,
     statuses:questions.map(function(q){return q.status||"未讲"})}}};
 })();
 </script>
 <!-- PAPER:END -->
+<!-- PAYMENT:START 额度与支付：邀请码额度/用量/到期提醒/微信支付宝收款码占位 -->
+<style>
+#payCard{margin-top:14px}
+#payCard .paygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+#payCard .paystat{background:#fff;border:1px solid var(--line,#E3DED2);border-radius:14px;padding:12px}
+#payCard .paystat b{display:block;font-size:22px;color:var(--brand,#0C5B4C)}
+#payCard .paywarn{background:#FBF0D9;border:1px solid #EAD9A8;color:#6E520E;border-radius:12px;padding:10px 12px;line-height:1.7;margin:10px 0}
+#payCard .payplans{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:10px 0}
+#payCard .payplan{border:1.5px solid var(--line,#E3DED2);border-radius:14px;padding:12px;background:#fff;text-align:left;cursor:pointer;font:inherit}
+#payCard .payplan.sel{border-color:var(--brand,#0C5B4C);box-shadow:0 0 0 2px rgba(12,91,76,.15)}
+#payCard .qrrow{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0}
+#payCard .qrbox{width:150px;text-align:center}
+#payCard .qrbox img{width:150px;height:150px;object-fit:contain;border:1px solid var(--line,#E3DED2);border-radius:12px;background:#fff}
+#payCard .qrph{width:150px;height:150px;border:2px dashed #C9C2B2;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#8A7F63;background:#FBF9F3;line-height:1.6;padding:10px;box-sizing:border-box}
+#payCard input{padding:11px 12px;border:1px solid var(--line,#E3DED2);border-radius:12px;font:inherit;min-width:180px}
+#payMsg{line-height:1.75;margin-top:8px;font-weight:600}
+</style>
+<script>
+(function(){
+  if(window.__payQuotaInit)return; window.__payQuotaInit=true;
+  var PLANS=[{id:'trial',name:'体验包',quota:100,days:30,priceText:'价格待老师确认'},
+             {id:'month',name:'月卡',quota:500,days:30,priceText:'价格待老师确认'},
+             {id:'term',name:'学期卡',quota:2000,days:180,priceText:'价格待老师确认'}];
+  var sel='month', info=null, me=null;
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function base(){var s=(localStorage.getItem('usbTutorServerBase')||'').trim().replace(/\/+$/,'');if(!/^https?:\/\/[^\s]+$/i.test(s)){s='https://k12-kg-production.up.railway.app';localStorage.setItem('usbTutorServerBase',s)}return s}
+  function token(){return localStorage.getItem('usbTutorServerToken')||''}
+  function fmtDate(ts){if(!ts)return '不过期';var d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  function card(){
+    var mine=document.getElementById('minePage'); if(!mine)return null;
+    var el=document.getElementById('payCard');
+    if(!el){
+      el=document.createElement('section'); el.className='minecard'; el.id='payCard';
+      el.innerHTML='<h2 style="margin:4px 0">额度与支付</h2><div id="payBody">正在读取额度…</div>';
+      var wrap=mine.querySelector('.appwrap')||mine; wrap.appendChild(el);
+    }
+    return el;
+  }
+  function render(){
+    card(); var body=document.getElementById('payBody'); if(!body)return;
+    var b=base(), t=token();
+    var qi=me&&me.quotaInfo, usage=(me&&me.usage)||(qi&&qi.usage)||{};
+    var warn='';
+    if(qi&&qi.expired)warn='<div class="paywarn">⚠️ 额度已到期（'+fmtDate(qi.expiresAt)+'），真模型讲题已暂停，请联系老师续费开通。</div>';
+    else if(qi&&(qi.expiringSoon||qi.lowQuota))warn='<div class="paywarn">⏰ 到期/额度提醒：'+(qi.expiringSoon?('还有 '+qi.daysLeft+' 天到期（'+fmtDate(qi.expiresAt)+'）'):'')+(qi.expiringSoon&&qi.lowQuota?'，':'')+(qi.lowQuota?('额度只剩 '+qi.quotaLeft+' 轮'):'')+'，请提前联系老师续费。</div>';
+    var stats;
+    if(!b)stats='<p>未填服务器地址：当前模拟讲解，不消耗额度。填服务器地址并登录后，这里显示邀请码额度、用量和到期日。</p>';
+    else if(!t)stats='<p>已填服务器地址但未登录服务器账号：登录后显示邀请码额度、用量和到期日。</p>';
+    else if(!qi)stats='<p>正在向服务器读取额度…（读不到会明示，不会编数字）</p>';
+    else stats='<div class="paygrid">'
+      +'<div class="paystat"><b>'+qi.quotaLeft+'</b>剩余额度（轮）</div>'
+      +'<div class="paystat"><b>'+(qi.totalQuota!=null?qi.totalQuota:'—')+'</b>总获得额度</div>'
+      +'<div class="paystat"><b>'+(usage.tutorRounds||0)+'</b>已讲题（轮）</div>'
+      +'<div class="paystat"><b>'+(usage.ttsCalls||0)+'</b>云端语音次数</div>'
+      +'<div class="paystat"><b>'+fmtDate(qi.expiresAt)+'</b>到期日'+(qi.daysLeft!=null?('（剩 '+qi.daysLeft+' 天）'):'')+'</div>'
+      +'</div>';
+    var plans=(info&&info.plans&&info.plans.length?info.plans:PLANS);
+    var planHtml='<h3>续费套餐</h3><div class="payplans">'+plans.map(function(p){
+      return '<button type="button" class="payplan'+(p.id===sel?' sel':'')+'" data-plan="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><br>'+p.quota+' 轮 · '+p.days+' 天<br>'+esc(p.priceText||'价格待老师确认')+'</button>';
+    }).join('')+'</div>';
+    var configured=!!(info&&info.configured);
+    var qr='<h3>微信 / 支付宝付款</h3><div class="qrrow">'
+      +'<div class="qrbox">'+(info&&info.wechatQrUrl?'<img alt="微信收款码" src="'+esc(info.wechatQrUrl)+'">':'<div class="qrph">微信收款码<br>占位<br>尚未开通</div>')+'<div>微信</div></div>'
+      +'<div class="qrbox">'+(info&&info.alipayQrUrl?'<img alt="支付宝收款码" src="'+esc(info.alipayQrUrl)+'">':'<div class="qrph">支付宝收款码<br>占位<br>尚未开通</div>')+'<div>支付宝</div></div>'
+      +'</div><p>'+esc(info&&info.notice?info.notice:'收款码占位：微信/支付宝收款尚未开通，请联系老师开通额度，不要向任何陌生二维码付款。')
+      +(info&&info.contact?('<br>联系老师：'+esc(info.contact)):'')+'</p>';
+    /* 未配置收款就不展示套餐/占位二维码假店面，只留真实额度与兑换码 */
+    body.innerHTML=warn+stats+(configured?planHtml+qr
+      +'<button type="button" class="bigbtn red" id="payOrderBtn">选这个套餐，联系老师开通</button>'
+      :'<p>在线付款还没开通。额度不够联系老师开通，或用老师发的兑换码在下面兑换。不要向任何陌生二维码付款。</p>')
+      +'<h3>兑换码开通</h3><p>老师发的兑换码填这里，兑换成功额度立刻增加。</p>'
+      +'<input id="redeemInput" placeholder="兑换码" autocomplete="off"> '
+      +'<button type="button" class="bigbtn white" id="redeemBtn" style="width:auto;display:inline-block;padding:11px 18px">兑换</button>'
+      +'<div id="payMsg" role="status"></div>'
+      +'<button type="button" class="bigbtn white" id="payRefresh">刷新额度</button>';
+    body.querySelectorAll('[data-plan]').forEach(function(btn){btn.onclick=function(){sel=btn.dataset.plan;render()}});
+    var msg=document.getElementById('payMsg');
+    document.getElementById('payRefresh').onclick=function(){load(true)};
+    document.getElementById('redeemBtn').onclick=async function(){
+      var code=document.getElementById('redeemInput').value.trim();
+      if(!base()||!token()){msg.textContent='先填服务器地址并登录服务器账号，才能兑换。';return}
+      if(!code){msg.textContent='先填兑换码。';return}
+      msg.textContent='正在兑换…';
+      try{
+        var r=await fetch(base()+'/quota/redeem',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},body:JSON.stringify({code:code})});
+        var d=await r.json().catch(function(){return{}});
+        if(!r.ok)throw new Error(d.error||('服务器返回 '+r.status));
+        msg.textContent='兑换成功，额度剩 '+d.quota+' 轮。'; load(false);
+      }catch(e){msg.textContent='兑换没成功：'+e.message}
+    };
+    var payBtn=document.getElementById('payOrderBtn');if(payBtn)payBtn.onclick=async function(){
+      if(!base()||!token()){msg.textContent='先填服务器地址并登录服务器账号，再选套餐联系老师开通。当前收款码为占位、尚未开通。';return}
+      msg.textContent='正在创建待确认订单…';
+      try{
+        var r=await fetch(base()+'/payment/order',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},body:JSON.stringify({planId:sel})});
+        var d=await r.json().catch(function(){return{}});
+        if(!r.ok)throw new Error(d.error||('服务器返回 '+r.status));
+        msg.textContent=(d.notice||'订单已创建，待老师确认。')+' 订单号：'+(d.order&&d.order.id||'');
+      }catch(e){msg.textContent='订单没创建：'+e.message+'。请直接联系老师开通。'}
+    };
+  }
+  async function load(manual){
+    render();
+    var b=base(), t=token(); if(!b)return;
+    try{
+      var r=await fetch(b+'/payment/info'); if(r.ok)info=await r.json();
+    }catch(e){ if(manual){var m=document.getElementById('payMsg'); if(m)m.textContent='服务器连不上，额度没读到：'+e.message} }
+    if(t){
+      try{
+        var r2=await fetch(b+'/me',{headers:{'Authorization':'Bearer '+t}});
+        if(r2.ok){me=await r2.json(); try{localStorage.setItem('usbTutorQuota',JSON.stringify({left:me.quota,total:me.quotaInfo&&me.quotaInfo.totalQuota}))}catch(e){}}
+        else if(manual){var m2=document.getElementById('payMsg'); if(m2)m2.textContent='额度没读到：服务器返回 '+r2.status+'（可能登录过期）'}
+      }catch(e){ if(manual){var m3=document.getElementById('payMsg'); if(m3)m3.textContent='额度没读到：'+e.message} }
+    }
+    render();
+  }
+  function boot(){card(); render(); load(false);
+    document.addEventListener('click',function(e){
+      var go=e.target.closest&&e.target.closest('[data-go="mine"]');
+      if(go)setTimeout(function(){load(false)},80);
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot); else boot();
+  window.__payQuota={load:load,render:render};
+})();
+</script>
+<!-- PAYMENT:END -->
+<!-- OPTIMIZE:START 不加新功能优化：种子统计标模拟 / 首屏主线清理 / 语音导览自动翻页 -->
+<style>
+.seedtag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#FFF3D6;
+ border:1px solid #EAD9A8;color:#6E520E;font-size:11.5px;font-weight:700;vertical-align:middle;white-space:nowrap}
+.today .seedtag{position:absolute;top:6px;right:6px;margin:0}
+.today{position:relative}
+/* 首屏主线：下一步卡是唯一主行动，其余降为次要 */
+#homePage .simplehero{padding:20px 24px 16px}
+#homePage .simplehero h1{font-size:clamp(28px,4vw,40px);margin:10px 0 4px}
+#homePage .nextcard{margin:12px 0 10px;border:2px solid var(--brand,#0C5B4C)}
+#homePage .nextcard .nextbig{width:100%;min-height:58px;font-size:19px;font-weight:800}
+#homePage .quickrow{opacity:.92}
+#homePage .quickbtn{font-weight:600}
+#homePage #moreHomeBtn{opacity:.72;font-size:15px;min-height:44px}
+#onboardModal.guide-open{display:grid;place-items:center}
+#obVoiceBtn{display:block;margin:12px auto 0;border:1.5px solid #0C5B4C;background:#E4EFEA;color:#0C5B4C;
+ border-radius:999px;padding:9px 18px;font-size:15px;font-weight:700;cursor:pointer;min-height:42px}
+</style>
+<script>
+(function(){
+"use strict";
+function $(id){return document.getElementById(id)}
+/* 首屏主线清理：hero → 下一步 → 次要入口 → 计划/更多（折叠在后） */
+function cleanHome(){
+ var home=$("homePage");if(!home)return;
+ var wrap=home.querySelector(".appwrap");if(!wrap)return;
+ var sub=home.querySelector(".simplesub");
+ if(sub&&/点一个大按钮/.test(sub.textContent))sub.textContent="照着下面这一步学就行。";
+ var core=home.querySelector(".coregrid");if(core)core.style.display="none";
+ ["planCard","moreHomeBtn","moreHome"].forEach(function(id){
+   var el=$(id);if(el&&el.parentNode===wrap)wrap.appendChild(el)});
+ /* 今日计划入口原在被隐藏的 coregrid 里，计划卡又默认 hidden，
+    不接线就永远点不到打卡：展开「更多功能」时同步展开计划卡 */
+ var moreBtn=$("moreHomeBtn"),more=$("moreHome"),plan=$("planCard");
+ if(moreBtn&&more&&plan&&!moreBtn.dataset.planSync){
+  moreBtn.dataset.planSync="1";
+  moreBtn.addEventListener("click",function(){plan.hidden=more.hidden});
+ }
+}
+/* 语音导览：朗读当前步，读完估时自动翻页；手动上一步/跳过即停自动 */
+var guideOn=true;try{guideOn=localStorage.getItem("usbTutorGuideVoice")!=="0"}catch(e){}
+var guideTimer=null,guideAuto=true,lastGuideText="";
+function guideBtn(){
+ var modal=$("onboardModal");if(!modal)return null;
+ var b=$("obVoiceBtn");
+ if(!b){b=document.createElement("button");b.type="button";b.id="obVoiceBtn";
+  var btns=modal.querySelector(".obbtns");
+  if(btns)btns.parentNode.insertBefore(b,btns);else modal.appendChild(b);
+  b.onclick=function(){guideOn=!guideOn;guideAuto=guideOn;
+   try{localStorage.setItem("usbTutorGuideVoice",guideOn?"1":"0")}catch(e){}
+   syncGuideBtn();if(guideOn)runGuide(true);else stopGuide()};}
+ syncGuideBtn();return b;
+}
+function syncGuideBtn(){var b=$("obVoiceBtn");if(b)
+ b.textContent=guideOn?"🔊 语音导览：开（读完自动翻页）":"🔇 语音导览：关（点开）"}
+function stopGuide(){clearTimeout(guideTimer);guideTimer=null;lastGuideText="";
+ if(window.__voiceStop)window.__voiceStop();else if(window.__stopSpeak)window.__stopSpeak()}
+function runGuide(force){
+ var modal=$("onboardModal");
+ if(!guideOn||!guideAuto||!modal||!(modal.classList.contains("open")||modal.classList.contains("guide-open")))return;
+ var title=($("obTitle")||{}).textContent||"",desc=($("obDesc")||{}).textContent||"";
+ var text=(title+"。"+desc).trim();if(!text||(!force&&text===lastGuideText))return;
+ lastGuideText=text;guideBtn();
+ /* 导览是用户主动打开读界面说明的，kind=guide 放行元信息过滤；讲解语音不走这里 */
+ if(window.__speakText)window.__speakText(text,"guide");
+ else if(window.__voiceExplain)window.__voiceExplain(text);
+ clearTimeout(guideTimer);
+ var delay=window.__guideDelayMs||Math.max(3500,text.length*260+1200);
+ guideTimer=setTimeout(function(){
+   if(!guideOn||!guideAuto||!(modal.classList.contains("open")||modal.classList.contains("guide-open")))return;
+   var next=$("obNextBtn");if(next)next.click();
+ },delay);
+}
+/* 旧新手弹窗已被学习路径设置替代并被强制关闭；语音导览由首页入口显式打开，
+   用 guide-open 标记区分，模块自管三步翻页，不与旧逻辑打架 */
+var GUIDE=[
+ {t:"先学下一步",d:"打开首页，照着「下一步」大按钮学就行，不用自己找从哪开始。"},
+ {t:"不会的题拍照讲",d:"有不会的题，点「拍照讲题」，老师会逐笔板书一步步讲。"},
+ {t:"其他功能在底部",d:"讲题、学习路径、实验台、典型题型、教材都在底部导航，点一下就到。"}];
+var guideIdx=0,guideClosing=false;
+function renderGuide(){
+ var modal=$("onboardModal");if(!modal)return;
+ modal.classList.add("open","guide-open");
+ $("obTitle").textContent=GUIDE[guideIdx].t;
+ $("obDesc").textContent=GUIDE[guideIdx].d;
+ var dots=$("obDots");if(dots)dots.innerHTML=GUIDE.map(function(_,i){
+  return '<i class="'+(i<=guideIdx?"on":"")+'"></i>'}).join("");
+ var prev=$("obPrevBtn");if(prev)prev.style.display=guideIdx===0?"none":"";
+ var next=$("obNextBtn");if(next)next.textContent=guideIdx===GUIDE.length-1?"好，开始吧":"下一步";
+ lastGuideText="";guideBtn();runGuide(true);
+}
+function closeGuide(){guideClosing=true;stopGuide();
+ var modal=$("onboardModal");if(modal)modal.classList.remove("open","guide-open");
+ setTimeout(function(){guideClosing=false},50)}
+function guideEntry(){
+ var quick=document.querySelector("#homePage .quickrow");
+ if(quick&&!$("guideEntryBtn")){
+  var b=document.createElement("button");b.type="button";b.className="quickbtn";
+  b.id="guideEntryBtn";b.textContent="🔊 语音导览";
+  b.onclick=function(){guideIdx=0;guideAuto=true;renderGuide()};
+  quick.appendChild(b);}
+}
+document.addEventListener("click",function(e){
+ var modal=$("onboardModal");
+ if(!modal||!modal.classList.contains("guide-open"))return;
+ if(e.target.closest&&e.target.closest("#obSkipBtn")){
+  e.preventDefault();e.stopPropagation();guideAuto=false;closeGuide()}
+ else if(e.target.closest&&e.target.closest("#obPrevBtn")){
+  e.preventDefault();e.stopPropagation();guideAuto=false;stopGuide();
+  if(guideIdx>0){guideIdx--;renderGuide()}}
+ else if(e.target.closest&&e.target.closest("#obNextBtn")){
+  e.preventDefault();e.stopPropagation();
+  if(guideIdx<GUIDE.length-1){guideIdx++;renderGuide()}else closeGuide()}
+},true);
+var queued=false;
+function refresh(){if(queued)return;queued=true;
+ requestAnimationFrame(function(){queued=false;cleanHome();guideBtn();guideEntry();runGuide(false)})}
+refresh();setTimeout(refresh,600);setTimeout(refresh,1600);
+new MutationObserver(function(muts){
+ for(var i=0;i<muts.length;i++){var m=muts[i];
+  var onlyTags=[].every.call(m.addedNodes,function(n){
+   return n.nodeType!==1||n.classList.contains("seedtag")||n.id==="obVoiceBtn"});
+  if(m.addedNodes.length&&onlyTags&&!m.removedNodes.length)continue;
+  refresh();return}
+}).observe(document.body,{childList:true,subtree:true,attributes:true,
+ attributeFilter:["class"]});
+window.__optimizeAPI={cleanHome:cleanHome,
+ guide:function(){return{on:guideOn,auto:guideAuto,idx:guideIdx,last:lastGuideText}},
+ seedTags:function(){return document.querySelectorAll(".seedtag").length}};
+})();
+</script>
+<!-- OPTIMIZE:END -->
 <script src="desktop-bridge.js"></script>
 </body></html>
