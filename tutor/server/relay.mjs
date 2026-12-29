@@ -84,6 +84,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import zlib from 'node:zlib';
 
 export const DEFAULT_MODEL = 'deepseek-flash';
 // 仅本地演示邀请码；生产必须用 INVITE_CODES 环境变量覆盖。
@@ -992,6 +993,8 @@ export function createRelayServer(opts = {}) {
         'Access-Control-Allow-Origin': corsOrigin,
         'Access-Control-Allow-Headers': 'Content-Type, Authorization',
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Private-Network': 'true',
+        'Access-Control-Max-Age': '86400',
         ...headers,
       });
       res.end(obj === undefined ? undefined : JSON.stringify(obj));
@@ -1003,6 +1006,36 @@ export function createRelayServer(opts = {}) {
 
     try {
       if (req.method === 'OPTIONS') return send(204, undefined);
+
+      // 同域名托管私教页面：手机直接打开 https://服务器/app 注册，
+      // 避开 iOS 文件预览（file:// 不透明源）拦截跨域 fetch 的问题。
+      if ((req.method === 'GET' || req.method === 'HEAD')
+        && (pathname === '/' || pathname === '/app' || pathname === '/index.html')) {
+        const here = path.dirname(fileURLToPath(import.meta.url));
+        const candidates = [path.join(here, 'app.html'),
+          path.join(here, '..', 'experience.html')];
+        let html = null;
+        for (const f of candidates) {
+          try { html = fs.readFileSync(f); break; } catch { /* try next */ }
+        }
+        if (!html) return fail(404, '私教页面未部署');
+        const etag = '"' + crypto.createHash('sha256').update(html).digest('hex').slice(0, 16) + '"';
+        if (req.headers['if-none-match'] === etag) {
+          res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-cache' });
+          return res.end();
+        }
+        const gz = zlib.gzipSync(html, { level: 9 });
+        const useGz = /\bgzip\b/.test(req.headers['accept-encoding'] ?? '');
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-cache',
+          ETag: etag,
+          Vary: 'Accept-Encoding',
+          ...(useGz ? { 'Content-Encoding': 'gzip' } : {}),
+          'Content-Length': useGz ? gz.length : html.length,
+        });
+        return res.end(req.method === 'HEAD' ? undefined : (useGz ? gz : html));
+      }
 
       if (req.method === 'GET' && (pathname === '/health' || pathname === '/health/deep')) {
         const deep = pathname === '/health/deep'
@@ -1185,6 +1218,8 @@ export function createRelayServer(opts = {}) {
           'Access-Control-Allow-Origin': corsOrigin,
           'Access-Control-Allow-Headers': 'Content-Type, Authorization',
           'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Private-Network': 'true',
+        'Access-Control-Max-Age': '86400',
           'Access-Control-Expose-Headers': 'X-TTS-Voice, X-TTS-Billable-Characters',
           'X-TTS-Voice': speechifyVoiceId,
           ...(result.billableCharacters != null
