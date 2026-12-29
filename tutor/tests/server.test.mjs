@@ -190,7 +190,7 @@ test('mode 提示词组装：interrupt 解答后引导回主线，deepdive 定�
     const res = await post(base, '/tutor', { mode: 'deepdive', context: '勾股定理 a²+b²=c²' }, token);
     assert.equal(res.status, 200);
     assert.match(calls[0].messages[0].content, /常见误区/);
-    assert.equal(calls[0].max_tokens, 1100);
+    assert.equal(calls[0].max_tokens, 3000);
     const badMode = await post(base, '/tutor', { mode: 'chat' }, token);
     assert.equal(badMode.status, 400);
     assert.equal(calls.length, 1); // 非法 mode 不调上游、不扣额度

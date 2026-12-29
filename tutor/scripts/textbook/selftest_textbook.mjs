@@ -66,19 +66,31 @@ const yue=await ev(`({meta:document.querySelector('.tbcard .tbmeta')?.textConten
 check('选粤教版对应物理', /粤沪版/.test(yue.meta)&&yue.family==='粤教'&&yue.saved==='粤教', JSON.stringify(yue));
 await ev(`document.querySelector('.tbcard').click()`); await sleep(500);
 const det=await ev(`({h3:document.querySelector('.tbdetail h3')?.textContent,
-  points:document.querySelectorAll('.tbsec li').length,
-  ex:!!document.querySelector('.tbex'),pit:!!document.querySelector('.tbpit'),
+  core:document.querySelector('.tbcore>span')?.textContent||'',
+  kind:document.querySelector('.tbfig')?.dataset.diagram,svg:!!document.querySelector('.tbfig svg'),
+  rows:document.querySelectorAll('.tbtable tbody tr').length,
+  maxRight:Math.max(...[...document.querySelectorAll('.tbtable tbody td:last-child')].map(td=>td.textContent.length)),
+  steps:document.querySelectorAll('.tbsteps li').length,
+  pit:[...document.querySelectorAll('.tbpit li')].every(li=>li.textContent.startsWith('✗')),
   qs:document.querySelectorAll('.tbq').length,overflow:document.documentElement.scrollWidth-innerWidth})`);
-check('章详情概念/例题/易错/练习', det.points>=5&&det.ex&&det.pit&&det.qs>=2&&det.overflow<=1, JSON.stringify(det));
-const teach=await ev(`(()=>{const el=document.querySelector('.tbteacher');const v=document.querySelector('.tbteacher [data-voice-text]')?.getAttribute('data-voice-text')||'';
-  return {vis:!!el,text:el?.innerText||'',voice:v}})()`);
-check('老师带学可见区块六段', teach.vis&&['先想一想','生活里这样看','一步步推','停一停，你先猜','易错为什么错','一句口诀'].every(k=>teach.text.includes(k)), teach.text.slice(0,80));
-check('教材语音是老师话术非念要点', /先想一想|先问自己|不背书/.test(teach.voice)&&teach.voice.includes('你先猜')&&teach.voice.includes('口诀')&&teach.voice.includes('因为')&&teach.voice.includes('所以')&&!/概念精讲：/.test(teach.voice), teach.voice.slice(0,80));
+check('章详情核心/图/要点表/例题分步/易错/练习', det.core.length>0&&det.core.length<=37&&det.svg&&det.rows>=3&&det.maxRight<=30&&det.steps>=1&&det.pit&&det.qs>=2&&det.overflow<=1, JSON.stringify(det));
+check('机械运动配运动图', det.kind==='motion', det.kind);
+const vis=await ev(`(()=>{const el=document.querySelector('.tbdetail');const v=document.querySelector('.tbcore [data-voice-text]')?.getAttribute('data-voice-text')||'';
+  return {text:el?.innerText||'',voice:v}})()`);
+check('无老师带学长文', !/先想一想|生活里这样看|停一停|打个比方|你先猜|老师带学/.test(vis.text), vis.text.slice(0,80));
+check('教材语音只读短句', vis.voice.length<=300&&vis.voice.split('。').every(x=>x.length<=37)&&!/先想一想|停一停|打个比方|你先猜/.test(vis.voice), vis.voice.slice(0,80));
+const audit=await ev(`(()=>{let kinds=new Set(),maxRow=0,maxCore=0,maxVoice=0,bad=0;
+  for(let i=0;i<__textbookAPI.chapters;i++){const v=__textbookAPI.visual(i);kinds.add(v.kind);
+    maxRow=Math.max(maxRow,...v.rows.map(r=>r.length));maxCore=Math.max(maxCore,v.core.length);
+    const t=__textbookAPI.teacherText(i);maxVoice=Math.max(maxVoice,t.length);
+    if(!v.kind||/先想一想|停一停|打个比方|你先猜|老师带学/.test(t))bad++}
+  return{kinds:kinds.size,maxRow,maxCore,maxVoice,bad}})()`);
+check('全417章有图/短句达标', audit.kinds>=20&&audit.maxRow<=30&&audit.maxCore<=37&&audit.maxVoice<=300&&audit.bad===0, JSON.stringify(audit));
 await ev(`document.querySelectorAll('[data-q="0"]')[0].click()`); await sleep(200);
 await ev(`document.querySelectorAll('[data-q="1"]')[0].click()`); await sleep(300);
 check('练习判分出成绩', await ev(`/答对/.test(document.getElementById('tbScore').textContent)&&document.getElementById('tbWhy0').classList.contains('show')`));
 const whyTalk=await ev(`document.querySelector('#tbWhy0 [data-voice-text]')?.getAttribute('data-voice-text')||''`);
-check('练习解析老师思路语音', whyTalk.includes('题目解析')&&whyTalk.includes('停一停')&&whyTalk.includes('口诀'), whyTalk.slice(0,80));
+check('练习解析短句语音', /^[✓✗]/.test(whyTalk)&&whyTalk.length<=200&&!/停一停|你先猜/.test(whyTalk), whyTalk.slice(0,80));
 const shot=await cdp('Page.captureScreenshot',{format:'png'});
 fs.writeFileSync(path.join(ROOT,'..','your_files','textbook_detail.png'),Buffer.from(shot.result.data,'base64'));
 await ev(`document.getElementById('tbBack').click()`); await sleep(400);

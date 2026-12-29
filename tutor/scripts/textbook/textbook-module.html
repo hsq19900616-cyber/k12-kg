@@ -37,11 +37,21 @@
 #textbookPage .tbwhy{display:none;margin-top:10px;line-height:1.8;background:#FAF8F2;border-radius:12px;padding:12px 16px}
 #textbookPage .tbwhy.show{display:block}
 #textbookPage .tbscore{font-weight:700;font-size:18px;margin-top:14px}
-#textbookPage .tbteacher{background:linear-gradient(180deg,#FFF7E8,#FFFDF6);border:1.5px solid #EBD9A8;border-radius:16px;padding:16px 20px;margin:14px 0}
-#textbookPage .tbteacher h4{font-size:clamp(18px,2.1vw,24px);margin:0 0 6px;color:#7A3B12}
-#textbookPage .tbteacher p{line-height:1.9;font-size:clamp(15px,1.55vw,19px);margin:10px 0}
-#textbookPage .tbteacher p b{color:#0C5B4C}
-#textbookPage .tbteacher .tbkoujue{background:#E4EFEA;border-radius:12px;padding:12px 16px;font-weight:700}
+#textbookPage .tbcore{background:linear-gradient(120deg,#0C5B4C,#12836B);color:#fff;border-radius:16px;padding:16px 20px;margin:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#textbookPage .tbcore b{background:#fff;color:#0C5B4C;border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap}
+#textbookPage .tbcore>span{font-size:clamp(18px,2.2vw,26px);font-weight:800;line-height:1.45;flex:1;min-width:min(260px,100%)}
+#textbookPage .tbcore .tbvoicebar{margin:0}
+#textbookPage .tbfig{margin:12px 0;background:#FAF8F2;border:1.5px solid var(--line,#E3DED2);border-radius:16px;padding:12px 14px 6px}
+#textbookPage .tbfig svg{width:100%;height:auto;display:block}
+#textbookPage .tbfig figcaption{text-align:center;color:#4A5751;font-weight:700;font-size:15px;padding:4px 0 8px}
+#textbookPage .tbtable{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid var(--line,#E3DED2);border-radius:14px;overflow:hidden}
+#textbookPage .tbtable th{background:#E4EFEA;color:#0C5B4C;text-align:left;padding:10px 14px;font-size:15px}
+#textbookPage .tbtable td{border-top:1px solid var(--line,#E3DED2);padding:11px 14px;font-size:clamp(15px,1.5vw,19px);line-height:1.55;vertical-align:middle}
+#textbookPage .tbtable td.tbfigcell{width:26%;font-weight:800;color:#B25B00;text-align:center;font-size:clamp(16px,1.8vw,22px);word-break:break-all}
+#textbookPage .tbsteps{margin:8px 0 0;padding-left:26px}
+#textbookPage .tbsteps li{line-height:1.7;margin:4px 0}
+#textbookPage .tbpit li{list-style:none;margin-left:2px;color:#8F2D12;font-weight:600}
+#textbookPage .tbpit ul{margin:0;padding:0}
 </style>
 <script>
 (function(){
@@ -73,151 +83,367 @@ function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"
 function voiceBar(text,label){
   return '<div class="tbvoicebar"><button type="button" data-voice-text="'+esc(text)+'" aria-label="语音朗读'+esc(label||"讲解")+'">🔊 语音讲解</button><button type="button" class="stop" data-voice-stop="1">停止</button></div>';
 }
-/* 老师带学叙事：不照本宣科念要点。先提问、给生活类比，再用因为/所以/先/再把
-   points/example/pitfalls 串成推导，中间停顿让学生先猜，最后落一句口诀。
-   页面可见区块与 data-voice-text 共用同一套话术，数据本身不变。 */
+/* 视觉短句版：一句话核心 + 示意图 + 要点表（图/公式 | 一句话）。
+   不写长文：points 按；：，拆成每行≤30字的短句，语音只读短句串联。 */
 function sent(s){return String(s==null?"":s).trim().replace(/[。；;]+$/,"")}
-function becauseWhy(s){s=sent(s);return /^因为/.test(s)?s:"因为"+s}
-function lifeExample(subject,topic){
-  topic=String(topic||"").slice(0,40);
-  var langSubj=/语文|英语/.test(subject),sciSubj=/物理|化学|生物|科学/.test(subject);
-  var rules=[
-    [/分数|小数|百分数|百分|比例|比和比例/,"就像分一块蛋糕、调一杯果汁：先看整体被分成了几份、你拿的是其中几份，份数和整体对上了，数才不会写反"],
-    [/方程|等式|不等式/,"就像一架天平：两边要保持平衡，你在一边加了什么、另一边也得跟着变，解题就是一步步把未知数单独留在一边"],
-    [/函数|坐标|图像/,"就像出租车计价、也像水龙头放水：一个量变了，另一个量跟着变，先看清谁带着谁变，规律就藏在变化里"],
-    [/三角|圆|几何|图形|面积|体积|周长|角|平行|垂直/,"就像搭积木、量操场：先摸清边和角长什么样、位置关系怎样，再谈大小，图看懂了公式才有地方落"],
-    [/概率|统计|平均|数据|频数/,"就像摸球抽奖：先数清一共有多少种情况、你关心的占几种，再谈可能性，只盯着想要的结果最容易猜错"],
-    [/负数|有理数|相反数|绝对值/,"就像看温度计、记欠账：零上零下、欠多少还多少，先分清方向再看大小，符号其实就是方向"],
-    [/数列|规律|周期|找规律/,"就像排队报数：先盯住重复出现的那一小段，周期找到了，后面再长也能推出来"],
-    [/诗|词|意象|抒情|散文/,"就像拍照选景：作者挑哪个景、用什么词，就是把心情藏在画面里，先看画面再读心情"],
-    [/文言|古文|实词|虚词|翻译/,"就像读一条古代短信：先抓谁做了什么、省略了谁，再把古词换成今天的话，意思就通了"],
-    [/小说|人物|情节|叙事|名著/,"就像追剧破案：先看人物想要什么、遇到了什么阻碍，情节为什么这样转，答案都埋在前文里"],
-    [/阅读|理解|信息|说明|议论|论述/,"就像看说明书找线索：先找作者的结论，再回原文找证据，证据对得上，选项才站得住"],
-    [/作文|写作|表达|修辞|成语|病句|词语|语言运用/,"就像搭房子再装修：先有骨架和顺序，再挑词句，顺序乱了，再漂亮的词也撑不起来"],
-    [/时态|过去|现在|将来|完成时|进行时/,"就像翻时间轴上的照片：先定这件事发生在什么时候，再选动词的样子，时间定错，形式就全错"],
-    [/单词|词汇|拼写|词义/,"就像给超市货架贴标签：词不是孤立背的，要连着它常出现的场景一起记，用的时候才拿得出来"],
-    [/完形|七选五|阅读理解/,"就像看寻宝地图：先看路标词和上下文，空缺处要填什么，前后文早就给了提示"],
-    [/语法|从句|句型|非谓语|被动|主谓|定语|状语|宾语/,"就像拼积木：先找句子的主干是谁做什么，再看修饰的零件挂在哪，主干不倒，句子就不乱"],
-    [/听力|口语|交际|对话/,"就像打电话听重点：不用每个词都听清，先抓时间、地点、数字和态度，关键信息到手就能答"],
-    [/电|电路|电压|电流|电阻/,"就像家里的水管：电压像水压、电流像水流、电阻像水管粗细，水压推着水流走，管子越细流得越慢"],
-    [/光|镜|透镜|折射|反射|成像/,"就像拿手电筒照镜子：光走直线、碰到镜面就拐弯，先画出光的路线，像在哪就清楚了"],
-    [/声|音|振动/,"就像敲桌子：桌子在抖你才听得见，声音是振动传过来的，抖得快慢决定音调高低"],
-    [/浮力|压强|压力/,"就像游泳和雪地走路：水托着你、雪鞋摊开重量，先看接触面和排开多少，再谈力有多大"],
-    [/力|运动|速度|加速度|牛顿|摩擦|惯性/,"就像推购物车：推多重、地面多涩、车多沉，决定它怎么动，先定对象再看受力，别一上来套公式"],
-    [/热|温度|物态|内能|熔化|汽化/,"就像冰、水和水蒸气互相变：加热先看温度到没到临界点，状态变了，样子和性质都跟着变"],
-    [/功|功率|能量|机械|杠杆|滑轮/,"就像搬箱子上楼：搬多重、搬多高、搬多快是三回事，分清了再算就不会混"],
-    [/酸|碱|盐|pH|中和/,"就像柠檬汁碰上小苏打：酸和碱见面会互相抵消，先看谁多谁少，再看最后剩什么"],
-    [/溶液|溶解|浓度|饱和/,"就像冲一杯糖水：水多少、糖多少、化没化完，决定它甜不甜、还能不能再加糖"],
-    [/原子|分子|元素|周期表|化学式|化合价/,"就像用积木搭模型、看说明书：原子是零件，化学式是图纸，先数清零件个数再谈性质"],
-    [/燃烧|氧气|氧化|反应|方程式|质量守恒/,"就像拆积木再重搭：原子一个没少、只是换了组合，所以方程式两边要配平，蜡烛烧完也不是凭空消失"],
-    [/金属|锈|腐蚀|置换/,"就像铁钉在潮湿处生锈：谁更活泼谁先被氧化，先排活泼顺序，反应往哪走就有了方向"],
-    [/实验|制取|检验|气体制备/,"就像在厨房按菜谱做菜：步骤顺序、火候和检查方法都不能乱，乱了结果就不可信"],
-    [/细胞/,"就像一座小工厂、也像一座城市：每个结构都有自己的岗位，先分清谁管什么，再看它们怎么配合"],
-    [/光合|呼吸|蒸腾/,"就像厨房做饭又发电：植物白天造食物、时时刻刻在呼吸，先分清原料和产物，过程就顺了"],
-    [/遗传|基因|变异|DNA|染色体/,"就像翻家族相册、照着食谱做菜：特征一代代传，食谱改了一点，成品就可能不一样"],
-    [/生态|食物链|环境|种群|群落/,"就像小区邻里关系：谁吃谁、谁帮谁，一环动了整条链都受影响，不能只看单个生物"],
-    [/人体|消化|循环|神经|免疫|血液|心脏/,"就像身体里的快递系统：消化负责拆包、血液负责运输、神经负责传消息，先分工再看配合"],
-    [/地图|等高线|经纬|方向|比例尺|地形图/,"就像从天上俯看一段楼梯：线越密坡越陡，先看图例和方向，再定位你要找的地方"],
-    [/气候|天气|降水|气温|季风/,"就像出门前看天穿衣：冷暖干湿不是凭感觉，是纬度、海陆和地形一起决定的，先找原因再记特点"],
-    [/河流|地形|山地|平原|水文/,"就像树枝分叉、水往低处流：地势高低决定河流方向，先看地形再谈河流特点"],
-    [/地球|自转|公转|昼夜|季节|太阳/,"就像拿手电筒照一个转动的陀螺：转一圈是昼夜、绕一圈是四季，先分清哪种运动造成哪种现象"],
-    [/区域|国家|城市|农业|工业|交通/,"就像拼拼图、也像开店选址：位置、资源和交通决定它适合做什么，先定位再分析"],
-    [/战争|战役|统一|分裂|起义/,"就像一盘棋局：先看双方力量和关键一步，胜负往往在转折点上定下来，不能只记结果"],
-    [/改革|变法|制度|科举|变革/,"就像学校改校规、家里装修：先看旧规矩哪里行不通，再看新办法动了谁的利益、带来了什么变化"],
-    [/文化|科技|发明|交流|丝绸之路/,"就像接力传话、带特产远行：东西传到哪里、被怎样改造，交流从来不是单方向的"],
-    [/法律|宪法|权利|义务|法治/,"就像玩游戏先定规则、借东西要还：权利和义务是一对的，规则保护每个人，也约束每个人"],
-    [/经济|市场|消费|生产|分配|价格/,"就像去菜市场买菜：价格涨跌背后是供需在动，先看谁在生产、谁在消费，再谈分配公不公平"],
-    [/政治|制度|政府|民主|国家|政党/,"就像班级分工：谁负责什么、互相怎样监督，先分清主体和职责，再评价制度好不好"],
-    [/逻辑|思维|哲学|矛盾|实践|认识/,"就像破案找证据：先分清概念、再看推理站不站得住，结论要经得起事实检验"],
-    [/道德|责任|价值|文化|理想|人生/,"就像邻里相处：先想这件事影响了谁、该承担什么，再谈选择对不对"]];
-  for(var i=0;i<rules.length;i++){
-    var txt=rules[i][1];
-    if(langSubj&&/水管|购物车|蜡烛|方程式/.test(txt))continue;
-    if(sciSubj&&/拍照选景|追剧|古代短信/.test(txt))continue;
-    if(/数学/.test(subject)&&/水管|拍照选景|追剧/.test(txt))continue;
-    if(rules[i][0].test(topic))return txt;
+function packClauses(seg,out){
+  seg=sent(seg); if(!seg)return;
+  if(seg.length<=30){out.push(seg);return}
+  var parts=[],re=/([^，、：:]+)([，、：:]?)/g,m;
+  while((m=re.exec(seg))!==null){if(m[1].trim())parts.push({t:m[1].trim(),sep:m[2]||"，"})}
+  var cur="",curSep="，";
+  parts.forEach(function(c){
+    if(c.t.length>30){ if(cur){out.push(cur);cur=""}
+      var t=c.t; while(t.length>30){out.push(t.slice(0,30));t=t.slice(30)} cur=t;curSep=c.sep; return }
+    if(cur&&(cur+curSep+c.t).length>30){out.push(cur);cur=c.t}
+    else cur=cur?cur+curSep+c.t:c.t;
+    curSep=c.sep;
+  });
+  if(cur)out.push(cur);
+}
+function shortRows(points){
+  var out=[];
+  (points||[]).forEach(function(p){
+    String(p).split(/[；;]/).forEach(function(seg){packClauses(seg,out)});
+  });
+  return out.filter(function(x,i){return x&&out.indexOf(x)===i});
+}
+function coreOf(d){
+  var p=sent((d.points||[])[0]||chapterOf(d));
+  var li=p.indexOf("："),body=li>0&&li<=12?p.slice(li+1):p;
+  var parts=body.split(/[，；;]/).filter(Boolean),core=parts[0]||body;
+  if(li>0&&li<=12&&li+1+core.length<=36)core=p.slice(0,li)+"："+core;
+  else if(core.length<10&&parts[1])core=core+"，"+parts[1];
+  if(core.length>36)core=core.slice(0,36).replace(/[，、：:]$/,"");
+  return core+"。";
+}
+var GLYPH=[[/数轴|原点|相反数|绝对值/,"─●─"],[/分数|分子|分母/,"▭▭▭"],[/角|∠/,"∠"],[/圆|弧|弦|半径|直径/,"○"],
+[/三角|△/,"△"],[/平行/,"∥"],[/垂直/,"⊥"],[/函数|图像|坐标/,"↗"],[/方程|等式|天平/,"⚖"],[/概率|统计|平均|数据/,"▥"],
+[/力|摩擦|惯性|推|拉/,"→"],[/电|电流|电压|电阻|电路/,"⊙─"],[/光|镜|透镜|反射|折射/,"╲╱"],[/声|振动|波/,"∿"],
+[/酸|碱|pH|中和/,"pH"],[/溶液|溶解|浓度/,"▽"],[/原子|分子|元素|离子/,"◎"],[/细胞/,"⬡"],[/光合|呼吸|蒸腾/,"⇄"],
+[/遗传|基因|染色体/,"DNA"],[/地图|方向|等高线|经纬/,"↑N"],[/气候|气温|降水/,"☀☂"],[/河流|水|海洋/,"≈"],
+[/诗|词|意象|情感/,"景→情"],[/文言|古词|实词|虚词/,"古→今"],[/时态|过去|现在|将来/,"─●─▶"],[/从句|句型|主语|谓语/,"S+V"],
+[/战争|革命|起义|统一/,"⚑"],[/法律|宪法|权利|义务/,"§"],[/经济|市场|价格|消费/,"¥"]];
+function rowParts(row,subject){
+  var i=row.indexOf("：");
+  if(i>=2&&i<=12&&row.length-i-1>=4)return{left:row.slice(0,i),right:row.slice(i+1)};
+  var f=row.match(/[A-Za-z][A-Za-z0-9]*\s*[=<>≤≥]\s*[^，；。\s]{1,14}/)
+    ||row.match(/√[^，；。\s]{1,10}/)||row.match(/[A-Za-z]\s*[²³]/);
+  if(f)return{left:f[0].replace(/\s+/g,""),right:row};
+  for(var k=0;k<GLYPH.length;k++)if(GLYPH[k][0].test(row))return{left:GLYPH[k][1],right:row};
+  var subjGlyph={"数学":"▦","语文":"文","英语":"Aa","物理":"→","化学":"◎","生物":"⬡","地理":"↑N","历史":"─▶","道德与法治":"§","思想政治":"§"};
+  return{left:subjGlyph[subject]||"•",right:row};
+}
+/* ---------- 示意图：按科目+章节关键词选图，图题写明对应关系 ---------- */
+function T(x,y,s,size,fill,anchor,bold){
+  return '<text x="'+x+'" y="'+y+'" font-size="'+(size||19)+'" fill="'+(fill||"#182420")+'" text-anchor="'+(anchor||"middle")+'"'+(bold?' font-weight="700"':"")+'>'+esc(s)+"</text>";
+}
+function LN(x1,y1,x2,y2,color,w,arrow,dash){
+  return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(color||"#182420")+'" stroke-width="'+(w||3)+'" stroke-linecap="round"'+(dash?' stroke-dasharray="7 6"':"")+(arrow?' marker-end="url(#tbArrow)"':"")+"/>";
+}
+function BX(x,y,w,h,fill,stroke){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="12" fill="'+fill+'" stroke="'+(stroke||"#0C5B4C")+'" stroke-width="2.5"/>'}
+function fig(kind,title,inner){
+  return '<figure class="tbfig" data-diagram="'+kind+'"><svg viewBox="0 0 640 250" role="img" aria-label="'+esc(title)+'">'
+    +'<defs><marker id="tbArrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#182420"/></marker></defs>'
+    +inner+"</svg><figcaption>"+esc(title)+"</figcaption></figure>";
+}
+function labelOf(p){
+  p=sent(p); var i=p.indexOf("：");
+  if(i>=2&&i<=10)return p.slice(0,i);
+  return (p.split(/[，；;、]/)[0]||p).slice(0,9);
+}
+function flowFig(kind,title,labels){
+  labels=labels.filter(function(x,i){return x&&labels.indexOf(x)===i}).slice(0,4);
+  if(labels.length<2)labels.push("要点");
+  var n=labels.length,w=n===4?138:168,gap=(640-40-n*w)/(n-1),inner="";
+  labels.forEach(function(s,i){
+    var x=20+i*(w+gap);
+    inner+=BX(x,88,w,74,i===0?"#E4EFEA":"#FFF7E8")+T(x+w/2,132,s,19,"#182420","middle",true);
+    if(i<n-1)inner+=LN(x+w+4,125,x+w+gap-4,125,"#B25B00",4,true);
+  });
+  return fig(kind,title,inner);
+}
+function diagramOf(d){
+  var ch=chapterOf(d),t=ch+" "+(d.points||[]).join(" "),s=d.subject;
+  var labels=(d.points||[]).map(labelOf);
+  if(s==="数学"){
+    if(/二次函数/.test(t))return fig("parabola",ch+"：抛物线开口与顶点",
+      LN(70,215,600,215)+LN(320,225,320,25,"#182420",3,true)+'<path d="M150,35 Q320,330 490,35" fill="none" stroke="#B25B00" stroke-width="5"/>'
+      +'<circle cx="320" cy="180" r="8" fill="#0C5B4C"/>'+T(320,212,"顶点",19,"#0C5B4C","middle",true)+T(585,205,"x",20)+T(345,40,"y",20)+T(150,28,"y=ax²+bx+c",19,"#B25B00","middle",true));
+    if(/反比例/.test(t))return fig("hyperbola",ch+"：双曲线两支",
+      LN(60,125,600,125)+LN(320,235,320,20,"#182420",3,true)
+      +'<path d="M340,30 Q355,105 590,118" fill="none" stroke="#B25B00" stroke-width="5"/><path d="M300,220 Q285,145 50,132" fill="none" stroke="#B25B00" stroke-width="5"/>'
+      +T(480,60,"y=k/x",21,"#B25B00","middle",true)+T(585,112,"x",20)+T(345,38,"y",20));
+    if(/一次函数|函数/.test(t))return fig("linegraph",ch+"：直线 y=kx+b",
+      LN(70,215,600,215)+LN(110,228,110,25,"#182420",3,true)+LN(140,200,560,55,"#B25B00",5)
+      +'<circle cx="110" cy="188" r="8" fill="#0C5B4C"/>'+T(150,192,"b",20,"#0C5B4C","middle",true)+T(430,80,"斜率 k",20,"#B25B00","middle",true)+T(585,205,"x",20)+T(135,42,"y",20));
+    if(/坐标/.test(t))return fig("coordinate",ch+"：点的位置 (x,y)",
+      LN(60,140,600,140)+LN(320,235,320,25,"#182420",3,true)
+      +LN(320,140,470,140,"#B25B00",3,false,true)+LN(470,140,470,65,"#B25B00",3,false,true)
+      +'<circle cx="470" cy="65" r="9" fill="#D9481F"/>'+T(470,45,"P(3,2)",21,"#D9481F","middle",true)
+      +T(395,165,"x=3",19,"#B25B00")+T(505,108,"y=2",19,"#B25B00")+T(300,165,"O",19)+T(585,128,"x",20)+T(345,42,"y",20));
+    if(/锐角三角|三角函数/.test(t))return fig("righttriangle",ch+"：直角三角形边比",
+      '<path d="M140,205 L500,205 L500,55 Z" fill="#E4EFEA" stroke="#0C5B4C" stroke-width="4"/>'
+      +'<path d="M465,205 L465,170 L500,170" fill="none" stroke="#182420" stroke-width="3"/>'
+      +T(320,232,"邻边 b",19)+T(535,135,"对边 a",19)+T(300,105,"斜边 c",20,"#B25B00","middle",true)+T(185,192,"∠A",20,"#D9481F","middle",true)
+      +T(320,40,"sinA=a/c，cosA=b/c",20,"#0C5B4C","middle",true));
+    if(/勾股/.test(t))return fig("pythagoras",ch+"：a²+b²=c²",
+      '<path d="M230,200 L430,200 L430,80 Z" fill="#E4EFEA" stroke="#0C5B4C" stroke-width="4"/>'
+      +BX(230,200,200,42,"#FFF7E8","#B25B00")+BX(430,80,42,120,"#FFF7E8","#B25B00")
+      +T(330,190,"a",21,"#182420","middle",true)+T(448,145,"b",21,"#182420","middle",true)+T(300,120,"c",21,"#D9481F","middle",true)
+      +T(320,42,"a² + b² = c²",24,"#0C5B4C","middle",true));
+    if(/圆/.test(ch))return fig("circle",ch+"：半径、弦、圆心角",
+      '<circle cx="320" cy="128" r="95" fill="#E4EFEA" stroke="#0C5B4C" stroke-width="4"/>'
+      +LN(235,175,405,175,"#B25B00",4)+LN(320,128,405,175,"#D9481F",4)+LN(320,128,320,33,"#182420",3)
+      +'<circle cx="320" cy="128" r="7" fill="#182420"/>'+T(320,205,"弦",19,"#B25B00","middle",true)
+      +T(378,140,"半径 r",19,"#D9481F")+T(300,112,"圆心 O",18)+T(345,80,"r",19));
+    if(/全等|相似/.test(t))return fig("similartri",ch+"：对应边、对应角",
+      '<path d="M90,200 L270,200 L180,70 Z" fill="#E4EFEA" stroke="#0C5B4C" stroke-width="4"/>'
+      +'<path d="M380,200 L560,200 L470,70 Z" fill="#FFF7E8" stroke="#B25B00" stroke-width="4"/>'
+      +LN(285,135,365,135,"#D9481F",4,true)+T(180,230,"△ABC",19,"#0C5B4C","middle",true)+T(470,230,"△DEF",19,"#B25B00","middle",true)
+      +T(180,55,"对应相等",19,"#D9481F","middle",true));
+    if(/三角形/.test(t))return fig("triangle",ch+"：三边与三角",
+      '<path d="M130,205 L510,205 L320,55 Z" fill="#E4EFEA" stroke="#0C5B4C" stroke-width="4"/>'
+      +T(320,235,"底边",19)+T(320,42,"顶点",19,"#0C5B4C","middle",true)
+      +T(175,190,"∠A",20,"#D9481F","middle",true)+T(465,190,"∠B",20,"#D9481F","middle",true)+T(320,95,"∠C",20,"#D9481F","middle",true)
+      +T(320,160,"内角和 180°",20,"#B25B00","middle",true));
+    if(/平行四边形|四边形/.test(t))return fig("parallelogram",ch+"：对边平行且相等",
+      '<path d="M170,200 L470,200 L550,70 L250,70 Z" fill="#E4EFEA" stroke="#0C5B4C" stroke-width="4"/>'
+      +LN(170,200,550,70,"#B25B00",3,false,true)+T(320,232,"底边",19)+T(400,52,"对边 ∥ 且相等",20,"#0C5B4C","middle",true)
+      +T(360,145,"对角线",18,"#B25B00"));
+    if(/轴对称|旋转|平移/.test(t))return fig("symmetry",ch+"：沿轴对折重合",
+      LN(320,25,320,228,"#D9481F",3,false,true)
+      +'<path d="M300,70 L160,200 L300,200 Z" fill="#E4EFEA" stroke="#0C5B4C" stroke-width="4"/>'
+      +'<path d="M340,70 L480,200 L340,200 Z" fill="#FFF7E8" stroke="#B25B00" stroke-width="4"/>'
+      +T(320,20,"对称轴",18,"#D9481F","middle",true)+LN(230,120,410,120,"#182420",3,true));
+    if(/相交线|平行线|角的|认识角/.test(t))return fig("parallellines",ch+"：平行线与角",
+      LN(90,80,550,80,"#0C5B4C",5)+LN(90,180,550,180,"#0C5B4C",5)+LN(220,225,420,35,"#B25B00",4)
+      +T(320,62,"l₁ ∥ l₂",21,"#0C5B4C","middle",true)+T(300,112,"同位角相等",19,"#D9481F","middle",true)
+      +T(360,215,"截线",18,"#B25B00"));
+    if(/投影|视图|几何图形/.test(t))return fig("solid",ch+"：立体图形与视图",
+      '<path d="M180,90 L360,90 L360,205 L180,205 Z" fill="#E4EFEA" stroke="#0C5B4C" stroke-width="4"/>'
+      +'<path d="M180,90 L250,40 L430,40 L360,90 M430,40 L430,155 L360,205" fill="none" stroke="#B25B00" stroke-width="4"/>'
+      +T(270,155,"正面",20,"#0C5B4C","middle",true)+T(405,105,"侧面",18,"#B25B00")+T(320,235,"长方体：面、棱、顶点",19));
+    if(/百分数|百分率/.test(t))return fig("percent",ch+"：整体是 100%",
+      BX(70,95,500,58,"#fff","#0C5B4C")+BX(70,95,375,58,"#7FB69E","#0C5B4C")
+      +T(257,132,"75%",26,"#fff","middle",true)+T(320,80,"整体 = 100%",20,"#0C5B4C","middle",true)+T(320,190,"部分 ÷ 整体",20,"#B25B00","middle",true));
+    if(/比例|比和|比的|正比例/.test(t))return fig("ratio",ch+"：两量之比",
+      BX(90,70,300,46,"#7FB69E")+BX(90,140,450,46,"#F2C894","#B25B00")
+      +T(240,101,"2 份",21,"#fff","middle",true)+T(315,171,"3 份",21,"#7A3B12","middle",true)
+      +T(320,45,"2 : 3",26,"#0C5B4C","middle",true)+T(320,225,"前项 : 后项",19));
+    if(/分数|小数/.test(ch)||(!/数的认识|加减法|乘法|除法/.test(ch)&&/分数|小数/.test(t)))return fig("fractionbar",ch+"：平均分，取几份",
+      [0,1,2,3].map(function(i){return BX(90+i*115,90,115,62,i<3?"#7FB69E":"#fff")}).join("")
+      +T(320,72,"整体 = 1（平均分 4 份）",20,"#0C5B4C","middle",true)
+      +T(262,130,"3 份",22,"#fff","middle",true)+T(320,195,"3/4：分子 3，分母 4",21,"#B25B00","middle",true));
+    if(/数列|找规律|周期|规律/.test(t))return fig("pattern",ch+"：看重复的一段",
+      [0,1,2,3,4,5].map(function(i){
+        var x=95+i*78;
+        return i%2===0?'<circle cx="'+x+'" cy="120" r="27" fill="#7FB69E"/>':BX(x-27,93,54,54,"#F2C894","#B25B00");
+      }).join("")+T(320,60,"● ■ ● ■ ● ■",22,"#0C5B4C","middle",true)
+      +T(320,205,"周期 = 2，后面照此推",20,"#B25B00","middle",true));
+    if(/集合|不等式|有理数|实数|相反数|绝对值|负数/.test(t))return fig("numberline",ch+"：数轴上看位置",
+      LN(55,130,600,130,"#182420",4,true)
+      +[-3,-2,-1,0,1,2,3].map(function(n){var x=320+n*78;
+        return LN(x,118,x,142,"#182420",3)+T(x,172,String(n),19,n===0?"#D9481F":"#182420","middle",n===0)}).join("")
+      +'<circle cx="86" cy="130" r="9" fill="#B25B00"/><circle cx="554" cy="130" r="9" fill="#0C5B4C"/>'
+      +T(86,100,"-3",19,"#B25B00","middle",true)+T(554,100,"3",19,"#0C5B4C","middle",true)
+      +T(320,72,"原点 0，右正左负",20,"#0C5B4C","middle",true)+T(320,218,"到原点的距离 = 绝对值",19,"#B25B00","middle",true));
+    if(/方程|等式/.test(t))return fig("balance",ch+"：等式两边同变",
+      LN(120,80,520,80,"#182420",5)+'<path d="M320,80 L285,205 L355,205 Z" fill="#E4EFEA" stroke="#0C5B4C" stroke-width="3"/>'
+      +LN(120,80,80,140)+LN(120,80,160,140)+LN(520,80,480,140)+LN(520,80,560,140)
+      +'<path d="M65,140 A55,20 0 0,0 175,140 Z" fill="#7FB69E"/><path d="M465,140 A55,20 0 0,0 575,140 Z" fill="#F2C894"/>'
+      +T(120,125,"x+3",22,"#0C5B4C","middle",true)+T(520,125,"10",22,"#B25B00","middle",true)
+      +T(320,235,"两边同加同减，仍相等",20,"#0C5B4C","middle",true));
+    if(/数据|统计|概率|平均|频数/.test(t))return fig("barchart",ch+"：数据画成图",
+      LN(90,215,580,215)+LN(90,215,90,35,"#182420",3,true)
+      +BX(140,125,62,90,"#7FB69E")+BX(250,75,62,140,"#B25B00","#B25B00")+BX(360,105,62,110,"#7FB69E")+BX(470,55,62,160,"#F2C894","#B25B00")
+      +T(171,240,"A",18)+T(281,240,"B",18)+T(391,240,"C",18)+T(501,240,"D",18)
+      +T(360,40,"柱越高，数量越多",19,"#0C5B4C","middle",true));
+    if(/人民币|钱|元角分/.test(t))return fig("money",ch+"：元、角、分",
+      '<circle cx="170" cy="120" r="58" fill="#F2C894" stroke="#B25B00" stroke-width="4"/>'
+      +'<circle cx="320" cy="120" r="46" fill="#E4EFEA" stroke="#0C5B4C" stroke-width="4"/>'
+      +'<circle cx="450" cy="120" r="36" fill="#fff" stroke="#182420" stroke-width="3"/>'
+      +T(170,130,"1元",24,"#7A3B12","middle",true)+T(320,128,"1角",20,"#0C5B4C","middle",true)+T(450,128,"1分",17,"#182420","middle",true)
+      +T(320,220,"1元 = 10角 = 100分",21,"#0C5B4C","middle",true));
+    if(/数位|数的认识|认识数|万以内|大数|计数|亿|千|百以内|11~20|1~5|6~10/.test(t))return fig("placevalue",ch+"：数位表",
+      (function(){var pv=/1~5|6~10|11~20|20以内|100以内/.test(ch)?["十","个"]:["万","千","百","十","个"];
+        var x0=(640-pv.length*92)/2;
+        return pv.map(function(s2,i){
+          return BX(x0+i*92,80,92,62,i===pv.length-1?"#F2C894":"#E4EFEA",i===pv.length-1?"#B25B00":"#0C5B4C")+T(x0+46+i*92,120,s2,24,"#182420","middle",true);
+        }).join("")})()+T(320,55,"从高位读起",20,"#0C5B4C","middle",true)
+      +T(320,190,"相邻数位进率 10",20,"#B25B00","middle",true)+T(320,222,"哪位没有，写 0 占位",19));
+    if(/长度|面积|体积|周长|测量|单位|厘米|米|公顷|容积/.test(t))return fig("measure",ch+"：长×宽看面积",
+      BX(150,60,340,140,"#E4EFEA")+LN(150,222,490,222,"#B25B00",3,true)
+      +T(320,135,"面积 = 长 × 宽",23,"#0C5B4C","middle",true)+T(320,245,"长",19,"#B25B00","middle",true)+T(120,135,"宽",19,"#B25B00","middle",true));
+    if(/加法|减法|乘法|除法|运算|计算|口算|笔算/.test(t))return flowFig("operation",ch+"：先算哪一步",["看符号","定顺序","算结果","验一遍"]);
+    return flowFig("mathflow",ch+"：要点结构",labels);
   }
-  var bySubj={"数学":"就像去超市结账：先看清数量关系再算，关系对了，计算只是最后一步",
-    "语文":"就像听一个人讲故事：先听清他讲了什么、为什么这样讲，再谈感受",
-    "英语":"就像和外国朋友聊天：先听懂语境和时间，再选词和句式",
-    "物理":"就像观察身边的日常现象：先定对象、看过程、查条件，再用规律解释",
-    "化学":"就像在厨房里看变化：先看物质变成了什么，再追问为什么",
-    "生物":"就像观察一盆花一只宠物：先看结构，再想它这样长有什么用",
-    "地理":"就像看一张地图规划出行：先定位，再看周围环境怎样影响它",
-    "历史":"就像翻一本家庭相册：按时间一页页看，前因后果就连起来了",
-    "道德与法治":"就像在集体里生活：先分清谁和谁有关系、各自该做什么",
-    "思想政治":"就像在集体里生活：先分清主体、关系和依据，再下判断"};
-  return bySubj[subject]||"就像处理生活里的一件小事：先看清问题，再一步步想办法";
+  if(s==="物理"){
+    if(/机械运动|运动的描述|匀变速|抛体/.test(ch))return fig("motion",ch+"：位置随时间变",
+      LN(70,170,590,170,"#182420",4,true)
+      +[0,1,2,3].map(function(i){var x=130+i*130;return '<circle cx="'+x+'" cy="170" r="13" fill="#0C5B4C"/>'+T(x,205,(i)+"s",18)+T(x,140,(i*10)+"m",18,"#B25B00")}).join("")
+      +T(320,70,"速度 v = 路程 s ÷ 时间 t",22,"#0C5B4C","middle",true));
+    if(/声|振动|波/.test(ch))return fig("soundwave",ch+"：振动传声",
+      '<path d="M60,125 Q110,45 160,125 T260,125 T360,125 T460,125 T560,125" fill="none" stroke="#B25B00" stroke-width="5"/>'
+      +LN(60,125,600,125,"#182420",2,false,true)+T(320,60,"振幅大 → 响度大",20,"#0C5B4C","middle",true)
+      +T(320,205,"振动快 → 音调高",20,"#B25B00","middle",true));
+    if(/光|透镜|折射|反射|干涉|衍射/.test(ch))return fig("lightray",ch+"：光沿直线走",
+      LN(70,60,300,125,"#B25B00",5,true)+LN(300,125,530,190,"#B25B00",5,true)
+      +'<ellipse cx="320" cy="125" rx="22" ry="85" fill="#BFE3F2" stroke="#0C5B4C" stroke-width="3"/>'
+      +LN(60,125,600,125,"#182420",2,false,true)+T(320,30,"透镜",19,"#0C5B4C","middle",true)
+      +T(150,45,"入射光",18,"#B25B00")+T(500,225,"折射光",18,"#B25B00"));
+    if(/磁|安培|洛伦兹|电磁感应|电与磁/.test(ch))return fig("magnet",ch+"：磁感线 N→S",
+      BX(150,100,170,55,"#D9481F","#D9481F")+BX(320,100,170,55,"#3E6FB0","#3E6FB0")
+      +T(235,137,"N",26,"#fff","middle",true)+T(405,137,"S",26,"#fff","middle",true)
+      +'<path d="M180,95 Q320,10 460,95" fill="none" stroke="#182420" stroke-width="3" marker-end="url(#tbArrow)"/>'
+      +'<path d="M180,160 Q320,245 460,160" fill="none" stroke="#182420" stroke-width="3" marker-end="url(#tbArrow)"/>');
+    if(/电流|电路|电压|电阻|欧姆|电功率|生活用电|静电|交变/.test(ch))return fig("circuit",ch+"：闭合电路",
+      '<path d="M130,70 L510,70 L510,185 L130,185 Z" fill="none" stroke="#182420" stroke-width="4"/>'
+      +BX(255,48,130,44,"#FFF7E8","#B25B00")+T(320,77,"电源",20,"#7A3B12","middle",true)
+      +'<circle cx="510" cy="128" r="34" fill="#FFE9A8" stroke="#B25B00" stroke-width="4"/>'
+      +T(510,136,"灯",22,"#7A3B12","middle",true)
+      +LN(255,185,320,150,"#0C5B4C",5)+'<circle cx="255" cy="185" r="7" fill="#0C5B4C"/>'
+      +T(320,232,"开关合上，电流成回路",20,"#0C5B4C","middle",true)+T(130,128,"导线",17,"#4A5751"));
+    if(/压强|浮力/.test(ch))return fig("float",ch+"：水托起物体",
+      BX(110,70,420,150,"#BFE3F2","#3E6FB0")+BX(255,95,130,70,"#F2C894","#B25B00")
+      +LN(320,95,320,40,"#D9481F",5,true)+LN(320,165,320,215,"#0C5B4C",5,true)
+      +T(395,60,"重力 G",19,"#D9481F")+T(395,205,"浮力 F浮",19,"#0C5B4C")
+      +T(320,245,"排开水越多，浮力越大",19,"#3E6FB0","middle",true));
+    if(!/万有引力/.test(ch)&&/功|机械能|杠杆|滑轮|简单机械|能量/.test(ch))return fig("lever",ch+"：杠杆省力看力臂",
+      LN(90,150,550,95,"#B25B00",7)+'<path d="M320,128 L275,205 L365,205 Z" fill="#E4EFEA" stroke="#0C5B4C" stroke-width="3"/>'
+      +BX(105,95,80,55,"#7FB69E")+T(145,130,"重物",18,"#fff","middle",true)
+      +LN(520,55,520,100,"#D9481F",5,true)+T(520,42,"用力 F",19,"#D9481F","middle",true)
+      +T(320,238,"支点",18,"#0C5B4C")+T(210,185,"阻力臂",17)+T(440,175,"动力臂",17));
+    if(/万有引力/.test(ch))return fig("gravityorbit",ch+"：引力拉住绕行",
+      '<circle cx="320" cy="128" r="40" fill="#7FB6D9" stroke="#3E6FB0" stroke-width="4"/>'
+      +'<ellipse cx="320" cy="128" rx="205" ry="82" fill="none" stroke="#0C5B4C" stroke-width="3" stroke-dasharray="8 7"/>'
+      +'<circle cx="525" cy="128" r="17" fill="#F2C894" stroke="#B25B00" stroke-width="3"/>'
+      +LN(508,128,385,128,"#D9481F",4,true)+T(320,137,"地球",19,"#fff","middle",true)
+      +T(525,95,"卫星",17,"#B25B00")+T(450,112,"引力",17,"#D9481F"));
+    if(/原子|原子核/.test(ch))return fig("atomphy",ch+"：原子结构",
+      '<circle cx="320" cy="125" r="30" fill="#D9481F"/><ellipse cx="320" cy="125" rx="150" ry="58" fill="none" stroke="#0C5B4C" stroke-width="3"/>'
+      +'<ellipse cx="320" cy="125" rx="58" ry="95" fill="none" stroke="#B25B00" stroke-width="3"/>'
+      +'<circle cx="470" cy="125" r="11" fill="#0C5B4C"/><circle cx="320" cy="30" r="11" fill="#B25B00"/>'
+      +T(320,133,"核",19,"#fff","middle",true)+T(505,112,"电子",18,"#0C5B4C"));
+    if(/内能|物态|热学|温度/.test(ch))return flowFig("statechange",ch+"：状态变化",["固态","液态","气态"]);
+    if(/质量|密度/.test(ch))return fig("density",ch+"：ρ = m / V",
+      BX(150,80,150,130,"#7FB69E")+BX(360,80,150,130,"#F2C894","#B25B00")
+      +T(225,150,"质量 m",21,"#fff","middle",true)+T(435,150,"体积 V",21,"#7A3B12","middle",true)
+      +T(320,55,"密度 ρ = m ÷ V",24,"#0C5B4C","middle",true)+T(320,238,"同体积，质量大者密度大",19));
+    if(/运动|速度|抛体|圆周|动量|相互作用|力/.test(ch))return fig("force",ch+"：受力箭头",
+      BX(245,95,150,80,"#E4EFEA")+T(320,143,"物体",21,"#0C5B4C","middle",true)
+      +LN(395,135,545,135,"#D9481F",6,true)+T(480,112,"推力 F",19,"#D9481F","middle",true)
+      +LN(245,160,120,160,"#B25B00",5,true)+T(150,140,"摩擦力",18,"#B25B00","middle",true)
+      +LN(320,95,320,35,"#3E6FB0",5,true)+T(360,48,"支持力",18,"#3E6FB0")
+      +LN(320,175,320,228,"#182420",5,true)+T(360,222,"重力 G",18));
+    return flowFig("phyflow",ch+"：要点结构",labels);
+  }
+  if(s==="化学"){
+    if(/酸|碱/.test(ch))return fig("phscale",ch+"：pH 标尺",
+      [0,1,2,3,4,5,6].map(function(i){return BX(70+i*72,95,72,52,["#D9481F","#E8734A","#F2A65A","#F2C894","#CFE3B8","#9CCB86","#7FB69E"][i],"#fff")}).join("")
+      +T(150,132,"酸性",20,"#fff","middle",true)+T(320,132,"7 中性",19,"#182420","middle",true)+T(490,132,"碱性",20,"#fff","middle",true)
+      +T(320,70,"pH < 7 酸，pH > 7 碱",21,"#0C5B4C","middle",true)+T(320,195,"酸 + 碱 → 盐 + 水",20,"#B25B00","middle",true));
+    if(/溶液/.test(ch))return fig("solution",ch+"：溶质溶于溶剂",
+      '<path d="M240,45 L400,45 L430,215 L210,215 Z" fill="#BFE3F2" stroke="#3E6FB0" stroke-width="4"/>'
+      +[0,1,2,3,4,5].map(function(i){return '<circle cx="'+(255+i*28)+'" cy="'+(110+(i%3)*38)+'" r="10" fill="#B25B00"/>'}).join("")
+      +T(320,32,"烧杯",18,"#3E6FB0")+T(320,242,"溶质 + 溶剂 = 溶液",20,"#0C5B4C","middle",true));
+    if(/构成|结构|周期|元素|物质的分类/.test(ch))return fig("atomchem",ch+"：原子结构",
+      '<circle cx="320" cy="125" r="34" fill="#D9481F"/><circle cx="320" cy="125" r="78" fill="none" stroke="#0C5B4C" stroke-width="3"/>'
+      +'<circle cx="320" cy="125" r="118" fill="none" stroke="#B25B00" stroke-width="3" stroke-dasharray="8 7"/>'
+      +'<circle cx="398" cy="125" r="11" fill="#0C5B4C"/><circle cx="320" cy="7" r="11" fill="#B25B00"/>'
+      +T(320,133,"原子核",16,"#fff","middle",true)+T(470,112,"电子",18,"#0C5B4C")
+      +T(320,238,"质子数决定元素种类",19,"#0C5B4C","middle",true));
+    if(/方程式|反应|能量|速率|平衡|离子|电化学/.test(ch))return flowFig("reaction",ch+"：反应前后",["反应物","条件","生成物","守恒"]);
+    return flowFig("chemflow",ch+"：要点结构",labels);
+  }
+  if(s==="生物"){
+    if(/细胞/.test(ch))return fig("cell",ch+"：细胞结构",
+      '<ellipse cx="320" cy="128" rx="185" ry="92" fill="#E4EFEA" stroke="#0C5B4C" stroke-width="4"/>'
+      +'<circle cx="320" cy="128" r="42" fill="#F2C894" stroke="#B25B00" stroke-width="3"/>'
+      +'<ellipse cx="205" cy="95" rx="34" ry="18" fill="#7FB69E"/><ellipse cx="445" cy="160" rx="34" ry="18" fill="#7FB69E"/>'
+      +T(320,136,"细胞核",19,"#7A3B12","middle",true)+T(205,72,"线粒体",16,"#0C5B4C")+T(320,242,"细胞膜包住细胞质",19));
+    if(/光合|呼吸作用/.test(ch))return flowFig("photosynthesis",ch+"：物质进出",["二氧化碳+水","光/叶绿体","有机物+氧"]);
+    if(/遗传|基因|染色体|变异/.test(ch))return fig("punnett",ch+"：基因组合",
+      BX(220,55,100,70,"#E4EFEA")+BX(320,55,100,70,"#FFF7E8","#B25B00")
+      +BX(220,125,100,70,"#FFF7E8","#B25B00")+BX(320,125,100,70,"#FBEAE4","#D9481F")
+      +T(270,98,"AA",22,"#0C5B4C","middle",true)+T(370,98,"Aa",22,"#B25B00","middle",true)
+      +T(270,168,"Aa",22,"#B25B00","middle",true)+T(370,168,"aa",22,"#D9481F","middle",true)
+      +T(170,98,"A",20)+T(170,168,"a",20)+T(270,38,"A",20)+T(370,38,"a",20)
+      +T(320,230,"父母基因，随机组合",19,"#0C5B4C","middle",true));
+    if(/生态|食物链|生物与环境/.test(ch))return flowFig("foodchain",ch+"：食物链",["植物","植食动物","肉食动物","分解者"]);
+    if(/植物|被子/.test(ch))return flowFig("plantlife",ch+"：植物一生",["种子","萌发","开花","结果"]);
+    return flowFig("bioflow",ch+"：要点结构",labels);
+  }
+  if(s==="地理"){
+    if(/地图|等高|经纬/.test(ch))return fig("contour",ch+"：等高线看地形",
+      '<ellipse cx="300" cy="128" rx="200" ry="92" fill="none" stroke="#0C5B4C" stroke-width="3"/>'
+      +'<ellipse cx="300" cy="128" rx="140" ry="62" fill="none" stroke="#0C5B4C" stroke-width="3"/>'
+      +'<ellipse cx="300" cy="128" rx="78" ry="34" fill="#E4EFEA" stroke="#B25B00" stroke-width="3"/>'
+      +T(300,136,"山顶",19,"#B25B00","middle",true)
+      +LN(560,180,560,70,"#D9481F",4,true)+T(560,55,"北",20,"#D9481F","middle",true)
+      +T(300,242,"线越密，坡越陡",19,"#0C5B4C","middle",true));
+    if(/地球|宇宙|运动/.test(ch))return fig("earthorbit",ch+"：自转与公转",
+      '<circle cx="320" cy="128" r="42" fill="#F2C894" stroke="#B25B00" stroke-width="4"/>'
+      +'<ellipse cx="320" cy="128" rx="215" ry="88" fill="none" stroke="#0C5B4C" stroke-width="3" stroke-dasharray="8 7"/>'
+      +'<circle cx="535" cy="128" r="26" fill="#7FB6D9" stroke="#3E6FB0" stroke-width="3"/>'
+      +T(320,137,"太阳",20,"#7A3B12","middle",true)+T(535,185,"地球",18,"#3E6FB0","middle",true)
+      +T(320,32,"公转一年，自转一天",20,"#0C5B4C","middle",true));
+    if(/气候|天气|大气/.test(ch))return fig("climate",ch+"：气温与降水",
+      LN(90,215,580,215)+LN(90,215,90,35,"#182420",3,true)
+      +BX(150,120,55,95,"#7FB6D9","#3E6FB0")+BX(240,70,55,145,"#7FB6D9","#3E6FB0")
+      +BX(330,90,55,125,"#7FB6D9","#3E6FB0")+BX(420,150,55,65,"#7FB6D9","#3E6FB0")
+      +'<path d="M120,175 Q320,40 540,175" fill="none" stroke="#D9481F" stroke-width="4"/>'
+      +T(320,40,"红线气温，蓝柱降水",19,"#0C5B4C","middle",true));
+    if(/水|河流|地貌|陆地|海洋/.test(ch))return flowFig("watercycle",ch+"：水往低处流",["高山","河流","平原","海洋"]);
+    return flowFig("geoflow",ch+"：要点结构",labels);
+  }
+  if(s==="英语"){
+    if(/时态|过去|现在|将来|完成|进行|going to|比较级/.test(ch))return fig("timeline-en",ch+"：时间轴定位",
+      LN(60,130,600,130,"#182420",4,true)
+      +'<circle cx="170" cy="130" r="12" fill="#B25B00"/><circle cx="320" cy="130" r="12" fill="#D9481F"/><circle cx="480" cy="130" r="12" fill="#0C5B4C"/>'
+      +T(170,95,"过去",20,"#B25B00","middle",true)+T(320,95,"现在",20,"#D9481F","middle",true)+T(480,95,"将来",20,"#0C5B4C","middle",true)
+      +T(320,190,"先定时间，再选动词形式",20,"#0C5B4C","middle",true));
+    if(/从句|被动|句型|情态|条件|宾语|定语|构词|阅读|写作|完形/.test(ch))return flowFig("sentence",ch+"：句子结构",["主语 S","谓语 V","宾语 O"]);
+    return flowFig("enflow",ch+"：要点结构",labels);
+  }
+  if(s==="语文"){
+    if(/文言|论语|古诗文|史传/.test(ch))return flowFig("classical",ch+"：古今对照",["古词","今义","句意"]);
+    if(/诗|词|诗歌/.test(ch))return flowFig("poetry",ch+"：景里藏情",["意象","画面","情感"]);
+    return flowFig("zhflow",ch+"：要点结构",labels);
+  }
+  if(s==="历史")return flowFig("historyline",ch+"：时间线",labels);
+  if(/权利|义务/.test(t))return flowFig("rights",ch+"：权利与义务",["权利","义务","依法行使"]);
+  return flowFig("civicsflow",ch+"：要点结构",labels);
 }
-function askFirst(subject,title){
-  var q={"数学":"数量之间到底谁跟谁有关系？先猜关系，再动手算",
-    "语文":"作者为什么这样写？证据藏在哪一句里",
-    "英语":"这句话是在什么时间、什么语境里说的",
-    "物理":"对象是谁、过程怎样变、条件有没有变",
-    "化学":"物质发生了什么变化、生成了什么新东西",
-    "生物":"结构是什么、功能是什么、过程顺序怎样",
-    "地理":"它在哪里、为什么在那里、和周围有什么关系",
-    "历史":"事情发生在什么时候、为什么发生、后来改变了什么",
-    "道德与法治":"谁和谁有关系、各自的权利义务和依据是什么",
-    "思想政治":"主体是谁、观点是什么、材料依据在哪里"}[subject]||"这一章到底要解决什么问题";
-  return "来，今天我们不背书，先想一想。学「"+title+"」，先别急着记结论，先问自己一句："+q+"？在心里先猜一个答案，猜错没关系，带着问题往下听，思路才跟得上。";
+function exampleSteps(d){
+  var out=[];
+  String(d.example.a||"").replace(/^分步[:：]/,"").split(/[；;。]/).forEach(function(seg){
+    seg=sent(seg).replace(/^[①②③④⑤]\s*/,"");
+    if(seg)packClauses(seg,out);
+  });
+  return out.length?out:[sent(d.example.a)];
 }
-function mnemonic(subject,title){
-  var m={"数学":"先看关系再算数，符号单位别漏步","语文":"先抓词句再谈情，证据回扣原文中",
-    "英语":"先看语境定形式，再读全句验搭配","物理":"先定对象和过程，公式条件一起看",
-    "化学":"先看物质与条件，方程式里守恒算","生物":"先分结构与功能，过程顺序别颠倒",
-    "地理":"先定位再看要素，因果链条连起来","历史":"先排时间找背景，再看影响和评价",
-    "道德与法治":"先分主体与关系，观点材料要对应","思想政治":"先分主体与关系，观点材料要对应"}[subject]||"先想为什么，再下结论";
-  return "最后把这一章收成一句口诀，记住它：「"+title+"」——"+m+"。下次遇到同类题，先念口诀定方向，再动手。";
+function pitfallRows(d){
+  var out=[];
+  (d.pitfalls||[]).forEach(function(p){packClauses(p,out)});
+  return out;
 }
-function stepTalk(points){
-  var lead=["先抓住第一件事","再往前推一步","接着看","最后收口","再补一步"];
-  var gloss=["因为它是后面判断的起点，所以先弄清它到底在说什么，别急着套结论",
-    "你看，它和上一步不是孤立的，所以要连起来想，不要一条一条死记",
-    "停一停，你先猜它最容易和什么混起来？……猜完再往下，因为分清相近的东西，才不会被选项带偏",
-    "所以做题时先回扣这一条再下结论，顺序反了就容易错",
-    "因为条件一变判断就跟着变，所以每一步都要回头核对"];
-  return points.map(function(p,i){
-    return lead[Math.min(i,lead.length-1)]+"："+sent(p)+"。"+gloss[Math.min(i,gloss.length-1)]+"。";
-  }).join("");
+function shortVoice(d){
+  var core=coreOf(d),rows=shortRows(d.points),ct=core.replace(/。$/,"").split("：").pop();
+  if(rows[0]&&rows[0].indexOf(ct)>=0){
+    var extra=rows[0].slice(rows[0].indexOf(ct)+ct.length).replace(/^[，、：:]/,"");
+    rows=(extra.length>=4?[extra]:[]).concat(rows.slice(1));
+  }
+  return core+(rows.length?rows.join("。")+"。":"");
 }
-function exampleTalk(d){
-  var clauses=sent(d.example.a).split(/[；;]/).map(sent).filter(Boolean);
-  var body=clauses.length>1
-    ?"老师先做第一步："+clauses[0]+"；再往下："+clauses.slice(1).join("；再接着：")+"。所以结论就这样一步步推出来了"
-    :"老师的做法是："+clauses[0]+"。因为每一步都有依据，所以这不是硬背答案";
-  return "光说不练不行，我们拿例题验证。题目问："+sent(d.example.q)+"。先停一停，你先猜第一步该抓什么？……好，"+body+"。你对照一下，刚才猜的方向对不对，差在哪一步。";
-}
-function pitfallTalk(d){
-  var ps=d.pitfalls.map(sent);
-  var t="再说说易错，很多人就错在这里："+ps[0]+"。为什么会错？因为只盯着表面说法、跳过了前面的条件，所以越做越顺手，其实方向早就偏了。";
-  if(ps[1])t+="还有一个坑："+ps[1]+"。这同样是把相近的东西混在一起了，所以下手前先回扣条件，分清了再判断，就能避开。";
-  if(ps.length>2)t+="另外还要注意："+ps.slice(2).join("；")+"，道理一样，先分清再下结论。";
-  return t;
-}
-function teacherParts(d){
-  var title=chapterOf(d);
-  return [
-    {h:"先想一想",t:askFirst(d.subject,title)},
-    {h:"生活里这样看",t:"打个比方，"+lifeExample(d.subject,title)+"。把这个画面记住，再回头看本章，就不是一堆干巴巴的条文了。"},
-    {h:"一步步推",t:stepTalk(d.points)+exampleTalk(d)},
-    {h:"停一停，你先猜",t:"讲到这里停一停，你先猜：如果只记住结论、不看条件，做题时最容易在哪一步翻车？……想好了吗？往下听老师说的坑，和你猜的是不是同一个。"},
-    {h:"易错为什么错",t:pitfallTalk(d)},
-    {h:"一句口诀",t:mnemonic(d.subject,title),koujue:true}];
-}
-function teacherText(d){
-  return teacherParts(d).map(function(p){return p.t}).join("");
-}
-function conceptText(d){
-  var ps=teacherParts(d);
-  return ps[0].t+ps[1].t+stepTalk(d.points)+ps[3].t+ps[5].t;
-}
+function teacherText(d){return shortVoice(d)}
+function conceptText(d){return shortRows(d.points).join("。")+"。"}
+function exampleVoice(d){return "例题。"+exampleSteps(d).join("。")+"。"}
+function pitfallVoice(d){return "易错。"+pitfallRows(d).join("。")+"。"}
 function practiceTalk(d,q,oi){
-  var right="ABCD"[q.a],mine="ABCD"[oi];
-  var head=oi===q.a
-    ?"题目解析。先停一停想想，你选的"+mine+"为什么站得住？……对了，答对了。"+becauseWhy(q.why)+"。所以这一题的关键不是记住选项，而是看清条件。"
-    :"题目解析。你选了"+mine+"，先停一停想想，它和题干哪里对不上？……正确答案是"+right+"。为什么？"+becauseWhy(q.why)+"。所以错不在粗心两个字，而是这一步判断偏了，下次先回扣条件再选。";
-  return head+mnemonic(d.subject,chapterOf(d));
+  var why=[]; String(q.why||"").split(/[；;。]/).forEach(function(seg){if(sent(seg))packClauses(seg,why)});
+  var head=oi===q.a?"答对。":"答错，选"+"ABCD"[oi]+"，答案"+"ABCD"[q.a]+"。";
+  return head+why.join("。")+"。";
 }
 function uniq(a){return a.filter(function(x,i){return a.indexOf(x)===i})}
 function prog(){try{return JSON.parse(localStorage.getItem("usbTutorTextbookV1")||"{}")}catch(e){return{}}}
@@ -246,7 +472,7 @@ window.showPage=function(name){
 };
 function entryBtn(from){
   var b=document.createElement("button");b.className="tbentry";b.type="button";
-  b.innerHTML="<span><b>实时教材 · 跟着课本学</b><span>小学到高中目录对齐 "+books+" 册 "+DATA.length+" 章：概念精讲、例题、易错、练习</span></span><span class=\"tbgo\">›</span>";
+  b.innerHTML="<span><b>实时教材 · 跟着课本学</b><span>小学到高中目录对齐 "+books+" 册 "+DATA.length+" 章：一图看懂、短句要点、例题、练习</span></span><span class=\"tbgo\">›</span>";
   b.onclick=function(){openTextbook(from)};
   return b;
 }
@@ -299,17 +525,23 @@ function renderList(){
 }
 function renderDetail(){
   var d=state.cur,body=document.getElementById("tbBody");
-  var parts=teacherParts(d);
-  var teacherHtml='<div class="tbteacher"><h4>老师带学：跟着思路走一遍</h4>'
-    +voiceBar(parts.map(function(p){return p.t}).join(""),"本章老师带学讲解")
-    +parts.map(function(p){
-      return '<p'+(p.koujue?' class="tbkoujue"':"")+'><b>'+esc(p.h)+'：</b>'+esc(p.t)+"</p>";
-    }).join("")+"</div>";
+  var rows=shortRows(d.points);
+  var table='<div class="tbsec"><h4>要点表</h4>'+voiceBar(conceptText(d),"要点短句")
+    +'<table class="tbtable"><thead><tr><th>图 / 公式</th><th>一句话</th></tr></thead><tbody>'
+    +rows.map(function(r){var p=rowParts(r,d.subject);
+      return "<tr><td class=\"tbfigcell\">"+esc(p.left)+"</td><td>"+esc(p.right)+"</td></tr>"}).join("")
+    +"</tbody></table></div>";
+  var steps=exampleSteps(d);
   var html='<div class="tbdetail"><div class="tbmeta">'+esc(versionOf(d))+" · "+esc(d.stage)+" · "+esc(d.grade)+" · "+esc(d.subject)+" · "+esc(d.book)+"</div><h3>"+esc(chapterOf(d))+"</h3>"
-    +teacherHtml
-    +'<div class="tbsec"><h4>要点速查（跟老师走完再对照）</h4>'+voiceBar(conceptText(d),"概念老师讲解")+'<ul>'+d.points.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+"</ul></div>"
-    +'<div class="tbsec"><h4>例题</h4>'+voiceBar(exampleTalk(d),"例题老师讲解")+'<div class="tbex"><b>'+esc(d.example.q)+"</b>\n"+esc(d.example.a)+"</div></div>"
-    +'<div class="tbsec"><h4>易错提醒</h4>'+voiceBar(pitfallTalk(d)+mnemonic(d.subject,chapterOf(d)),"易错老师分析")+'<div class="tbpit"><ul>'+d.pitfalls.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+"</ul></div></div>"
+    +'<div class="tbcore"><b>一句话核心</b><span>'+esc(coreOf(d))+"</span>"
+    +voiceBar(shortVoice(d),"本章短句讲解")+"</div>"
+    +diagramOf(d)
+    +table
+    +'<div class="tbsec"><h4>例题</h4>'+voiceBar(exampleVoice(d),"例题短句")
+    +'<div class="tbex"><b>'+esc(d.example.q)+'</b><ol class="tbsteps">'
+    +steps.map(function(st){return "<li>"+esc(st)+"</li>"}).join("")+"</ol></div></div>"
+    +'<div class="tbsec"><h4>易错</h4>'+voiceBar(pitfallVoice(d),"易错短句")
+    +'<div class="tbpit"><ul>'+pitfallRows(d).map(function(x){return "<li>✗ "+esc(x)+"</li>"}).join("")+"</ul></div></div>"
     +'<div class="tbsec"><h4>练习（点选判分）</h4>';
   d.practice.forEach(function(q,qi){
     html+='<div class="tbq"><div class="tbstem">第'+(qi+1)+"题："+esc(q.q)+'</div><div class="tbopts">'+q.options.map(function(o,oi){
@@ -336,19 +568,20 @@ function answer(qi,oi){
   });
   var why=document.getElementById("tbWhy"+qi);
   var talk=practiceTalk(d,q,oi);
-  why.innerHTML="<b>老师思路：</b>"+esc(talk)
+  why.innerHTML="<b>解析：</b>"+esc(talk)
     +voiceBar(talk,"题目解析");
   why.classList.add("show");
   if(Object.keys(state.answers).length===d.practice.length){
     var right=d.practice.filter(function(qq,i){return state.answers[i]===qq.a}).length;
     var p=prog();p[DATA.indexOf(d)]=right;saveProg(p);
-    document.getElementById("tbScore").textContent="本章练习做完：答对 "+right+"/"+d.practice.length+" 题。"+(right===d.practice.length?"全对，学下一章。":"错的看老师思路，再回老师带学补一遍。");
+    document.getElementById("tbScore").textContent="本章练习做完：答对 "+right+"/"+d.practice.length+" 题。"+(right===d.practice.length?"全对，学下一章。":"错的看解析，再回图和要点表补一遍。");
   }
 }
 mountEntries();
 setTimeout(mountEntries,600);
 window.__textbookAPI={chapters:DATA.length,books:books,open:openTextbook,families:FAMILIES.slice(),
   teacherText:function(i){return teacherText(DATA[i||0])},
+  visual:function(i){var d=DATA[i||0];return{kind:(diagramOf(d).match(/data-diagram="([^"]+)"/)||[])[1],core:coreOf(d),rows:shortRows(d.points),subject:d.subject,chapter:chapterOf(d)}},
   subjectVersions:Object.keys(VERSION_MAP).reduce(function(n,k){return n+Object.keys(VERSION_MAP[k]).length},0),
   versionMap:VERSION_MAP,family:function(){return state.family},
   stages:uniq(DATA.map(function(d){return d.stage})).map(function(s){return{stage:s,chapters:DATA.filter(function(d){return d.stage===s}).length}})};

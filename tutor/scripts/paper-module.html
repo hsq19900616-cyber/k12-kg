@@ -20,6 +20,11 @@
 .paperq .pqacts button{border:1.5px solid #0C5B4C;background:#E4EFEA;color:#0C5B4C;
  border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;cursor:pointer;min-height:40px}
 .paperq .pqacts button.warn{border-color:#D9481F;background:#FDECE6;color:#D9481F}
+.paperq.unclear-card{border-color:#D9481F;background:#FFF7F3}
+.paperq .pqfull{font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word;background:#FBF9F3;border:1px solid #E3DED2;border-radius:10px;padding:10px;margin-bottom:8px}
+.paperq .pqfull mark.unclear-mark{background:#FDECE6;color:#D9481F;font-weight:800;border-radius:4px;padding:0 3px}
+.paperq .pqwarn{font-size:13.5px;color:#D9481F;font-weight:700;line-height:1.6;margin:0 0 8px}
+#paperRetryBtn{border:1.5px solid #D9481F;background:#FDECE6;color:#D9481F;border-radius:999px;padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer;min-height:44px;margin:8px 0}
 </style>
 <script>
 (function(){
@@ -41,7 +46,9 @@ function splitPaperText(text){
   }
   return out;
 }
-var questions=[],curIdx=-1,paperBusy=false;
+var questions=[],curIdx=-1,paperBusy=false,warnedUnclear={};
+function isUnclear(q){return !!(q&&(q.unclear||/看不清/.test(q.text||"")))}
+function highlightUnclear(text){return esc(text).replace(/【看不清】/g,'<mark class="unclear-mark">【看不清】</mark>')}
 try{var saved=JSON.parse(localStorage.getItem("usbTutorPaperV1")||"null");
   if(saved&&Array.isArray(saved.questions))questions=saved.questions;}catch(e){}
 function savePaper(){try{localStorage.setItem("usbTutorPaperV1",
@@ -51,22 +58,31 @@ function render(){
   var box=$("paperList");if(!box)return;
   if(!questions.length){box.innerHTML="";return}
   box.innerHTML=questions.map(function(q,i){
+    var unclear=isUnclear(q);
     var tag=q.status==="done"?'<span class="pqtag done">已讲</span>'
       :q.status==="mistake"?'<span class="pqtag warn">已收错题本</span>'
-      :q.unclear?'<span class="pqtag warn">有看不清处，先核对</span>'
+      :unclear?'<span class="pqtag warn">有看不清处，先核对</span>'
       :'<span class="pqtag">未讲</span>';
-    return '<div class="paperq'+(i===curIdx?" cur":"")+'" data-pqi="'+i+'">'
+    return '<div class="paperq'+(i===curIdx?" cur":"")+(unclear?" unclear-card":"")+'" data-pqi="'+i+'">'
       +'<div class="pqhead"><span class="pqno">第'+esc(q.no)+'题</span>'
       +(q.type?'<span class="pqtag">'+esc(q.type)+'</span>':"")+tag+'</div>'
+      +(unclear?'<div class="pqwarn">⚠ 这题有【看不清】处（下方已标红），讲前先对照原卷核对、'
+        +'改对题目文字；老师不会猜看不清的内容。</div>':"")
+      +'<div class="pqfull" aria-label="第'+esc(q.no)+'题完整题目">'+highlightUnclear(q.text)+'</div>'
       +'<textarea data-pqtext="'+i+'" aria-label="第'+esc(q.no)+'题题目文字，可改">'
       +esc(q.text)+'</textarea>'
-      +'<div class="pqacts"><button type="button" data-pqteach="'+i+'">讲这题</button>'
+      +'<div class="pqacts"><button type="button" data-pqteach="'+i+'">'
+      +(unclear?(warnedUnclear[i]?"已核对，讲这题":"讲这题（先核对看不清处）"):"讲这题")+'</button>'
       +'<button type="button" class="warn" data-pqmistake="'+i+'">不会，收进错题本</button>'
       +'</div></div>';
   }).join("");
   box.querySelectorAll("[data-pqtext]").forEach(function(ta){
     ta.addEventListener("change",function(){
-      questions[+ta.getAttribute("data-pqtext")].text=ta.value.trim();savePaper()})});
+      var idx=+ta.getAttribute("data-pqtext");
+      questions[idx].text=ta.value.trim();
+      questions[idx].unclear=/看不清/.test(ta.value);
+      if(!questions[idx].unclear)delete warnedUnclear[idx];
+      savePaper()})});
   box.querySelectorAll("[data-pqteach]").forEach(function(b){
     b.onclick=function(){teach(+b.getAttribute("data-pqteach"))}});
   box.querySelectorAll("[data-pqmistake]").forEach(function(b){
@@ -84,10 +100,23 @@ function collectMistake(i){
 }
 function teach(i){
   var q=questions[i];if(!q||!q.text.trim())return;
+  if(isUnclear(q)&&!warnedUnclear[i]){
+    warnedUnclear[i]=true;curIdx=i;render();
+    msg("第"+q.no+"题有【看不清】处，已标红。先对照原卷核对题目文字、改对再讲；"
+      +"老师不会猜看不清的内容。核对好了再点一次「已核对，讲这题」。");
+    var ta=document.querySelector('[data-pqtext="'+i+'"]');
+    if(ta){ta.focus();ta.scrollIntoView({behavior:"smooth",block:"center"})}
+    return;
+  }
   curIdx=i;if(q.status!=="mistake")q.status="teaching";
   savePaper();render();
-  var vt=$("voiceText");if(vt)vt.value=q.text.trim();
-  msg("正在讲第"+q.no+"题（共"+questions.length+"题）。讲完回列表，点哪题讲哪题，不自动讲下一题。");
+  var vt=$("voiceText");
+  if(vt)vt.value=q.text.trim()+(isUnclear(q)
+    ?"\n（提醒：这题有【看不清】处，学生已核对。讲解时不要猜测看不清的内容，"
+      +"只讲能看清的部分；看不清处先提醒学生对照原卷。）":"");
+  msg("正在讲第"+q.no+"题（共"+questions.length+"题）。"
+    +(isUnclear(q)?"这题有看不清处，老师只讲看清的部分、不猜。":"")
+    +"讲完回列表，点哪题讲哪题，不自动讲下一题。");
   var btn=$("confirmVoiceBtn");if(btn)btn.click();
 }
 /* 讲完只标记已讲，不自动讲下一题：学生回列表点哪题讲哪题 */
@@ -129,6 +158,7 @@ function realConfig(){
 async function recognizePaper(){
   if(paperBusy)return;
   var btn=$("paperBtn");paperBusy=true;
+  var rb0=$("paperRetryBtn");if(rb0)rb0.hidden=true;
   if(btn){btn.disabled=true;btn.textContent="正在识别整卷…"}
   try{
     var cfg=realConfig(),img=$("photoPreview");
@@ -143,9 +173,10 @@ async function recognizePaper(){
       if(!Array.isArray(d.questions)||!d.questions.length)
         throw new Error("没拆出题目，靠近重拍整页、字占满画面再试");
       questions=d.questions.map(function(q){return{no:String(q.no||""),
-        type:q.type||"",text:String(q.text||""),unclear:!!q.unclear,status:""}});
-      msg("拆好了，一共"+questions.length+"题。先核对每题文字（可改），"
-        +"点哪题讲哪题。看不清的题已标出。");
+        type:q.type||"",text:String(q.text||""),
+        unclear:!!q.unclear||/看不清/.test(String(q.text||"")),status:""}});
+      msg("拆好了，一共"+questions.length+"题。每题一张卡、完整题目在卡里，先核对文字（可改），"
+        +"点哪题讲哪题。看不清的题已标红【看不清】，讲前先核对。");
     }else{
       var txt=($("photoOcrText")||{}).value||"";
       var split=splitPaperText(txt);
@@ -157,7 +188,11 @@ async function recognizePaper(){
     }
     curIdx=-1;savePaper();render();watchDone();
     var box=$("paperBox");if(box)box.scrollIntoView({behavior:"smooth",block:"start"});
-  }catch(e){msg("整卷识别没成："+e.message+"。可重拍，或先拍单题讲。")}
+  }catch(e){
+    msg("整卷识别没成："+e.message+"。图片还在，不用重拍，点下面「重试识别整卷」再试；"
+      +"也可以先拍单题讲。");
+    var rb=$("paperRetryBtn");if(rb)rb.hidden=false;
+  }
   finally{paperBusy=false;
     if(btn){btn.disabled=false;btn.textContent="识别整卷，拆成题目列表"}}
 }
@@ -172,10 +207,12 @@ function mount(){
   if(tips)tips.insertAdjacentElement("afterend",bar);else card.appendChild(bar);
   var box=document.createElement("div");box.id="paperBox";
   box.innerHTML='<div class="papermsg" id="paperMsg">整卷拍法：整页占满画面、字清楚不反光；'
-    +'字太小就分上下两张拍。识别后拆成列表，点哪题讲哪题，不自动讲；不会的收错题本。</div>'
+    +'字太小就分上下两张拍。识别后每题一张卡（完整题目、看不清标红），点哪题讲哪题，不自动讲；不会的收错题本。</div>'
+    +'<button type="button" id="paperRetryBtn" hidden>重试识别整卷（图片还在，不用重拍）</button>'
     +'<div id="paperList"></div>';
   card.appendChild(box);
   $("paperBtn").onclick=recognizePaper;
+  $("paperRetryBtn").onclick=recognizePaper;
   $("paperModeSingle").onclick=function(){
     this.classList.add("on");$("paperModeWhole").classList.remove("on");
     msg("拍一题：让这道题占满画面，拍完点下面「确认，开始讲解」。")};
@@ -209,6 +246,7 @@ if(typeof window.showPage==="function"&&!window.__routerGuard){
 }
 mount();
 window.__paperAPI={splitPaperText:splitPaperText,recognize:recognizePaper,
+  isUnclear:isUnclear,highlightUnclear:highlightUnclear,
   teach:teach,collectMistake:collectMistake,
   state:function(){return{count:questions.length,curIdx:curIdx,
     statuses:questions.map(function(q){return q.status||"未讲"})}}};

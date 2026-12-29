@@ -69,14 +69,14 @@ await ev(`document.querySelector('[data-nav="textbook"]').click()`); await sleep
 await ev(`document.querySelector('.tbcard').click()`); await sleep(500);
 const tb = await ev(`({bars:document.querySelectorAll('.tbdetail .tbvoicebar').length,
   stops:document.querySelectorAll('.tbdetail [data-voice-stop]').length})`);
-check('教材章/概念/例题/易错语音条', tb.bars >= 4 && tb.stops >= 4, JSON.stringify(tb));
+check('教材核心/要点/例题/易错语音条', tb.bars >= 4 && tb.stops >= 4, JSON.stringify(tb));
 await ev(`document.querySelector('.tbdetail [data-voice-text]').click()`); await sleep(200);
 check('教材语音真点出文本', await ev(`window.__spoken.length>=1&&window.__spoken.at(-1).length>30`), await ev(`window.__spoken.at(-1)?.slice(0,40)`));
-check('教材语音老师带学话术', await ev(`/你先猜/.test(window.__spoken.at(-1))&&/口诀/.test(window.__spoken.at(-1))&&/生活里|打个比方/.test(window.__spoken.at(-1))`), await ev(`window.__spoken.at(-1)?.slice(0,60)`));
+check('教材语音只读短句无长文', await ev(`window.__spoken.at(-1).length<=300&&!/你先猜|打个比方|停一停|先想一想/.test(window.__spoken.at(-1))`), await ev(`window.__spoken.at(-1)?.slice(0,60)`));
 await ev(`document.querySelectorAll('[data-q="0"]')[0].click()`); await sleep(300);
 check('教材练习解析语音', await ev(`!!document.querySelector('#tbWhy0 [data-voice-text]')`));
 await ev(`document.querySelector('#tbWhy0 [data-voice-text]').click()`); await sleep(150);
-check('教材解析朗读文本', await ev(`/题目解析/.test(window.__spoken.at(-1))`));
+check('教材解析朗读短句', await ev(`/^答[对错]/.test(window.__spoken.at(-1))&&window.__spoken.at(-1).length<=200`));
 
 /* 典型题型 */
 await ev(`document.querySelector('[data-nav="typical"]').click()`); await sleep(600);

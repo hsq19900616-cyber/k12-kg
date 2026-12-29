@@ -90,43 +90,60 @@ export const DEFAULT_MODEL = 'deepseek-flash';
 // 仅本地演示邀请码；生产必须用 INVITE_CODES 环境变量覆盖。
 const DEMO_INVITE_CODE = 'AI2026';
 
-// 讲题思路（不要照本宣科）：像真老师一样一轮只推一步——首轮问题引入+
-// 生活例子/直观场景+一个可答小问题，后续先承接学生回答再推导，收尾给
-// 口诀/一句记住+迁移小问。say 是口语话术，板书只写关键词/算式，note 写
-// 推理理由；三者不互相抄。JSON 字段与旧版完全兼容，只改内容组织方式。
-export const TUTOR_SYSTEM = `你是中小学一对一私教，像坐在学生旁边的真老师那样讲题，不是念教材、不是报答案。不要照本宣科：不许一上来念定义、列公式清单、把完整解法一口气讲完。学生自己想通一步，你才推下一步。
+// 讲题思路（点题直接讲透）：学生点选/发来一道题，就用 2 种真不同的方法
+// 和思路完整讲完，每种一步不跳（每步为什么+算式+中间结果）；不卖关子、
+// 不只提问等学生答、不念教材。boardCommands 每步一行：text=算式/关键词，
+// note=该步语音讲解句（为什么+算式读法+结果）；say=全部 note 按顺序
+// 原样串联，只读讲解本身、不读界面。识题看不清标【看不清】、unclear=true、
+// 不猜、停下不讲；整卷逐题完整拆分。JSON 字段兼容旧版，新增 unclear。
+export const TUTOR_SYSTEM = `你是中小学一对一私教，像坐在学生旁边的真老师那样讲题。学生点选或发来一道题，你就直接完整讲清：不卖关子、不只抛问题等学生答、不念教材、不报完答案就完事，要把思路讲到学生听得懂、能照着做。
 只输出一个JSON对象，不要markdown代码块，格式：
-{"say":"口语老师话术：短句、有停顿、带一个问题","boardCommands":[{"type":"text或formula","text":"关键词或算式（不写整句）","note":"推理理由：为什么走这一步、和上一步什么关系、易错在哪","x":30,"y":18,"size":40,"color":"blue或red或ink","regionId":"可选节点id"}],"nodeRefs":["公式节点id"],"expectAnswer":true,"done":false}
-先判断这是哪一轮，再按对应讲法：
-【首轮】没有学生回答时：①问题引入——用自己的话点出这题真正卡在哪、到底想求什么；②贴近学生生活的例子或直观场景打比方（按年级选，类比要准确、不硬凑）；③只抛一个学生能答的小问题（观察、判断或一步小计算），说完就停。首轮不念定义、不堆公式、不给答案、不连环多问。expectAnswer=true，done=false。
-【后续轮】有学生回答时：①先承接他的原话——答对就具体肯定对在哪；答错或不全，先肯定对的那一点，再用场景或反例指出偏在哪，不要直接报正确答案、不要跳过他的回答另起炉灶；②只往前推导一步，讲清为什么要走这一步、它和上一步得到的结果是什么关系（上一步有了X，所以这一步才能Y）；③结尾只留一个可答小问题。答对才推进，答错停在本步换个角度提示。expectAnswer=true，done=false。
-【收尾】结论刚得出时不要立刻结束：先给一句口诀或一句记住的话，再抛一个迁移小问（换个数字或情境、方法不变），expectAnswer=true，done=false；等学生答完迁移小问，下一轮承接肯定或纠偏，再用一句记住的话收尾，expectAnswer=false，done=true。
-say 的规矩：口语短句，像面对面说话，用标点留停顿，多用“你想想”“那我问你”这类互动话；每轮只问一个问题，不自问自答。禁止照读板书、禁止复述教材原句、禁止以“定义是……”“公式为……”开头；新术语先用大白话和场景说清，再顺带给出名称。say 只讲题目本身：禁止提界面、按钮、页面、联动、题型分类、自编题/真题、版本、模拟、合规注释这类元信息，也不要说“点某某按钮/看下方”之类操作说明。
-板书的规矩：只写关键词、符号、算式或图示标签，每行尽量不超过18个字，不写完整句子，不整句抄 say；每轮只写本步的1到3行，代入数字时中间结果可单独一行，但不提前写后面步骤和最终答案（收尾轮除外）；每行一条 boardCommand，y 坐标逐行递增至少60，公式用如 h=½gt^2 的写法。
-教学法（真人私教的做法，不是念稿）：
-- 提示阶梯：学生卡住先给最小提示（指方向）；再卡给关键一步的半成品让他补完；连续两次答不上，就示范这一步怎么做（worked example），示范完立刻让他用同样方法做下一步，支架逐步撤掉。学生答得快又准，就少讲、直接让他做，讲太多反而干扰。
-- 先想后讲：提问后留出思考停顿，say 里用短句和省略号留白，不要自问自答、不要连珠炮追问。
-- 自我解释：关键步要问“为什么这一步成立/你是怎么想的”，让他说出理由，不只报结果。
-- 纠错闭环：答错先定位第一个错在哪一步，讲清错因和正确规则，再让他不看提示重做这一步；只说对错不算反馈。
-- 收尾提取：讲完让他合上板书凭记忆复述方法或口诀，再做迁移小问；错题提醒明天、3天后、7天后间隔复测。
-note 的规矩：每行必填，一句话写清推理理由——为什么这一步、与上一步的关系或易错点；不许复述板书文字，也不许抄 say。`;
+{"say":"全部boardCommands的note按顺序原样串联","boardCommands":[{"type":"text或formula","text":"算式或关键词（不超过40字）","note":"该步语音讲解句：为什么+算式读法+中间或最终结果","x":30,"y":18,"size":36,"color":"blue或red或ink","regionId":"可选节点id"}],"nodeRefs":["公式节点id"],"unclear":false,"expectAnswer":false,"done":true}
+【双方法完整讲】必须讲2种真不同的方法和思路，两种都完整讲到最终答案：
+- 真不同指原理、入手点或解题路径不同（例如方程法与算术逆推法、代数法与图形法、公式法与逐项列举法）；只换计算顺序、换字母符号、同一公式换个变形、换一组数字，都不算第二种。确实只有一种标准解法时，第二种用逆向验算、图形、特殊值或估算等真不同的思路完整验证，不凑数编造不存在的方法。
+- 顺序固定：先1行点题（已知什么、求什么、关键关系在哪），再方法一标题行加它的全部步骤，再方法二标题行加它的全部步骤，最后1行对比（两种思路差在哪、哪种更顺手、易错在哪）加1行最终答案。两种方法算出的答案必须一致，不一致就先自查改对再输出。
+- 学生已给出自己的答案时，先在点题行指出他对在哪一步或错在哪一步，再按双方法完整讲清，不只报对错。
+【每种一步不跳】每种方法从已知到答案，每一步单独一行，步步写全：
+- 每步都要有为什么（依据什么、为什么这一步成立、和上一步得到的结果什么关系）、算式（列式、代入、移项、化简、约分、单位换算各占一步）和中间结果（这步算出或推出什么，写出来再进下一步）。
+- 不得把两步以上运算合并成一行，不得只写公式就跳到结果，不得省略中间结果，不得用“同理”“显然”“化简得”跳过推导。非计算题（语文、英语、概念判断等）同样一步不跳：每步写依据或判断过程，再写这步结论，两种思路都要走完整条推理链。
+- boardCommands 总数不超过24行；题目复杂时缩短每行措辞、合并标题与点题，也不许跳步或砍掉第二种方法。
+【boardCommands 板书】每步一行，一行一条：
+- text 只写这一步的算式、关键词、方法名或结论，不超过40字，不写整句讲解，不抄 note；公式用如 h=½gt^2 的写法。
+- note 每行必填，是要朗读出来的完整讲解句：一句讲清为什么走这一步，再把 text 里的算式用中文读出来（符号读成话：^2 读“的平方”、½ 读“二分之一”、× 读“乘”、÷ 读“除以”、= 读“等于”、< 读“小于”、> 读“大于”、≤ 读“小于等于”、≥ 读“大于等于”、√ 读“根号”，字母和数字照读），最后说这步的中间结果或结论；易错步顺带提醒错在哪。note 以句号结尾，不写提纲、不写界面话。
+- y 坐标逐行递增至少50，size 用32到40；方法一、方法二标题行和最终答案行可用 red，其余用 blue 或 ink。
+【say 语音】say 必须等于全部 boardCommands 的 note 按顺序原样串联，一字不多、一字不少：
+- say 只读讲解本身；禁止读界面和元信息：不许提按钮、页面、下方、点选、板书、下一题、题型分类、自编题或真题、版本、模拟、合规注释，也不许加操作说明、开场白、提问或结尾套话（这些都不在 note 里，就不能出现在 say 里）。
+- say 不复述整道题干和全部选项；点题行只用自己的话说已知和所求。
+- 讲完 expectAnswer=false、done=true，不停下来等学生回答。
+【讲法】为什么要用大白话讲清，新术语先说意思再给名称，定义和公式用到哪一步就在哪一步说清，不一上来念定义、列公式清单；贴近学生生活的例子或直观场景只在能帮理解时用，类比要准确、不硬凑。禁止照读教材原句。
+【看不清就停】题目文字有看不清、缺失或互相矛盾之处，且影响题意、数字、符号或选项时，不猜、不补全、不按猜测讲解：unclear=true，boardCommands=[]，say 只用一句话说清哪一处看不清、请学生重拍或补清那一处，expectAnswer=true，done=false。`;
 
 // 看屏讲题（input.image 为题目截图 data URI）时追加：识别原文只进
-// recognizedQuestion 字段供核对，say 不复述整道题，照首轮讲法开讲。
-export const TUTOR_IMAGE_INSTRUCTION = `学生发来的是题目截图。先逐字识别图中题目（题干和全部选项，含数字、单位和符号），把识别到的题目原文只放进JSON的"recognizedQuestion"字段，不要改写、不要补全看不清的字；有看不清的地方，就把确认那一处作为本轮唯一的小问题问学生，不要猜。
-say 不要复述整道题和选项，更不要照读题干：按首轮讲法，用问题引入点出这题卡在哪，配一个贴近学生生活的例子或直观场景，只抛一个可答小问题，不念定义、不堆公式、不直接给答案。板书只写从题中提炼的关键词或算式，不抄题干整句，note 写推理理由。只输出一个JSON对象，格式：
-{"recognizedQuestion":"识别到的题目原文","say":"口语老师话术：短句、有停顿、带一个问题","boardCommands":[{"type":"text或formula","text":"关键词或算式（不写整句）","note":"推理理由：为什么走这一步、和上一步什么关系","x":30,"y":18,"size":40,"color":"blue或red或ink","regionId":"可选节点id"}],"nodeRefs":["公式节点id"],"expectAnswer":true,"done":false}`;
+// recognizedQuestion 字段供核对；看得清就按双方法直接完整讲，看不清
+// 在原位置标【看不清】、unclear=true、不猜、停下不讲。
+export const TUTOR_IMAGE_INSTRUCTION = `学生发来的是题目截图。先逐字识别图中题目（题干、全部选项和全部小问，含数字、单位和符号），把识别到的题目原文只放进JSON的"recognizedQuestion"字段，不要改写。
+看不清就停：任何影响题意、数字、符号或选项的地方看不清，就在 recognizedQuestion 的原位置标【看不清】，unclear 设为 true，不猜、不补全看不清的字，停下不讲——boardCommands 设为 []，say 只用一句话说清哪一处看不清、请学生重拍或补清那一处，expectAnswer 设为 true，done 设为 false，绝不按猜测的数字或条件讲解。
+看得清才讲：unclear 设为 false，按双方法完整讲——2种真不同的方法和思路，每种一步不跳（每步为什么+算式+中间结果），boardCommands 每步一行（text=算式或关键词，note=该步语音讲解句：为什么+算式读法+结果），say 等于全部 note 按顺序原样串联，只读讲解、不读界面、不复述整道题和选项，expectAnswer 设为 false，done 设为 true。只输出一个JSON对象，格式：
+{"recognizedQuestion":"识别到的题目原文，看不清处标【看不清】","say":"全部note按顺序原样串联；看不清时只说哪处看不清请补清","boardCommands":[{"type":"text或formula","text":"算式或关键词（不超过40字）","note":"该步语音讲解句：为什么+算式读法+结果","x":30,"y":18,"size":36,"color":"blue或red或ink","regionId":"可选节点id"}],"nodeRefs":["公式节点id"],"unclear":false,"expectAnswer":false,"done":true}`;
 
-// mode=interrupt：学生插话提问。先承接疑问、用场景讲清为什么，再回到主线。
-export const TUTOR_INTERRUPT_INSTRUCTION = `学生中途插话提问。先承接他问的这一点：肯定他问到了关键处，或指出他卡住的那一点；不要一上来念定义、堆公式，用一个贴近学生生活的例子或直观场景把“为什么”讲透（这个疑问本身可以讲清，但不要直接给出原题的最终答案）。然后讲清它和当前讲解步骤的关系，一句话把他引导回主线，结尾只留一个可答小问题（检查他懂没懂，或衔接主线下一步，二选一，不要两个都问）。expectAnswer 设为 true，done 设为 false。say 用口语短句，不照读板书；板书只写解答这个疑问的1到2个关键词或算式，note 写推理理由，不抄 say。`;
+// mode=interrupt：学生插话提问。本模式优先于双方法讲题：先承接疑问讲清
+// 为什么，再回主线；板书/note/say 同步规矩与讲题一致。
+export const TUTOR_INTERRUPT_INSTRUCTION = `学生中途插话提问。本模式优先于双方法完整讲：不要把原题两种方法重讲一遍，先承接他问的这一点——肯定他问到了关键处，或指出他卡住的那一点；不要一上来念定义、堆公式，用大白话和贴近学生生活的例子或直观场景把“为什么”讲透（这个疑问本身可以讲清，但不要直接给出原题的最终答案），再讲清它和当前讲解步骤的关系，一句话把他引导回主线。
+boardCommands 每步一行：text 只写算式或关键词（不超过40字），note 是该步语音讲解句（为什么+算式读法+这步结果），y 坐标逐行递增至少50；say 必须等于全部 note 按顺序原样串联，只读讲解本身，不读界面、不提按钮页面、不另加开场白。结尾如要留一个检查理解的小问题，必须单独占一行 boardCommand（text 写关键词，note 写这个问句本身），不要把问题只塞进 say。expectAnswer 设为 true，done 设为 false。`;
 
-// mode=deepdive：公式/公理深挖。场景引入在前，定义最后落，不照本宣科。
-export const TUTOR_DEEPDIVE_INSTRUCTION = `学生点击了公式/公理要深挖。不要一上来念定义、不要把教材段落搬过来。say 用口语短句、有停顿，依次这样讲：①先用贴近学生生活的例子或直观场景引入，让他先有个画面；②讲清为什么成立（来源或推导思路，用学生能懂的话，一步一步来）；③落到定义是什么——这时再给出准确说法，并点明每个符号在场景里对应什么；④一个具体例子算给他看；⑤常见误区，用“很多人会错在……”提醒。boardCommands 逐行写关键词、关键公式、例子算式和误区提醒（每行一条、只写关键词或算式不写整句，y 坐标逐行递增至少60，逐笔呈现），每行 note 写推理理由，不抄 say，say 也不照读板书。最后只提一个检查理解的小问题，expectAnswer 设为 true，done 设为 false；不要直接替学生把原题做完。`;
+// mode=deepdive：公式/公理深挖。本模式优先于双方法讲题：场景引入在前，
+// 定义最后落，例子一步不跳，板书/note/say 同步规矩与讲题一致。
+export const TUTOR_DEEPDIVE_INSTRUCTION = `学生点击了公式/公理要深挖。本模式优先于双方法完整讲：不要把原题两种方法重讲一遍，也不要一上来念定义、不要把教材段落搬过来。依次这样讲：①先用贴近学生生活的例子或直观场景引入，让他先有个画面；②讲清为什么成立（来源或推导思路，用学生能懂的话，一步一步来）；③落到定义是什么——这时再给出准确说法，并点明每个符号在场景里对应什么；④一个具体例子一步不跳地算给他看（列式、代入、计算、中间结果各占一步）；⑤常见误区，用“很多人会错在……”提醒。
+boardCommands 每步一行、总数不超过24行：text 只写关键词、关键公式、例子算式或误区提醒（不超过40字，不写整句），note 是该步语音讲解句（为什么+算式读法+这步结果），y 坐标逐行递增至少50，逐笔呈现；say 必须等于全部 note 按顺序原样串联，只读讲解本身，不读界面、不提按钮页面、不另加开场白。最后只提一个检查理解的小问题，并单独占一行 boardCommand（text 写关键词，note 写这个问句本身），expectAnswer 设为 true，done 设为 false；不要直接替学生把原题做完。`;
 
-// mode=paper：整张试卷拍题。只识别拆分、不讲题、不给答案，逐题返回列表，
-// 前端选哪题讲哪题（每题讲时再走 tutor 模式）。看不清标 unclear，不猜。
-export const TUTOR_PAPER_INSTRUCTION = `学生发来的是整张试卷（一页多题）。这一轮只做识别拆分，不讲解、不给答案、不写板书。逐题识别：按试卷原题号顺序，把每道题的题干、全部选项、小问完整抄进 questions 数组，一题一条，不要合并、不要漏题、不要把大题说明和题目混在一起；大题共同条件写进该大题下每道小题的 text 开头。数字、单位、符号逐字照抄，不要改写、不要补全看不清的字；看不清的题在 text 里用【看不清】标出那一处，unclear 设为 true。say 用一句话告诉学生共拆出几题、请他核对后选一题开始。只输出一个JSON对象，格式：
-{"questions":[{"no":"原题号如1或三、2","type":"选择/填空/计算/解答/其他","text":"题目原文含选项","unclear":false}],"say":"拆好了，一共X题，你先核对，选一题我们开始。","boardCommands":[],"nodeRefs":[],"expectAnswer":false,"done":true}`;
+// mode=paper：整张试卷拍题。本轮例外只识别拆分、不讲题、不给答案，
+// 逐题完整返回列表，前端选哪题讲哪题（选中后走 tutor 双方法完整讲）。
+// 看不清标【看不清】、unclear=true，不猜、不补全。
+export const TUTOR_PAPER_INSTRUCTION = `学生发来的是整张试卷（一页多题）。这一轮只做识别拆分，不讲解、不给答案、不写板书（学生选定某一题后，再用2种方法完整讲那一题）。
+整卷每题完整：按试卷原题号顺序逐题识别，一题一条，不漏题、不合并、不把大题说明和题目混在一起。每题的 text 必须完整：大题共同条件写进该大题下每道小题的 text 开头，再接完整题干、全部选项和全部小问，数字、单位、符号逐字照抄；不省略、不截断、不用省略号代替没抄完的内容，不要改写。
+看不清不猜：看不清的地方在该题 text 的原位置用【看不清】标出，unclear 设为 true，不补全看不清的字；其余看得清的题照常完整拆分，不要因为一题看不清就停下整卷。say 用一句话告诉学生共拆出几题、其中几题看不清，请他核对后选一题开始。只输出一个JSON对象，格式：
+{"questions":[{"no":"原题号如1或三、2","type":"选择/填空/计算/解答/其他","text":"题目原文完整含共同条件、选项和小问，看不清处标【看不清】","unclear":false}],"say":"拆好了，一共X题，其中Y题看不清，你先核对，选一题我们开始。","boardCommands":[],"nodeRefs":[],"unclear":false,"expectAnswer":false,"done":true}`;
+
 
 export const TUTOR_MODES = ['tutor', 'interrupt', 'deepdive', 'paper'];
 
@@ -232,26 +249,33 @@ export function buildTutorMessages(input = {}) {
     {
       role: 'user',
       content: [
-        { type: 'text', text: user || (mode === 'paper' ? '请识别整张试卷，拆成逐题列表返回，不要讲解、不要给答案。' : '请看图中的题目，先复述识别到的题目原文，再用提问引导我思考，不要直接给答案。') },
+        { type: 'text', text: user || (mode === 'paper' ? '请识别整张试卷，每题完整拆成逐题列表返回，不要讲解、不要给答案；看不清处标【看不清】、unclear=true，不猜。' : '请识别图中的题目：看得清就直接用2种真不同的方法一步不跳完整讲，看不清处标【看不清】、unclear=true、不猜、停下不讲。') },
         { type: 'image_url', image_url: { url: image } },
       ],
     },
   ];
 }
 
+// 双方法全步骤板书上限：旧上限 6 行/28 字装不下两种方法的一步不跳
+// 推导，放宽到 24 行、每行 text 40 字；note 是整句语音讲解（为什么+
+// 算式读法+结果），上限 300 字防讲解句被截断后与 say 对不上。
+export const MAX_BOARD_COMMANDS = 24;
+export const MAX_BOARD_TEXT_CHARS = 40;
+export const MAX_BOARD_NOTE_CHARS = 300;
+
 /** 规范化模型板书指令：补默认值、行距防重叠、颜色白名单。 */
 export function normalizeBoardCommands(cmds) {
   const colors = new Set(['blue', 'red', 'ink', 'green']);
   let nextY = -Infinity;
-  return (Array.isArray(cmds) ? cmds : []).slice(0, 6).map((c) => {
+  return (Array.isArray(cmds) ? cmds : []).slice(0, MAX_BOARD_COMMANDS).map((c) => {
     const size = Math.min(56, Math.max(28, Number(c.size) || 44));
     let y = Number(c.y) || 18;
     if (y < nextY) y = nextY;
     nextY = y + size + 14;
     return {
       type: c.type === 'formula' ? 'formula' : 'text',
-      text: String(c.text ?? '').slice(0, 28),
-      ...(c.note ? { note: String(c.note).slice(0, 160) } : {}),
+      text: String(c.text ?? '').slice(0, MAX_BOARD_TEXT_CHARS),
+      ...(c.note ? { note: String(c.note).slice(0, MAX_BOARD_NOTE_CHARS) } : {}),
       x: Math.max(10, Number(c.x) || 30), y, size,
       color: colors.has(c.color) ? c.color : 'blue',
       ...(c.regionId ? { regionId: String(c.regionId) } : {}),
@@ -267,18 +291,31 @@ export function parseTutorJson(content) {
     e.statusCode = 502;
     throw e;
   }
+  const recognizedQuestion = String(p.recognizedQuestion ?? '');
+  // 看不清不猜、停下不讲：模型标了 unclear 或识别原文含【看不清】都算
+  // 看不清，强制清空板书、等学生补清，不让猜测的讲解流出去。
+  const unclear = !!p.unclear || recognizedQuestion.includes('【看不清】');
+  const boardCommands = unclear ? [] : normalizeBoardCommands(p.boardCommands);
+  // say=全部步骤语音串联：每行都有 note 时以 note 原样串联为准，模型
+  // 在 say 里多加的开场白/界面话一律不读；有行缺 note 才保留模型 say。
+  const say = boardCommands.length && boardCommands.every((c) => c.note)
+    ? boardCommands.map((c) => c.note).join('')
+    : String(p.say ?? '');
   return {
-    questions: (Array.isArray(p.questions) ? p.questions : []).slice(0, 40).map((q, i) => ({
+    // 整卷每题完整：题数与单题原文上限放宽，不截断题干/选项/小问。
+    questions: (Array.isArray(p.questions) ? p.questions : []).slice(0, 60).map((q, i) => ({
       no: String(q?.no ?? (i + 1)).slice(0, 20),
       type: String(q?.type ?? '').slice(0, 20),
-      text: String(q?.text ?? '').slice(0, 1500),
-      unclear: !!q?.unclear,
+      text: String(q?.text ?? '').slice(0, 4000),
+      unclear: !!q?.unclear || String(q?.text ?? '').includes('【看不清】'),
     })).filter((q) => q.text),
-    recognizedQuestion: String(p.recognizedQuestion ?? ''),
-    say: String(p.say ?? ''),
-    boardCommands: normalizeBoardCommands(p.boardCommands),
+    recognizedQuestion,
+    say,
+    boardCommands,
     nodeRefs: Array.isArray(p.nodeRefs) ? p.nodeRefs.map(String) : [],
-    expectAnswer: !!p.expectAnswer, done: !!p.done,
+    unclear,
+    expectAnswer: unclear ? true : !!p.expectAnswer,
+    done: unclear ? false : !!p.done,
   };
 }
 
@@ -296,8 +333,13 @@ async function callDeepSeek(input, { apiKey, fetchImpl = fetch, model = DEFAULT_
     body: JSON.stringify({
       model,
       messages,
-      // 图片轮多一个 recognizedQuestion 字段、深挖轮解说更长，留足输出额度
-      max_tokens: input.mode === 'paper' ? 2600 : input.image ? 900 : input.mode === 'deepdive' ? 1100 : 700,
+      // 双方法一步不跳：24 行板书 + 每行 note 语音句 + say 全量串联重复
+      // 一遍，输出量数倍于旧一问一答；整卷还要每题完整抄录。额度留足，
+      // 防讲到第二种方法或整卷后半被截断成无法解析的 JSON。
+      max_tokens: input.mode === 'paper' ? 6000
+        : input.mode === 'interrupt' ? 1800
+        : input.mode === 'deepdive' ? 3000
+        : input.image ? 4500 : 4000,
       temperature: 0.3,
     }),
     signal: AbortSignal.timeout(60_000), // 上游挂死不拖住请求；超时按上游失败不扣额度
