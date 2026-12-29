@@ -40,43 +40,90 @@ export class ModelAdapter {
   }
 }
 
-// 自由落体题引导脚本（样品第 2 题）：不直接给答案，一步步引导，板书逐笔写。
+// 自由落体题引导脚本（样品第 2 题）：按真老师思路一轮只推一步，不照本宣科——
+// 首轮问题引入+生活场景+一个可答小问题；后续每轮先承接学生回答（肯定/纠偏）
+// 再推导一步并讲清与上一步的关系；收尾先口诀+迁移小问，答完才结束。
+// say 是口语话术（短句、停顿、提问），板书只写关键词/算式不抄 say，
+// note 写推理理由（为什么这一步、与上一步关系），不复述板书。
 export const MOCK_SCRIPT = [
   {
-    say: '先想一想：「第2秒内」是从第几秒到第几秒？我先在板书上画时间轴。',
+    say: '先别急着套公式。这题最容易错的，不是计算，是没分清时间段。'
+      + '想象一块橡皮从桌边掉下去，旁边放个秒表。你觉得题目问的第2秒内这一段，是从第几秒到第几秒？',
     boardCommands: [
-      { type: 'text', text: '第2秒：1秒到2秒', x: 30, y: 18, size: 46, color: 'blue', regionId: 'second2' },
+      { type: 'text', text: '第2秒内=?', x: 30, y: 18, size: 46, color: 'blue', regionId: 'second2',
+        note: '先分清问的是哪一段时间，时间段错了后面全错' },
       { type: 'timeline', x: 60, y: 118, length: 380, size: 46, color: 'ink',
         ticks: [{ at: 0, label: '0秒' }, { at: 0.5, label: '1秒' }, { at: 1, label: '2秒' }],
         segments: [{ from: 0, to: 0.5, color: 'green' }, { from: 0.5, to: 1, color: 'blue' }] },
     ],
     nodeRefs: ['second2'], expectAnswer: true, done: false,
     accept: ['1', '一', '1秒到2秒', '第一秒末'],
-    hint: '看时间轴蓝段：第 2 秒内是 1 秒末到 2 秒末这一段，不是前 2 秒。',
+    hint: '先别急，卡在时间段这一步很正常。题目只要其中一段，不是前2秒整段。'
+      + '看时间轴的蓝段，再想想：这一段是从第几秒到第几秒？',
   },
   {
-    say: '对。自由落体下落高度用哪个公式？写出来看看。',
+    say: '对，你抓住了，就是后面那一段。时间段分清了，下一步才轮到算路程。'
+      + '橡皮是越掉越快的。你还记得由静止下落时，高度和时间的平方有什么关系吗？',
     boardCommands: [
-      { type: 'formula', text: 'h=½gt^2', x: 30, y: 196, size: 46, color: 'blue', regionId: 'formula' },
+      { type: 'formula', text: 'h=½gt^2', x: 30, y: 196, size: 46, color: 'blue', regionId: 'formula',
+        note: '由静止越掉越快，平均速度是末速度的一半，所以有½；时间越久速度越大，所以有平方' },
     ],
     nodeRefs: ['formula'], expectAnswer: true, done: false,
-    accept: ['h', '½', 'gt', '二分之一'],
-    hint: '由静止下落，h 等于二分之一 g t 的平方。不懂点板书上的公式，我详细讲。',
+    accept: ['h', '½', 'gt', '二分之一', '平方'],
+    hint: '没关系，先不背公式。想想橡皮越掉越快，时间变成两倍，路程会比两倍还多。'
+      + '由静止下落，高度和时间的平方有什么关系？',
   },
   {
-    say: '好。g 取 10，前 2 秒一共落多少？前 1 秒呢？两个相减就是第 2 秒内的。',
+    say: '对，就是它。刚才这个式子，算的是从松手到某一刻的总路程。'
+      + '所以我们先算到第2秒末这一整段。g 取十，前两秒一共落了多少米？',
     boardCommands: [
-      { type: 'text', text: '20-5=15米', x: 30, y: 262, size: 46, color: 'red' },
+      { type: 'formula', text: 'h₂=½×10×2²', x: 30, y: 262, size: 46, color: 'blue',
+        note: '先求前2秒的总路程，后面才能从里面切出第2秒那一段' },
     ],
     nodeRefs: ['formula', 'second2'], expectAnswer: true, done: false,
-    accept: ['15', '二十', '20'],
-    hint: '前 2 秒：½×10×4=20 米；前 1 秒：½×10×1=5 米。相减得多少？',
+    accept: ['20', '二十'],
+    hint: '就差代入了。把时间换成两秒、g 换成十，再算一遍：前两秒一共落了多少米？',
   },
   {
-    say: '答对了，第 2 秒内落 15 米，选 C。记住：第 n 秒内要用前 n 秒减前 n−1 秒。',
+    say: '对，二十米。不过这是整段的，题目只要后面那一段。'
+      + '所以还得把前一秒那段算出来，一会儿扣掉。照同样的办法，前一秒落了多少米？',
     boardCommands: [
-      { type: 'text', text: '选C✓', x: 330, y: 262, size: 46, color: 'red' },
-      { type: 'circle', x: 320, y: 252, w: 170, h: 64, color: 'red' },
+      { type: 'formula', text: 'h₁=½×10×1²', x: 30, y: 328, size: 46, color: 'blue',
+        note: '和上一步同一个式子，只换时间；算出前1秒，才能从总路程里扣掉它' },
+    ],
+    nodeRefs: ['formula', 'second2'], expectAnswer: true, done: false,
+    accept: ['5', '五'],
+    hint: '和上一步一模一样，只是时间换成一秒。照同样的办法，前一秒落了多少米？',
+  },
+  {
+    say: '对，五米。现在两段都有了。整段减去前面那段，剩下的正好是题目问的那一段。'
+      + '那二十减五，等于多少米？',
+    boardCommands: [
+      { type: 'text', text: '20−5=?', x: 30, y: 394, size: 46, color: 'red',
+        note: '上两步分别算出整段和前段，相减剩下的就是第2秒内那一段' },
+    ],
+    nodeRefs: ['formula', 'second2'], expectAnswer: true, done: false,
+    accept: ['15', '十五'],
+    hint: '前面两段都算出来了，别急。整段是二十米，扣掉前面五米，剩下多少米？',
+  },
+  {
+    say: '对，十五米，选 C。记住一句口诀：第几秒内，就用前几秒，减去它前面那一秒。'
+      + '那我换个问法，要是问第3秒内，你会用哪两个总路程相减？',
+    boardCommands: [
+      { type: 'text', text: '第n秒内=前n−前(n−1)', x: 30, y: 460, size: 40, color: 'red',
+        note: '把这道题的做法抽成口诀，换成第几秒都照这个减法走' },
+    ],
+    nodeRefs: [], expectAnswer: true, done: false,
+    accept: ['前3', '前三', '45', '25'],
+    hint: '差一点。口诀里是前几秒，减它前面那一秒。换成第3秒内，该用哪两个总路程相减？',
+  },
+  {
+    say: '对，就是前三秒减前两秒。记住：第几秒内，前几秒减前面那一秒。'
+      + '下次碰到这种问法，先分时间段，再相减，就不会错了。',
+    boardCommands: [
+      { type: 'text', text: '15m·选C✓', x: 330, y: 526, size: 46, color: 'red',
+        note: '结论与选项对上，收尾只留结果和口诀' },
+      { type: 'circle', x: 320, y: 516, w: 220, h: 64, color: 'red' },
     ],
     nodeRefs: [], expectAnswer: false, done: true,
     accept: [], hint: '',
@@ -95,7 +142,18 @@ export const DEMO_RECORDED_IMAGE_TURN = {
   demo: true,
 };
 
-/** 本地模拟讲解：无网/演示/测试用，不耗额度。答对推进、答错给提示不推进。 */
+/**
+ * 学生回答是否命中本步可接受答案。纯数字答案按独立数字匹配，
+ * 避免「15」误命中「5」、「15米」误当首轮的「1」。
+ */
+export function answerMatches(answer, accept) {
+  const text = String(answer ?? '');
+  return (accept ?? []).some((a) => (/^\d+$/.test(a)
+    ? new RegExp(`(?<!\\d)${a}(?!\\d)`).test(text)
+    : text.includes(a)));
+}
+
+/** 本地模拟讲解：无网/演示/测试用，不耗额度。答对推进、答错先肯定对处再纠偏提示、不推进。 */
 export class MockTutorAdapter extends ModelAdapter {
   constructor(script = MOCK_SCRIPT) {
     super();
@@ -110,7 +168,7 @@ export class MockTutorAdapter extends ModelAdapter {
     const cur = this.script[this.step];
     // 学生在回答当前步的问题：答错给提示停在本步，答对才推进到下一步
     if (answer && cur?.expectAnswer && cur.accept.length
-        && !cur.accept.some((a) => answer.includes(a))) {
+        && !answerMatches(answer, cur.accept)) {
       return { say: cur.hint, boardCommands: [], nodeRefs: cur.nodeRefs, expectAnswer: true, done: false, hint: true, step: this.step };
     }
     if (this.step < this.script.length - 1) this.step += 1;

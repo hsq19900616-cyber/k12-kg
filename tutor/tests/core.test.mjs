@@ -10,7 +10,7 @@ import {
 import { DeepDiveStack } from '../src/core/deepdive.js';
 import { RootCauseSession, classifyError, ERROR_CATEGORIES } from '../src/core/rootcause.js';
 import { ProfileStore, MemoryStorage } from '../src/core/profile.js';
-import { MockTutorAdapter, RemoteAdapter } from '../src/core/model.js';
+import { MockTutorAdapter, RemoteAdapter, MOCK_SCRIPT, answerMatches } from '../src/core/model.js';
 import {
   formatLicenseKey, validateLicenseKey, activateLocal, getActivation,
   deactivateLocal, verifyWithServer,
@@ -325,19 +325,62 @@ test('ProfileStore：掌握度升降与衰减、薄弱排行、根源分布、�
 });
 
 // ---------- 模型适配器 ----------
-test('MockTutorAdapter：自由落体引导对话，答错给提示不推进，板书指令可建计划', async () => {
+test('MockTutorAdapter：老师思路一轮一步——首轮场景引入、承接推导、口诀迁移收尾', async () => {
+  // 结构断言：首轮问题引入+生活场景+一个小问，不念定义不堆公式
+  const [firstStep] = MOCK_SCRIPT;
+  assert.match(firstStep.say, /橡皮.*秒表/); // 贴近生活的直观场景
+  assert.match(firstStep.say, /第2秒内/);
+  assert.ok(!firstStep.say.includes('h=½gt^2'), '首轮不堆公式');
+  assert.ok(!/定义是|公式为/.test(firstStep.say), '首轮不念定义');
+  for (const step of MOCK_SCRIPT) {
+    const questions = (step.say.match(/？/g) ?? []).length;
+    assert.equal(questions, step.done ? 0 : 1, `每轮只问一个问题：${step.say}`);
+    if (step.hint) assert.equal((step.hint.match(/？/g) ?? []).length, 1, `提示只重问一个：${step.hint}`);
+    for (const cmd of step.boardCommands.filter((c) => c.text)) {
+      assert.ok(cmd.text.length <= 20, `板书只写关键词/算式：${cmd.text}`);
+      assert.ok(!step.say.includes(cmd.text), `say 不照读板书：${cmd.text}`);
+      assert.ok(cmd.note && cmd.note !== cmd.text, `note 是推理理由：${cmd.text}`);
+      assert.ok(!step.say.includes(cmd.note), `note 不抄 say：${cmd.note}`);
+    }
+  }
+  // 后续每轮先承接肯定，再推导；收尾先口诀+迁移小问（未 done），答完才结束
+  assert.ok(MOCK_SCRIPT.slice(1).every((s) => s.say.startsWith('对')), '后续轮先承接肯定学生回答');
+  const transfer = MOCK_SCRIPT.at(-2);
+  assert.match(transfer.say, /口诀/);
+  assert.match(transfer.say, /第3秒内/); // 迁移小问换情境
+  assert.deepEqual([transfer.expectAnswer, transfer.done], [true, false]);
+  const final = MOCK_SCRIPT.at(-1);
+  assert.match(final.say, /记住/);
+  assert.deepEqual([final.expectAnswer, final.done], [false, true]);
+  // 纯数字答案独立匹配，不误命中
+  assert.equal(answerMatches('15米', ['5']), false);
+  assert.equal(answerMatches('5米', ['5']), true);
+  assert.equal(answerMatches('15', ['1']), false);
+
+  // 全程走一遍：答错给提示不推进，答对一步步推进到迁移收尾
   const mock = new MockTutorAdapter();
   const first = await mock.tutorTurn();
   assert.match(first.say, /第2秒内/);
   assert.ok(buildBoardPlan(first.boardCommands).regions.some((r) => r.regionId === 'second2'));
   const hint = await mock.tutorTurn({ studentAnswer: '不知道' });
   assert.equal(hint.hint, true);
+  assert.match(hint.say, /不是前2秒整段/); // 纠偏但不报答案
   const second = await mock.tutorTurn({ studentAnswer: '1秒到2秒' });
   assert.ok(second.boardCommands.some((c) => c.regionId === 'formula'));
-  await mock.tutorTurn({ studentAnswer: 'h=½gt²' });
-  const last = await mock.tutorTurn({ studentAnswer: '15米' });
+  const h2 = await mock.tutorTurn({ studentAnswer: 'h=½gt²' });
+  assert.match(h2.say, /前两秒一共/);
+  const h1 = await mock.tutorTurn({ studentAnswer: '20米' });
+  assert.match(h1.say, /前一秒落了多少/);
+  const wrongNum = await mock.tutorTurn({ studentAnswer: '15米' }); // 15 不误命中 5
+  assert.equal(wrongNum.hint, true);
+  const sub = await mock.tutorTurn({ studentAnswer: '5米' });
+  assert.match(sub.say, /二十减五/);
+  const mnemonic = await mock.tutorTurn({ studentAnswer: '15米' });
+  assert.match(mnemonic.say, /十五米，选 C/);
+  assert.equal(mnemonic.done, false); // 先迁移小问，不立刻结束
+  const last = await mock.tutorTurn({ studentAnswer: '前3秒减前2秒' });
   assert.equal(last.done, true);
-  assert.match(last.say, /选 C/);
+  assert.match(last.say, /记住/);
   const node = await mock.explainNode('formula');
   assert.equal(node.title, '自由落体位移公式');
 });

@@ -65,7 +65,7 @@ test('完整流程：看题→语音引导→逐笔板书同步→公式深挖�
   let sync;
   const voice = new VoiceIO({
     env: {}, // Node 无原生语音接口 → 模拟模式，接口与真模式一致
-    mockText: ['1秒到2秒', 'h等于二分之一gt的平方', '15米'],
+    mockText: ['1秒到2秒', 'h等于二分之一gt的平方', '20米', '5米', '15米', '前3秒减前2秒'],
     onInterrupt: () => sync?.interrupt('listen'),
   });
   assert.equal(voice.mode, 'mock');
@@ -137,7 +137,7 @@ test('完整流程：看题→语音引导→逐笔板书同步→公式深挖�
   const turn2 = await tutor.tutorTurn({ studentAnswer: answer1 });
   assert.equal(relay.requests[1].body.studentAnswer, '1秒到2秒', '语音识别文本送达讲解轮');
   assert.equal(relay.requests[1].body.image, undefined, '后续轮次不重发图片（成本控制）');
-  assert.match(turn2.say, /公式/);
+  assert.match(turn2.say, /时间的平方/); // 口语提问，不照读板书公式
   assert.deepEqual(turn2.nodeRefs, ['formula']);
 
   // ---------- 3+4. 逐笔板书同步中点公式深挖：停笔停说 → 层层下钻 → 返回续写 ----------
@@ -169,25 +169,45 @@ test('完整流程：看题→语音引导→逐笔板书同步→公式深挖�
   turnLog.onStrokeHook = null;
   const spoken2 = await playing2.finish();
   assert.deepEqual(turnLog.unlocks, ['formula'], '续写写完公式区域解锁');
-  assert.deepEqual(spoken2.map((r) => [r.text, r.status]), [
-    [playing2.segs[0].text, 'interrupted'],
-    [playing2.segs[0].text, 'done'], // 恢复后该段从头重说
-    [playing2.segs[1].text, 'done'],
-  ], '插话/深挖后重说被打断段，其余段顺序朗读');
+  assert.equal(spoken2[0].status, 'interrupted', '被打断段先以 interrupted 收尾');
+  assert.deepEqual(spoken2.slice(1).map((r) => r.text),
+    playing2.segs.map((seg) => seg.text), '恢复后从被打断段重说，其余段顺序朗读');
+  assert.ok(spoken2.slice(1).every((r) => r.status === 'done'));
 
-  // 继续语音引导到讲完
+  // 继续语音引导：一轮只推一步（前2秒→前1秒→相减→口诀迁移→收尾）
   const answer2 = await voice.startListen(() => {}, () => {});
   assert.match(answer2, /二分之一/);
   const turn3 = await tutor.tutorTurn({ studentAnswer: answer2 });
+  assert.match(turn3.say, /前两秒一共/);
   await (await playTurn(turn3)).finish();
 
   const answer3 = await voice.startListen(() => {}, () => {});
-  assert.equal(answer3, '15米');
+  assert.equal(answer3, '20米');
   const turn4 = await tutor.tutorTurn({ studentAnswer: answer3 });
-  assert.equal(turn4.done, true);
-  assert.match(turn4.say, /15 米，选 C/);
+  assert.match(turn4.say, /前一秒落了多少/);
   await (await playTurn(turn4)).finish();
-  assert.equal(relay.requests.length, 4, '全程只回放 4 轮录制响应，无真实 API 调用');
+
+  const answer4 = await voice.startListen(() => {}, () => {});
+  assert.equal(answer4, '5米');
+  const turn5 = await tutor.tutorTurn({ studentAnswer: answer4 });
+  assert.match(turn5.say, /二十减五/);
+  await (await playTurn(turn5)).finish();
+
+  const answer5 = await voice.startListen(() => {}, () => {});
+  assert.equal(answer5, '15米');
+  const turn6 = await tutor.tutorTurn({ studentAnswer: answer5 });
+  assert.match(turn6.say, /十五米，选 C/);
+  assert.match(turn6.say, /口诀/);
+  assert.deepEqual([turn6.expectAnswer, turn6.done], [true, false], '结论后先迁移小问，不立刻结束');
+  await (await playTurn(turn6)).finish();
+
+  const answer6 = await voice.startListen(() => {}, () => {});
+  assert.equal(answer6, '前3秒减前2秒');
+  const turn7 = await tutor.tutorTurn({ studentAnswer: answer6 });
+  assert.equal(turn7.done, true);
+  assert.match(turn7.say, /记住/);
+  await (await playTurn(turn7)).finish();
+  assert.equal(relay.requests.length, 7, '全程只回放 7 轮录制响应，无真实 API 调用');
   profile.recordAnswer('p-free-fall', true);
   assert.ok(profile.getMastery('p-free-fall') > 50, '物理题答对，自由落体掌握度上升');
 
@@ -247,7 +267,7 @@ test('流程分支：语音答错给提示不推进；变式没过回炉；跳�
   const hint = await tutor.tutorTurn({ studentAnswer: wrong });
   assert.equal(hint.hint, true);
   assert.equal(hint.step, 0, '答错不推进');
-  assert.match(hint.say, /不是前 2 秒/);
+  assert.match(hint.say, /不是前2秒整段/);
   const right = await voice.startListen(() => {}, () => {});
   const next = await tutor.tutorTurn({ studentAnswer: right });
   assert.equal(next.step, 1, '答对推进到公式步');

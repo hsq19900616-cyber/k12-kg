@@ -1,0 +1,338 @@
+<!-- TYPICAL:START 典型题型：中高考20年全部题型，每型3题，讲解判分逐笔板书 -->
+<style>
+#typicalPage{width:100%;padding-left:0;padding-right:0;box-sizing:border-box}
+#typicalPage .typwrap{width:100%;padding:clamp(10px,2vw,28px) clamp(12px,2.4vw,40px) 120px;box-sizing:border-box}
+#typicalPage .typhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+#typicalPage .typhead h2{margin:0;font-size:clamp(22px,3vw,36px)}
+#typicalPage .typhead span{color:var(--muted,#4A5751);font-size:clamp(14px,1.4vw,19px)}
+#typicalPage .typback{border:1px solid var(--line,#E3DED2);background:#fff;border-radius:12px;padding:10px 16px;font-weight:700;font-size:16px}
+.typentry{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:linear-gradient(120deg,#0C5B4C,#12805F);color:#fff;border:0;border-radius:18px;padding:clamp(16px,2vw,26px);margin:14px 0;cursor:pointer;box-sizing:border-box}
+.typentry b{font-size:clamp(19px,2.4vw,28px);display:block}
+.typentry span{opacity:.92;font-size:clamp(14px,1.5vw,19px);line-height:1.6}
+.typentry .typgo{margin-left:auto;font-size:30px;font-weight:700}
+#typicalPage .typchips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#typicalPage .typchips button{border:1px solid var(--line,#E3DED2);background:#fff;border-radius:999px;padding:9px 16px;font-size:clamp(14px,1.3vw,18px);font-weight:600;cursor:pointer}
+#typicalPage .typchips button.on{background:#182420;color:#fff;border-color:#182420}
+#typicalPage .typsearch{width:100%;box-sizing:border-box;border:1px solid var(--line,#E3DED2);border-radius:14px;padding:14px 16px;font-size:17px;background:#fff}
+#typicalPage .typgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:clamp(10px,1.4vw,20px);width:100%;margin-top:14px}
+#typicalPage .typcard{background:#fff;border:1px solid var(--line,#E3DED2);border-radius:18px;padding:18px;text-align:left;cursor:pointer;width:100%;box-sizing:border-box}
+#typicalPage .typcard b{font-size:clamp(17px,1.8vw,23px);display:block;line-height:1.45}
+#typicalPage .typcard .typmeta{color:#0C5B4C;font-weight:700;font-size:14px;margin-bottom:6px}
+#typicalPage .typcard p{color:var(--muted,#4A5751);line-height:1.65;margin:8px 0 0;font-size:15px}
+#typicalPage .typcard .typdone{margin-top:10px;font-size:14px;font-weight:700;color:#B25B00}
+#typicalPage .typdetail{background:#fff;border:1px solid var(--line,#E3DED2);border-radius:20px;padding:clamp(16px,2.4vw,34px);width:100%;box-sizing:border-box}
+#typicalPage .typdetail h3{margin:4px 0 10px;font-size:clamp(21px,2.8vw,34px);line-height:1.4}
+#typicalPage .typmethod{background:#FFF7E8;border:1px solid #F0D9A8;border-radius:14px;padding:14px 18px;line-height:1.8;font-size:clamp(15px,1.5vw,19px)}
+#typicalPage .typq{border-top:1px solid var(--line,#E3DED2);margin-top:22px;padding-top:18px}
+#typicalPage .typq .typstem{font-size:clamp(17px,1.9vw,23px);line-height:1.75;font-weight:600;white-space:pre-wrap}
+#typicalPage .typopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:10px;margin-top:14px}
+#typicalPage .typopts button{background:#F8F6F0;border:2px solid var(--line,#E3DED2);border-radius:14px;padding:14px 16px;text-align:left;font-size:clamp(15px,1.6vw,20px);line-height:1.6;cursor:pointer;white-space:pre-wrap}
+#typicalPage .typopts button.right{background:#E4EFEA;border-color:#0C5B4C;color:#0C5B4C;font-weight:700}
+#typicalPage .typopts button.wrong{background:#FDECE8;border-color:#D9481F;color:#B03018;font-weight:700}
+#typicalPage .typwhy{display:none;margin-top:14px;background:#EEF5F1;border-radius:14px;padding:14px 18px;line-height:1.8;font-size:clamp(15px,1.5vw,19px)}
+#typicalPage .typwhy.show{display:block}
+#typicalPage .typboardbtn{margin-top:12px;background:#182420;color:#fff;border:0;border-radius:12px;padding:12px 20px;font-size:16px;font-weight:700;cursor:pointer}
+#typicalPage .typboard{display:none;margin-top:12px;background:#12312A;color:#F5F1E6;border-radius:16px;padding:20px 22px;min-height:120px}
+#typicalPage .typboard.show{display:block}
+#typicalPage .typboard .tbline{font-size:clamp(18px,2.2vw,28px);line-height:1.9;letter-spacing:.04em;white-space:pre-wrap;min-height:1.9em}
+#typicalPage .typboard .tbnote{color:#F2C879;font-size:15px;margin-top:10px}
+#typicalPage .typscore{font-size:clamp(16px,1.8vw,22px);font-weight:800;color:#0C5B4C;margin-top:16px}
+#typicalPage .typteacher{background:linear-gradient(180deg,#E4EFEA,#F7FBF8);border:1.5px solid #B9D6C8;border-radius:16px;padding:16px 20px;margin:14px 0}
+#typicalPage .typteacher h4{font-size:clamp(18px,2.1vw,24px);margin:0 0 6px;color:#0C5B4C}
+#typicalPage .typteacher p{line-height:1.9;font-size:clamp(15px,1.55vw,19px);margin:10px 0}
+#typicalPage .typteacher p b{color:#7A3B12}
+#typicalPage .typteacher .typkoujue{background:#FFF7E8;border-radius:12px;padding:12px 16px;font-weight:700}
+</style>
+<script>
+(function(){
+var DATA=__TYPICAL_DATA__;
+var SUBJECTS=["全部","语文","数学","英语","物理","化学","生物","地理","历史","道德与法治"];
+var state={subject:"全部",exam:"全部",kw:"",cur:null,answers:{}};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function voiceBar(text,label){
+  return '<div class="typvoicebar"><button type="button" data-voice-text="'+esc(text)+'" aria-label="语音朗读'+esc(label||"讲解")+'">🔊 语音讲解</button><button type="button" class="stop" data-voice-stop="1">停止</button></div>';
+}
+/* 老师带学叙事：不照本宣科念要点。先提问、给生活类比，再用因为/所以/先/再把
+   method/board/why 串成推导，中间停顿让学生先猜，最后落一句口诀。
+   页面可见区块与 data-voice-text 共用同一套话术，数据本身不变。 */
+function sent(s){return String(s==null?"":s).trim().replace(/[。；;]+$/,"")}
+function becauseWhy(s){s=sent(s);return /^因为/.test(s)?s:"因为"+s}
+function lifeExample(subject,topic){
+  var rules=[
+    [/分数|小数|百分数|百分|比例|比和比例/,"就像分一块蛋糕、调一杯果汁：先看整体被分成了几份、你拿的是其中几份，份数和整体对上了，数才不会写反"],
+    [/方程|等式|不等式/,"就像一架天平：两边要保持平衡，你在一边加了什么、另一边也得跟着变，解题就是一步步把未知数单独留在一边"],
+    [/函数|坐标|图像/,"就像出租车计价、也像水龙头放水：一个量变了，另一个量跟着变，先看清谁带着谁变，规律就藏在变化里"],
+    [/三角|圆|几何|图形|面积|体积|周长|角|平行|垂直/,"就像搭积木、量操场：先摸清边和角长什么样、位置关系怎样，再谈大小，图看懂了公式才有地方落"],
+    [/概率|统计|平均|数据|频数/,"就像摸球抽奖：先数清一共有多少种情况、你关心的占几种，再谈可能性，只盯着想要的结果最容易猜错"],
+    [/负数|有理数|相反数|绝对值/,"就像看温度计、记欠账：零上零下、欠多少还多少，先分清方向再看大小，符号其实就是方向"],
+    [/数列|规律|周期|找规律/,"就像排队报数：先盯住重复出现的那一小段，周期找到了，后面再长也能推出来"],
+    [/诗|词|意象|抒情|散文/,"就像拍照选景：作者挑哪个景、用什么词，就是把心情藏在画面里，先看画面再读心情"],
+    [/文言|古文|实词|虚词|翻译/,"就像读一条古代短信：先抓谁做了什么、省略了谁，再把古词换成今天的话，意思就通了"],
+    [/小说|人物|情节|叙事|名著/,"就像追剧破案：先看人物想要什么、遇到了什么阻碍，情节为什么这样转，答案都埋在前文里"],
+    [/阅读|理解|信息|说明|议论|论述/,"就像看说明书找线索：先找作者的结论，再回原文找证据，证据对得上，选项才站得住"],
+    [/作文|写作|表达|修辞|成语|病句|词语|语言运用/,"就像搭房子再装修：先有骨架和顺序，再挑词句，顺序乱了，再漂亮的词也撑不起来"],
+    [/时态|过去|现在|将来|完成时|进行时/,"就像翻时间轴上的照片：先定这件事发生在什么时候，再选动词的样子，时间定错，形式就全错"],
+    [/单词|词汇|拼写|词义/,"就像给超市货架贴标签：词不是孤立背的，要连着它常出现的场景一起记，用的时候才拿得出来"],
+    [/完形|七选五|阅读理解/,"就像看寻宝地图：先看路标词和上下文，空缺处要填什么，前后文早就给了提示"],
+    [/语法|从句|句型|非谓语|被动|主谓|定语|状语|宾语/,"就像拼积木：先找句子的主干是谁做什么，再看修饰的零件挂在哪，主干不倒，句子就不乱"],
+    [/听力|口语|交际|对话/,"就像打电话听重点：不用每个词都听清，先抓时间、地点、数字和态度，关键信息到手就能答"],
+    [/电|电路|电压|电流|电阻/,"就像家里的水管：电压像水压、电流像水流、电阻像水管粗细，水压推着水流走，管子越细流得越慢"],
+    [/光|镜|透镜|折射|反射|成像/,"就像拿手电筒照镜子：光走直线、碰到镜面就拐弯，先画出光的路线，像在哪就清楚了"],
+    [/声|音|振动/,"就像敲桌子：桌子在抖你才听得见，声音是振动传过来的，抖得快慢决定音调高低"],
+    [/浮力|压强|压力/,"就像游泳和雪地走路：水托着你、雪鞋摊开重量，先看接触面和排开多少，再谈力有多大"],
+    [/力|运动|速度|加速度|牛顿|摩擦|惯性/,"就像推购物车：推多重、地面多涩、车多沉，决定它怎么动，先定对象再看受力，别一上来套公式"],
+    [/热|温度|物态|内能|熔化|汽化/,"就像冰、水和水蒸气互相变：加热先看温度到没到临界点，状态变了，样子和性质都跟着变"],
+    [/功|功率|能量|机械|杠杆|滑轮/,"就像搬箱子上楼：搬多重、搬多高、搬多快是三回事，分清了再算就不会混"],
+    [/酸|碱|盐|pH|中和/,"就像柠檬汁碰上小苏打：酸和碱见面会互相抵消，先看谁多谁少，再看最后剩什么"],
+    [/溶液|溶解|浓度|饱和/,"就像冲一杯糖水：水多少、糖多少、化没化完，决定它甜不甜、还能不能再加糖"],
+    [/原子|分子|元素|周期表|化学式|化合价/,"就像用积木搭模型、看说明书：原子是零件，化学式是图纸，先数清零件个数再谈性质"],
+    [/燃烧|氧气|氧化|反应|方程式|质量守恒/,"就像拆积木再重搭：原子一个没少、只是换了组合，所以方程式两边要配平，蜡烛烧完也不是凭空消失"],
+    [/金属|锈|腐蚀|置换/,"就像铁钉在潮湿处生锈：谁更活泼谁先被氧化，先排活泼顺序，反应往哪走就有了方向"],
+    [/实验|制取|检验|气体制备/,"就像在厨房按菜谱做菜：步骤顺序、火候和检查方法都不能乱，乱了结果就不可信"],
+    [/细胞/,"就像一座小工厂、也像一座城市：每个结构都有自己的岗位，先分清谁管什么，再看它们怎么配合"],
+    [/光合|呼吸|蒸腾/,"就像厨房做饭又发电：植物白天造食物、时时刻刻在呼吸，先分清原料和产物，过程就顺了"],
+    [/遗传|基因|变异|DNA|染色体/,"就像翻家族相册、照着食谱做菜：特征一代代传，食谱改了一点，成品就可能不一样"],
+    [/生态|食物链|环境|种群|群落/,"就像小区邻里关系：谁吃谁、谁帮谁，一环动了整条链都受影响，不能只看单个生物"],
+    [/人体|消化|循环|神经|免疫|血液|心脏/,"就像身体里的快递系统：消化负责拆包、血液负责运输、神经负责传消息，先分工再看配合"],
+    [/地图|等高线|经纬|方向|比例尺|地形图/,"就像从天上俯看一段楼梯：线越密坡越陡，先看图例和方向，再定位你要找的地方"],
+    [/气候|天气|降水|气温|季风/,"就像出门前看天穿衣：冷暖干湿不是凭感觉，是纬度、海陆和地形一起决定的，先找原因再记特点"],
+    [/河流|地形|山地|平原|水文/,"就像树枝分叉、水往低处流：地势高低决定河流方向，先看地形再谈河流特点"],
+    [/地球|自转|公转|昼夜|季节|太阳/,"就像拿手电筒照一个转动的陀螺：转一圈是昼夜、绕一圈是四季，先分清哪种运动造成哪种现象"],
+    [/区域|国家|城市|农业|工业|交通/,"就像拼拼图、也像开店选址：位置、资源和交通决定它适合做什么，先定位再分析"],
+    [/战争|战役|统一|分裂|起义/,"就像一盘棋局：先看双方力量和关键一步，胜负往往在转折点上定下来，不能只记结果"],
+    [/改革|变法|制度|科举|变革/,"就像学校改校规、家里装修：先看旧规矩哪里行不通，再看新办法动了谁的利益、带来了什么变化"],
+    [/文化|科技|发明|交流|丝绸之路/,"就像接力传话、带特产远行：东西传到哪里、被怎样改造，交流从来不是单方向的"],
+    [/法律|宪法|权利|义务|法治/,"就像玩游戏先定规则、借东西要还：权利和义务是一对的，规则保护每个人，也约束每个人"],
+    [/经济|市场|消费|生产|分配|价格/,"就像去菜市场买菜：价格涨跌背后是供需在动，先看谁在生产、谁在消费，再谈分配公不公平"],
+    [/政治|制度|政府|民主|国家|政党/,"就像班级分工：谁负责什么、互相怎样监督，先分清主体和职责，再评价制度好不好"],
+    [/逻辑|思维|哲学|矛盾|实践|认识/,"就像破案找证据：先分清概念、再看推理站不站得住，结论要经得起事实检验"],
+    [/道德|责任|价值|文化|理想|人生/,"就像邻里相处：先想这件事影响了谁、该承担什么，再谈选择对不对"]];
+  for(var i=0;i<rules.length;i++)if(rules[i][0].test(topic))return rules[i][1];
+  var bySubj={"数学":"就像去超市结账：先看清数量关系再算，关系对了，计算只是最后一步",
+    "语文":"就像听一个人讲故事：先听清他讲了什么、为什么这样讲，再谈感受",
+    "英语":"就像和外国朋友聊天：先听懂语境和时间，再选词和句式",
+    "物理":"就像观察身边的日常现象：先定对象、看过程、查条件，再用规律解释",
+    "化学":"就像在厨房里看变化：先看物质变成了什么，再追问为什么",
+    "生物":"就像观察一盆花一只宠物：先看结构，再想它这样长有什么用",
+    "地理":"就像看一张地图规划出行：先定位，再看周围环境怎样影响它",
+    "历史":"就像翻一本家庭相册：按时间一页页看，前因后果就连起来了",
+    "道德与法治":"就像在集体里生活：先分清谁和谁有关系、各自该做什么",
+    "思想政治":"就像在集体里生活：先分清主体、关系和依据，再下判断"};
+  return bySubj[subject]||"就像处理生活里的一件小事：先看清问题，再一步步想办法";
+}
+function askFirst(subject,title){
+  var q={"数学":"数量之间到底谁跟谁有关系？先猜关系，再动手算",
+    "语文":"作者为什么这样写？证据藏在哪一句里",
+    "英语":"这句话是在什么时间、什么语境里说的",
+    "物理":"对象是谁、过程怎样变、条件有没有变",
+    "化学":"物质发生了什么变化、生成了什么新东西",
+    "生物":"结构是什么、功能是什么、过程顺序怎样",
+    "地理":"它在哪里、为什么在那里、和周围有什么关系",
+    "历史":"事情发生在什么时候、为什么发生、后来改变了什么",
+    "道德与法治":"谁和谁有关系、各自的权利义务和依据是什么",
+    "思想政治":"主体是谁、观点是什么、材料依据在哪里"}[subject]||"这一章到底要解决什么问题";
+  return "来，今天我们不背书，先想一想。做「"+title+"」这类题，先别急着选答案，先问自己一句："+q+"？在心里先猜一个答案，猜错没关系，带着问题往下听，思路才跟得上。";
+}
+function mnemonic(subject,title){
+  var m={"数学":"先看关系再算数，符号单位别漏步","语文":"先抓词句再谈情，证据回扣原文中",
+    "英语":"先看语境定形式，再读全句验搭配","物理":"先定对象和过程，公式条件一起看",
+    "化学":"先看物质与条件，方程式里守恒算","生物":"先分结构与功能，过程顺序别颠倒",
+    "地理":"先定位再看要素，因果链条连起来","历史":"先排时间找背景，再看影响和评价",
+    "道德与法治":"先分主体与关系，观点材料要对应","思想政治":"先分主体与关系，观点材料要对应"}[subject]||"先想为什么，再下结论";
+  return "最后把这类题收成一句口诀，记住它：「"+title+"」——"+m+"。下次遇到同类题，先念口诀定方向，再动手。";
+}
+function methodTalk(t){
+  var lead=["先做第一步","再往前推一步","接着","最后收口","再补一步"];
+  var gloss=["因为第一步定位对了，后面才不会乱，所以先把题干条件看清，别凭印象选",
+    "你看，这一步是接着上一步往下走的，所以每一步都要回扣题干，不能跳",
+    "停一停，你先猜这一步最容易被哪个选项带偏？……猜完再往下，因为错项往往就埋在这里",
+    "所以定案前先核对一遍，结论和题干对得上，才算真的做完",
+    "因为条件一变判断就跟着变，所以回头检查不是多余的"];
+  return t.method.map(function(m,i){
+    return lead[Math.min(i,lead.length-1)]+"："+sent(m)+"。"+gloss[Math.min(i,gloss.length-1)]+"。";
+  }).join("");
+}
+function trapTalk(t){
+  var trap={"数学":"只算不验、漏了单位或取值范围","语文":"只凭语感、不回原文找证据",
+    "英语":"只看单个词、不看时态和上下文","物理":"套公式不看条件、对象和过程没定清",
+    "化学":"只记现象、不看物质和反应条件","生物":"把结构和功能混为一谈、过程顺序记反",
+    "地理":"不定位就下结论、因果链条断一截","历史":"只记事件不看背景、评价一边倒",
+    "道德与法治":"观点和材料对不上、主体分不清"}[t.subject]||"凭印象选、跳过核对";
+  return "再说说这类题最容易错在哪："+trap+"。为什么会错？因为题目把条件藏在细节里，你一跳步，错项看起来反而最顺眼。所以越是觉得眼熟，越要停一停回扣题干，先分清再定案。";
+}
+function teacherParts(t){
+  return [
+    {h:"先想一想",t:askFirst(t.subject,t.type)+"这类题换个材料、换个说法，本质考的还是同一件事，所以先抓本质，不要被表面吓住。"},
+    {h:"生活里这样看",t:"打个比方，"+lifeExample(t.subject,t.type+" "+t.intro+" "+t.method.join(" "))+"。把这个画面记住，做题时就知道先看什么了。"},
+    {h:"一步步推",t:"做这类题不要一上来就选，跟着老师一步步来。"+methodTalk(t)+"下面三道题就是拿来验证这套思路的，先自己做，再对老师的推导。"},
+    {h:"停一停，你先猜",t:"讲到这里停一停，你先猜：这类题的错项最喜欢在哪一步设陷阱？……想好了吗？往下听，和你猜的是不是同一个坑。"},
+    {h:"易错为什么错",t:trapTalk(t)},
+    {h:"一句口诀",t:mnemonic(t.subject,t.type),koujue:true}];
+}
+function teacherText(t){
+  return teacherParts(t).map(function(p){return p.t}).join("");
+}
+function questionTalk(t,q,oi){
+  var right="ABCD"[q.a],mine="ABCD"[oi];
+  var head=oi===q.a
+    ?"题目解析。先停一停想想，你选的"+mine+"为什么站得住？……对了，答对了。"+becauseWhy(q.why)+"。所以这题不是靠眼熟选对的，而是每一步都回扣了题干。"
+    :"题目解析。你选了"+mine+"，先停一停想想，它和题干哪里对不上？……正确答案是"+right+"。为什么？"+becauseWhy(q.why)+"。所以错不在粗心两个字，而是中间有一步判断偏了，下次先定位、再推导、最后核对。";
+  return head+mnemonic(t.subject,t.type);
+}
+function boardTalk(t,q){
+  var lead=["老师先写第一行","再往下写","接着写","最后落笔"];
+  var gloss=["因为先定位，后面的推导才有方向","所以这一步是接着上一行推出来的，不是凭空跳出来的",
+    "停一停，你先猜下一行该写什么？……猜完再看老师写的，因为自己先想一遍才记得住",
+    "所以结论要回扣题干核对一遍，对得上才定案"];
+  var lines=q.board.map(function(b,i){
+    var j=Math.min(i,lead.length-1);
+    return lead[j]+"："+sent(b)+"。"+gloss[j]+"。";
+  }).join("");
+  return "板书讲解。来，我们不照着念，一步步写。题目问："+sent(q.q)+"。先停一停，你先猜第一步该抓什么？……好，"+lines
+    +"为什么这样走得通？"+becauseWhy(q.why)+"。"+mnemonic(t.subject,t.type);
+}
+function prog(){try{return JSON.parse(localStorage.getItem("typicalProgress")||"{}")}catch(e){return{}}}
+function saveProg(p){try{localStorage.setItem("typicalProgress",JSON.stringify(p))}catch(e){}}
+var page=document.createElement("main");
+page.id="typicalPage";page.className="page";
+page.innerHTML='<div class="typwrap"><div class="typhead"><button class="typback" id="typBack">← 返回</button><h2>典型题型</h2><span id="typCount"></span></div><div id="typBody"></div></div>';
+document.body.insertBefore(page,document.querySelector(".bottomnav"));
+var totalQ=DATA.reduce(function(n,t){return n+t.questions.length},0);
+document.getElementById("typCount").textContent="中高考20年全部题型 · "+DATA.length+" 型 · 每型3题 · 共 "+totalQ+" 题";
+var lastFrom="path";
+function openTypical(from){lastFrom=from||"path";window.showPage("typical")}
+document.getElementById("typBack").onclick=function(){
+  if(state.cur){state.cur=null;renderList();window.scrollTo({top:0});return}
+  window.showPage(lastFrom);
+};
+var prevShow=window.showPage;
+window.showPage=function(name){
+  if(name==="typical"){var _cur=document.querySelector(".page.active");var _map={homePage:"home",lecturePage:"lecture",pathPage:"path",labPage:"lab",typicalPage:"typical",textbookPage:"textbook",minePage:"mine",studyPage:"study",photoPage:"photo",voicePage:"voice",mistakesPage:"mistakes",friendsPage:"friends",parentPage:"parent",badgesPage:"badges"};if(_cur&&_map[_cur.id])lastFrom=_map[_cur.id];
+    document.querySelectorAll(".page").forEach(function(x){x.classList.toggle("active",x.id==="typicalPage")});
+    document.querySelectorAll("[data-nav]").forEach(function(b){b.classList.toggle("on",b.dataset.nav==="typical")});
+    window.scrollTo({top:0,behavior:"instant"});try{history.replaceState(null,"","#typical")}catch(e){}
+    if(!state.cur)renderList();
+    return;
+  }
+  return prevShow(name);
+};
+function entryBtn(from){
+  var b=document.createElement("button");b.className="typentry";b.type="button";
+  b.innerHTML="<span><b>典型题型 · 全部题型每型3题</b><span>中高考20年题型全覆盖："+DATA.length+" 型 "+totalQ+" 题，带讲解、判分、逐笔板书</span></span><span class=\"typgo\">›</span>";
+  b.onclick=function(){openTypical(from)};
+  return b;
+}
+function mountEntries(){
+  var path=document.getElementById("pathPage");
+  if(path&&!path.querySelector(".typentry")){
+    var wrap=path.querySelector(".appwrap")||path;
+    var body=document.getElementById("pathBody");
+    if(body&&body.parentNode===wrap)wrap.insertBefore(entryBtn("path"),body);else wrap.appendChild(entryBtn("path"));
+  }
+  var lec=document.getElementById("lecturePage");
+  if(lec&&!lec.querySelector(".typentry")){
+    var head=lec.querySelector(".pagehead");
+    var btn=entryBtn("lecture");
+    if(head&&head.nextSibling)lec.insertBefore(btn,head.nextSibling);else lec.appendChild(btn);
+  }
+}
+function filtered(){
+  return DATA.filter(function(t){
+    if(state.subject!=="全部"&&t.subject!==state.subject)return false;
+    if(state.exam!=="全部"&&String(t.exam).indexOf(state.exam)<0)return false;
+    if(state.kw&&(t.type+t.subject+t.intro).indexOf(state.kw)<0)return false;
+    return true;
+  });
+}
+function renderList(){
+  var body=document.getElementById("typBody"),p=prog(),list=filtered();
+  var html='<input class="typsearch" id="typSearch" placeholder="搜题型，比如：追赶、完形、浮力、材料解析" value="'+esc(state.kw)+'">';
+  html+='<div class="typchips">'+SUBJECTS.map(function(s){
+    var n=s==="全部"?DATA.length:DATA.filter(function(t){return t.subject===s}).length;
+    return '<button data-subj="'+s+'" class="'+(state.subject===s?"on":"")+'">'+s+" "+n+"</button>"}).join("")+"</div>";
+  html+='<div class="typchips">'+["全部","中考","高考"].map(function(s){
+    return '<button data-exam="'+s+'" class="'+(state.exam===s?"on":"")+'">'+(s==="全部"?"中高考全部":s)+"</button>"}).join("")+"</div>";
+  html+='<div style="color:#4A5751;font-weight:600;margin:2px 0 8px">共 '+list.length+' 型</div>';
+  html+='<div class="typgrid">'+list.map(function(t){
+    var i=DATA.indexOf(t),done=p[t.subject+"|"+t.type];
+    return '<button class="typcard" data-typ="'+i+'"><div class="typmeta">'+esc(t.subject)+" · "+esc(t.exam)+" · "+esc(t.freq)+"</div><b>"+esc(t.type)+"</b><p>"+esc(t.intro)+"</p>"+(done?'<div class="typdone">已做对 '+done+"/3 题</div>":"")+"</button>";
+  }).join("")+"</div>";
+  if(!list.length)html+='<p style="padding:24px;font-size:18px">没找到这个题型，换个词搜。</p>';
+  body.innerHTML=html;
+  var si=document.getElementById("typSearch");
+  si.oninput=function(){state.kw=si.value.trim();var pos=si.selectionStart;renderList();var n=document.getElementById("typSearch");n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}};
+  body.querySelectorAll("[data-subj]").forEach(function(b){b.onclick=function(){state.subject=b.dataset.subj;renderList()}});
+  body.querySelectorAll("[data-exam]").forEach(function(b){b.onclick=function(){state.exam=b.dataset.exam;renderList()}});
+  body.querySelectorAll("[data-typ]").forEach(function(b){b.onclick=function(){state.cur=DATA[+b.dataset.typ];state.answers={};renderDetail();window.scrollTo({top:0})}});
+}
+function renderDetail(){
+  var t=state.cur,body=document.getElementById("typBody");
+  var parts=teacherParts(t);
+  var teacherHtml='<div class="typteacher"><h4>老师带学：这类题的思路</h4>'
+    +voiceBar(parts.map(function(p){return p.t}).join(""),"题型老师带学讲解")
+    +parts.map(function(p){
+      return '<p'+(p.koujue?' class="typkoujue"':"")+'><b>'+esc(p.h)+'：</b>'+esc(p.t)+"</p>";
+    }).join("")+"</div>";
+  var html='<div class="typdetail"><div class="typmeta" style="color:#0C5B4C;font-weight:700">'+esc(t.subject)+" · "+esc(t.exam)+" · "+esc(t.freq)+"</div><h3>"+esc(t.type)+"</h3>"
+    +teacherHtml
+    +'<p style="line-height:1.8;font-size:17px;color:#4A5751">'+esc(t.intro)+'</p>'
+    +'<div class="typmethod"><b>方法速查（跟老师走完再对照）：</b><br>'+t.method.map(function(m,i){return (i+1)+". "+esc(m)}).join("<br>")+"</div>";
+  t.questions.forEach(function(q,qi){
+    html+='<div class="typq"><div class="typstem">第'+(qi+1)+"题："+esc(q.q)+'</div><div class="typopts">'+q.options.map(function(o,oi){
+      return '<button data-q="'+qi+'" data-o="'+oi+'">'+"ABCD"[oi]+". "+esc(o)+"</button>"}).join("")+'</div><div class="typwhy" id="typWhy'+qi+'"></div><button class="typboardbtn" data-board="'+qi+'">逐笔板书讲这题</button>'
+      +voiceBar(boardTalk(t,q),"板书老师讲解")
+      +'<div class="typboard" id="typBoard'+qi+'"></div></div>';
+  });
+  html+='<div class="typscore" id="typScore"></div></div>';
+  body.innerHTML=html;
+  body.querySelectorAll("[data-q]").forEach(function(b){b.onclick=function(){answer(+b.dataset.q,+b.dataset.o)}});
+  body.querySelectorAll("[data-board]").forEach(function(b){b.onclick=function(){playBoard(+b.dataset.board)}});
+}
+function answer(qi,oi){
+  var t=state.cur,q=t.questions[qi];
+  if(state.answers[qi]!=null)return;
+  state.answers[qi]=oi;
+  var btns=document.querySelectorAll('[data-q="'+qi+'"]');
+  btns.forEach(function(b){
+    var o=+b.dataset.o;
+    if(o===q.a)b.classList.add("right");else if(o===oi)b.classList.add("wrong");
+    b.disabled=true;
+  });
+  var why=document.getElementById("typWhy"+qi);
+  var talk=questionTalk(t,q,oi);
+  why.innerHTML="<b>老师思路：</b>"+esc(talk)
+    +voiceBar(talk,"题目解析");
+  why.classList.add("show");
+  var done=Object.keys(state.answers).length;
+  if(done===3){
+    var right=t.questions.filter(function(qq,i){return state.answers[i]===qq.a}).length;
+    var p=prog();p[t.subject+"|"+t.type]=right;saveProg(p);
+    document.getElementById("typScore").textContent="这个题型做完：答对 "+right+"/3 题。"+(right===3?"全对，换下一个题型。":"错的题点「逐笔板书讲这题」看一遍再走。");
+  }
+}
+var boardTimer=null;
+function playBoard(qi){
+  var q=state.cur.questions[qi],box=document.getElementById("typBoard"+qi);
+  box.classList.add("show");
+  if(window.__voiceExplain)window.__voiceExplain(boardTalk(state.cur,q));
+  box.innerHTML=q.board.map(function(){return '<div class="tbline"></div>'}).join("")+'<div class="tbnote">老师逐笔写：先猜下一步，再看老师落笔；每一步都回扣题干。</div>';
+  var lines=box.querySelectorAll(".tbline"),li=0,ci=0;
+  if(boardTimer)clearInterval(boardTimer);
+  boardTimer=setInterval(function(){
+    if(li>=q.board.length){clearInterval(boardTimer);boardTimer=null;return}
+    var text=q.board[li];
+    ci++;
+    lines[li].textContent=text.slice(0,ci)+(ci<text.length?"▌":"");
+    if(ci>=text.length){li++;ci=0}
+  },55);
+  box.scrollIntoView({behavior:"smooth",block:"center"});
+}
+mountEntries();
+setTimeout(mountEntries,600);
+window.__typicalAPI={types:DATA.length,questions:totalQ,
+  teacherText:function(i){return teacherText(DATA[i||0])},
+  subjects:SUBJECTS.slice(1).map(function(s){return{subject:s,types:DATA.filter(function(t){return t.subject===s}).length}}),
+  open:openTypical};
+})();
+</script>
+<!-- TYPICAL:END -->

@@ -1,0 +1,174 @@
+<!-- VOICEALL:START 所有讲解/分析统一语音：听澜云端优先、本地回退、带停止 -->
+<style>
+.voicebar-all{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.voicebar-all button{border:1.5px solid #0C5B4C;background:#E4EFEA;color:#0C5B4C;border-radius:999px;
+ padding:9px 16px;font-size:15px;font-weight:700;cursor:pointer;min-height:42px}
+.voicebar-all button.voice-stop-all{border-color:#C9C2B2;background:#fff;color:#4A5751}
+.voicebar-all .voice-msg-all{font-size:13px;color:#4A5751}
+.tbvoicebar,.typvoicebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.tbvoicebar button,.typvoicebar button{border:1.5px solid #0C5B4C;background:#E4EFEA;color:#0C5B4C;
+ border-radius:999px;padding:9px 16px;font-size:15px;font-weight:700;cursor:pointer;min-height:42px}
+.tbvoicebar button.stop,.typvoicebar button.stop{border-color:#C9C2B2;background:#fff;color:#4A5751}
+</style>
+<script>
+(function(){
+"use strict";
+function clean(t){
+  return String(t||"")
+    .replace(/🔊|⏸|▶|🎯|📝|📈|⚠|✓|✗|›|▌/g," ")
+    .replace(/\s+/g," ").trim();
+}
+function speak(text){
+  text=clean(text);
+  if(!text)return false;
+  if(window.__speakText)return window.__speakText(text);
+  if("speechSynthesis" in window){
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);u.lang="zh-CN";
+    speechSynthesis.speak(u);return true;
+  }
+  return false;
+}
+function stop(){
+  if(window.__stopSpeak)window.__stopSpeak();
+  if("speechSynthesis" in window)speechSynthesis.cancel();
+}
+window.__voiceExplain=speak;
+window.__voiceStop=stop;
+
+function textOf(el){
+  if(!el)return "";
+  var c=el.cloneNode(true);
+  c.querySelectorAll("button,script,style,.voicebar-all,.tbvoicebar,.typvoicebar").forEach(function(x){x.remove()});
+  return clean(c.textContent);
+}
+/* 动态讲解区自动语音：不照本宣科逐句念原文，改老师带学串联——
+   先提问、因为/所以串推导、停顿先猜、最后口诀收口。
+   教材/典型题型的显式 data-voice-text 已是老师话术，不走这里；
+   已含老师话术标记或本就是讲题叙事的文本原样朗读，避免二次加工。 */
+function narrate(text,label){
+  text=clean(text);
+  if(!text)return text;
+  if(/老师带学|你先猜|一句口诀/.test(text))return text;
+  if(label==="讲题讲解"||label==="板书这一步")return text;
+  var parts=text.split(/(?<=[。！？!?；;])\s*/).map(function(s){
+    return s.trim().replace(/[。；;]+$/,"");
+  }).filter(function(s){return s.length>1});
+  var head=(label?label+"。":"")+"来，我们不照着念，一步步想。先问自己：这一步到底在说什么、依据在哪里？";
+  if(parts.length<2){
+    return head+"先看："+parts.join("")+"。停一停，你先猜为什么会这样？……因为依据对上了，所以结论才站得住。最后记住一句口诀：先找依据，再下结论。";
+  }
+  var lead=["先看第一点","再往前推一步","接着看","然后","最后收口"];
+  var gloss=["因为它是后面判断的起点，所以先弄清它在说什么",
+    "你看，它和上一点是连着的，所以不要孤立地记",
+    "停一停，你先猜它和前面有什么关系？……猜完再往下，因为分清关系才不会被带偏",
+    "所以每一步都要回扣依据，不能跳",
+    "所以结论要核对一遍再定案"];
+  var body=parts.map(function(p,i){
+    var j=Math.min(i,lead.length-1);
+    return lead[j]+"："+p+"。"+gloss[j]+"。";
+  }).join("");
+  return head+body+"最后记住一句口诀：先找依据，再下结论。";
+}
+function makeBar(getText,label){
+  var bar=document.createElement("div");
+  bar.className="voicebar-all";bar.setAttribute("data-voice-all","1");
+  var b=document.createElement("button");b.type="button";
+  b.textContent="🔊 语音讲解";b.setAttribute("aria-label","语音朗读"+(label||"讲解"));
+  var s=document.createElement("button");s.type="button";s.className="voice-stop-all";
+  s.textContent="停止";s.setAttribute("aria-label","停止朗读");
+  var m=document.createElement("span");m.className="voice-msg-all";m.setAttribute("role","status");
+  b.onclick=function(){
+    var t=typeof getText==="function"?getText():getText;
+    m.textContent=speak(narrate(t,label))?"正在朗读（云端听澜或本地语音）":"这台设备不支持语音朗读，请看文字";
+  };
+  s.onclick=function(){stop();m.textContent="已停止朗读"};
+  bar.appendChild(b);bar.appendChild(s);bar.appendChild(m);
+  return bar;
+}
+window.__voiceBar=makeBar;
+
+/* 显式按钮：data-voice-text / data-voice-stop（教材、典型题型等模块用） */
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("[data-voice-text]");
+  if(b){speak(b.getAttribute("data-voice-text"));return}
+  var s=e.target.closest&&e.target.closest("[data-voice-stop]");
+  if(s)stop();
+});
+
+/* 动态讲解/分析区自动加语音条：题目解析、根源、深挖、薄弱、报告、错题、板书步 */
+var TARGETS=[
+  ["#kpDetail","知识点讲解"],["#feedback","题目解析"],["#rootcause","根源分析"],
+  ["#deepBox","公式深挖讲解"],["#report","薄弱分析"],["#parentCard","家长报告"],
+  ["#planCard","学习计划"],["#boardStepNote","板书这一步"],["#say","讲题讲解"]
+];
+function decorateTargets(){
+  TARGETS.forEach(function(pair){
+    var el=document.querySelector(pair[0]);
+    if(!el)return;
+    var bar=el.parentNode&&el.parentNode.querySelector(
+      ':scope > .voicebar-all[data-for="'+pair[0]+'"]');
+    var hasText=textOf(el).length>=8;
+    if(!hasText){if(bar)bar.remove();return}
+    if(bar)return;
+    bar=makeBar(function(){return textOf(document.querySelector(pair[0]))},pair[1]);
+    bar.setAttribute("data-for",pair[0]);
+    el.parentNode.insertBefore(bar,el.nextSibling);
+  });
+  document.querySelectorAll("#mistakeList .mistake").forEach(function(el){
+    if(el.querySelector(":scope > .voicebar-all"))return;
+    if(textOf(el).length<8)return;
+    el.appendChild(makeBar(function(){return textOf(el)},"错题根源分析"));
+  });
+}
+
+/* 实验台：步骤/误差分析/配套练习解析/数据提示等区块按标题加语音 */
+var LAB_HEADS=/步骤引导|误差分析|易错点分析|配套练习|数据记录表|原理动画演示/;
+function decorateLab(){
+  var lab=document.getElementById("labPage");
+  if(!lab)return;
+  lab.querySelectorAll("h3").forEach(function(h){
+    if(!LAB_HEADS.test(h.textContent))return;
+    var sec=h.closest("section")||h.parentElement;
+    if(!sec||sec.querySelector(":scope > .voicebar-all"))return;
+    var bar=makeBar(function(){return textOf(sec)},h.textContent.trim());
+    h.insertAdjacentElement("afterend",bar);
+  });
+  /* 配套练习逐题解析、数据错误提示 */
+  lab.querySelectorAll("p").forEach(function(p){
+    var t=p.textContent||"";
+    if(!/^(答对了。|正确答案|✓ 数据检查通过)/.test(t.trim())&&!/数据错误提示/.test(t))return;
+    var host=p.parentElement;
+    if(!host||host.querySelector(':scope > .voicebar-all[data-quiz-why="1"]'))return;
+    var bar=makeBar(function(){return textOf(p)},"题目解析");
+    bar.setAttribute("data-quiz-why","1");
+    p.insertAdjacentElement("afterend",bar);
+  });
+  lab.querySelectorAll('[role="alert"]').forEach(function(el){
+    if(el.querySelector(":scope > .voicebar-all"))return;
+    if(!/数据错误提示|重复|异常|偏离/.test(el.textContent))return;
+    el.appendChild(makeBar(function(){return textOf(el)},"数据错误分析"));
+  });
+}
+
+var queued=false;
+function decorate(){
+  if(queued)return;queued=true;
+  requestAnimationFrame(function(){queued=false;decorateTargets();decorateLab()});
+}
+decorate();
+setTimeout(decorate,600);setTimeout(decorate,1600);
+new MutationObserver(function(muts){
+  for(var i=0;i<muts.length;i++){
+    var m=muts[i];
+    /* 自己插入语音条引起的变动不重复触发 */
+    var onlyBars=[].every.call(m.addedNodes,function(n){
+      return n.nodeType!==1||n.classList.contains("voicebar-all")});
+    if(m.addedNodes.length&&onlyBars&&!m.removedNodes.length)continue;
+    decorate();return;
+  }
+}).observe(document.body,{childList:true,subtree:true});
+window.__voiceAllAPI={speak:speak,stop:stop,decorate:decorate,textOf:textOf,narrate:narrate};
+})();
+</script>
+<!-- VOICEALL:END -->
