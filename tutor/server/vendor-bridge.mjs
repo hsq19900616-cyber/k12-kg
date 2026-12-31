@@ -7,10 +7,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { buildPrompt } from './vendor/openmaic/generation/src/prompts/loader.ts';
-import { formatAgentsForPrompt } from './vendor/openmaic/generation/src/prompt-formatters.ts';
-import { calculateNextReview } from './vendor/openlingo/srs.ts';
-import { CHAT_SYSTEM_PROMPT } from './vendor/openlingo/prompts/chat-system.ts';
+import { buildPrompt } from './vendor/openmaic/generation/src/prompts/loader.js';
+import { formatAgentsForPrompt } from './vendor/openmaic/generation/src/prompt-formatters.js';
+import { calculateNextReview } from './vendor/openlingo/srs.js';
+import { CHAT_SYSTEM_PROMPT } from './vendor/openlingo/prompts/chat-system.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const VENDOR = path.join(HERE, 'vendor');

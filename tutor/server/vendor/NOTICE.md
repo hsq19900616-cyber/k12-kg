@@ -13,9 +13,9 @@ are copied unmodified from the named commits; adapter code lives in
 | StoryCraft | cn-vhql/StoryCraft | 89c91ec | MIT | TextGenerator._build_prompt/_parse_response -> story_text |
 | OpenLingo | pretzelai/openlingo | 88b1408 | MIT | lib/srs.ts -> POST /brain/srs; chat-system prompt -> lingo_turn |
 
-Notes: OpenMAIC `generation/src/*.js` are symlinks to the vendored `.ts`
-files so Node type-stripping resolves upstream `.js` import specifiers
-without editing upstream source. StoryCraft's httpx dependency is stubbed
+Notes: vendored `.ts` sources are kept verbatim; beside each is a `.js`
+transpiled copy (types stripped only, logic unchanged) that the runtime
+imports, so Node versions without type-stripping do not crash on TS syntax. StoryCraft's httpx dependency is stubbed
 in the adapter (only its prompt/parse logic runs; model calls stay in
 relay.mjs). Full upstream apps (Next.js/Streamlit/Manim rendering) are not
 vendored; the core modules above execute at runtime.
