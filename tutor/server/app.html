@@ -4052,14 +4052,23 @@ renderStudy();
   if(engine!=='cloud')return null;
   const stored=(localStorage.getItem('usbTutorServerBase')||'').trim().replace(/\/+$/,'');const base=/^https?:\/\/[^\s]+$/i.test(stored)?stored:'https://k12-kg-production.up.railway.app';if(stored!==base)localStorage.setItem('usbTutorServerBase',base);
   const token=localStorage.getItem('usbTutorServerToken')||'';
-  return (base&&token)?{base:base,token:token}:null}
+  return base?{base:base,token:token}:null} // 未登录游客也走听澜（服务器限流限额），不再直接机器人声
+ function primeCloudAudio(){ // iOS: 用户手势内先解锁同一Audio元素，异步拿到mp3后才不会被拒播回退机器人
+   try{const a=singleAudio();if(a.__primed)return;a.__primed=true;
+     a.muted=true;a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+     const p=a.play();if(p&&p.then)p.then(()=>{a.pause();a.muted=false}).catch(()=>{a.muted=false});
+     else{a.pause();a.muted=false}}catch(e){}}
+ document.addEventListener('pointerdown',primeCloudAudio,{once:true});
+ document.addEventListener('click',primeCloudAudio,{once:true});
  async function fetchTtsBlob(text,seq){
-   const cfg=cloudTtsConfig();if(!cfg)throw new Error('未登录');
+   const cfg=cloudTtsConfig();if(!cfg)throw new Error('云端语音未开通');
    const ctrl=new AbortController();cloudAbort=ctrl;
    try{
-     const r=await fetch(cfg.base+'/tts',{method:'POST',
-       headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.token},
+     const doFetch=tok=>fetch(cfg.base+'/tts',{method:'POST',
+       headers:Object.assign({'Content-Type':'application/json'},tok?{'Authorization':'Bearer '+tok}:{}),
        body:JSON.stringify({text:text.slice(0,800)}),signal:ctrl.signal});
+     let r=await doFetch(cfg.token);
+     if(r.status===401&&cfg.token)r=await doFetch(''); // 登录过期先走游客听澜，不回退机器人
      if(!r.ok){let msg='云端语音返回 '+r.status;
        try{const d=await r.json();msg=d.message||d.error||msg}catch(e){}
        throw new Error(msg)}
@@ -4112,7 +4121,7 @@ renderStudy();
    const sentences=splitSentences(text);if(!sentences.length){if(onDone)onDone();return false}
    const full=(kind?cheer(kind):'')+sentences.join('');
    if(full===lastSpoken&&speakingNow){if(onDone)onDone();return false} // 同一段连点不叠、不重开
-   haltCurrent();speakDoneCb=onDone||null;                 // 先停旧，再开新（同步，防叠声核心）
+   haltCurrent();primeCloudAudio();speakDoneCb=onDone||null; // 先停旧，再开新（同步，防叠声核心）
    const seq=++speakSeq;lastSpoken=full;
    const queue=splitSentences(full);
    const useCloud=!!cloudTtsConfig();

@@ -1965,6 +1965,7 @@ export function createRelayServer(opts = {}) {
     ...(opts.rateLimits ?? {}),
   };
   const buckets = new Map();
+  const guestTtsChars = new Map(); // 游客听澜每日字数（按IP，内存）
   function rateLimited(key, max) {
     const now = Date.now();
     let b = buckets.get(key);
@@ -2289,8 +2290,8 @@ export function createRelayServer(opts = {}) {
         const hasToken = /^Bearer\s+/i.test(req.headers.authorization ?? '');
         const user = authenticate(req);
         if (hasToken && !user) return fail(401, '登录已过期，请重新登录');
-        if (!user && requireAuth) return fail(401, '请先登录');
-        const retry = rateLimited(`tts:${user?.username ?? ip}`, rl.tts);
+        // 游客也走听澜（限流+每日字数上限防刷），否则未登录直接本地机器人声
+        const retry = rateLimited(`tts:${user?.username ?? ip}`, user ? rl.tts : Math.min(rl.tts, 20));
         if (retry) return fail(429, '请求过于频繁，请稍后再试', { 'Retry-After': String(retry) });
         if (!speechifyApiKey && !speechifyFetchImpl) {
           return send(503, {
@@ -2300,6 +2301,20 @@ export function createRelayServer(opts = {}) {
           });
         }
         const input = await readJson(req);
+        if (!user) {
+          const cap = Math.max(0, Number(opts.ttsGuestDayChars
+            ?? process.env.TTS_GUEST_DAY_CHARS) || 5000);
+          const day = new Date().toISOString().slice(0, 10);
+          const key = `${day}|${ip}`;
+          const used = guestTtsChars.get(key) || 0;
+          const len = String(input?.text ?? '').length;
+          if (cap > 0 && used + len > cap) {
+            return send(402, { error: '游客云端语音今日额度用完', fallback: 'local',
+              message: '游客听澜额度用完，登录后继续听澜' });
+          }
+          guestTtsChars.set(key, used + len);
+          if (guestTtsChars.size > 10000) guestTtsChars.clear();
+        }
         if (user && quotaInfo(user).expired) {
           return send(402, { error: '账号已到期，云端语音暂停', fallback: 'local',
             message: '账号已到期，已回退本地语音；续费后恢复听澜' });
