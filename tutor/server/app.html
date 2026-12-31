@@ -8331,4 +8331,133 @@ window.__examAPI={
 })();
 </script>
 <!-- EXAM:END -->
+<!-- 模型选择 + 扫码填 API：注入「我的」设置；密钥只提交服务器加密存，页面不回显 -->
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const BASE_KEY='usbTutorServerBase',TOKEN_KEY='usbTutorServerToken';
+  const DEFAULT_BASE='https://k12-kg-production.up.railway.app';
+  function base(){const v=(localStorage.getItem(BASE_KEY)||'').trim().replace(/\/+$/,'');return /^https?:\/\/[^\s]+$/i.test(v)?v:DEFAULT_BASE}
+  function token(){return localStorage.getItem(TOKEN_KEY)||''}
+  let data=null,pollTimer=null,fillProvider='';
+  const box=document.createElement('div');
+  box.className='serverbox';box.id='modelBox';box.style.marginTop='12px';
+  box.innerHTML=
+    '<div class="setrow" style="border-top:0"><div>模型</div><span class="tag" id="modelState">—</span></div>'+
+    '<div class="field" style="margin-top:2px"><label>用哪个模型</label>'+
+    '<select id="modelPref" aria-label="用哪个模型"><option value="auto">自动切换（免费优先）</option></select></div>'+
+    '<div id="modelList"></div>'+
+    '<div class="serverbtns"><button id="modelScanBtn">扫码填 API</button>'+
+    '<button id="modelRefreshBtn">刷新</button></div>'+
+    '<div id="modelQr" style="display:none;text-align:center;margin-top:10px"></div>'+
+    '<div id="modelFill" style="display:none;margin-top:10px">'+
+      '<div class="field"><label id="modelFillName">API 密钥</label>'+
+      '<input id="modelKeyInput" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="粘贴密钥" style="text-transform:none"></div>'+
+      '<div class="field"><label>模型名（可不填）</label>'+
+      '<input id="modelNameInput" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="不填用默认" style="text-transform:none"></div>'+
+      '<div class="field" id="modelUrlWrap" style="display:none"><label>Cloudflare 地址</label>'+
+      '<input id="modelUrlInput" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://api.cloudflare.com/client/v4/accounts/账号ID/ai/v1/chat/completions" style="text-transform:none"></div>'+
+      '<div class="serverbtns"><button id="modelKeySave">保存</button><button id="modelKeyCancel">取消</button></div>'+
+    '</div>'+
+    '<div class="servermsg" id="modelMsg"></div>';
+  const mine=$('minePage');
+  if(!mine)return;
+  const serverBox=mine.querySelector('.serverbox');
+  if(serverBox&&serverBox.parentNode)serverBox.parentNode.insertBefore(box,serverBox.nextSibling);
+  else mine.querySelector('.appwrap').appendChild(box);
+  function msg(t){$('modelMsg').textContent=t||''}
+  async function api(path,opts){
+    const r=await fetch(base()+path,Object.assign({headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()}},opts||{}));
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||('服务器返回 '+r.status));
+    return d;
+  }
+  function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  function render(){
+    if(!data)return;
+    const sel=$('modelPref'),cur=data.pref.mode==='provider'?data.pref.providerId:'auto';
+    sel.innerHTML='<option value="auto">自动切换（免费优先）</option>'+
+      data.providers.map(p=>'<option value="'+esc(p.id)+'">只用 '+esc(p.label)+'</option>').join('');
+    sel.value=cur;
+    const own=data.providers.filter(p=>p.ownKeyConfigured).length;
+    $('modelState').textContent=cur==='auto'?'自动切换':'只用一家';
+    $('modelList').innerHTML=data.providers.map(p=>{
+      const st=p.ownKeyConfigured?'我的 API 已填':(p.serverConfigured?'服务器可用':'未填');
+      return '<div class="setrow" style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0">'+esc(p.label)+
+        (p.vision?'':'<span> · 不能看图</span>')+'</div>'+
+        '<span class="tag" style="white-space:nowrap">'+st+'</span>'+
+        '<button class="smallbtn" data-modelfill="'+esc(p.id)+'">填 API</button>'+
+        (p.ownKeyConfigured?'<button class="smallbtn" data-modeldel="'+esc(p.id)+'">删除</button>':'')+
+        '</div>';
+    }).join('');
+    box.querySelectorAll('[data-modelfill]').forEach(b=>b.onclick=()=>openFill(b.dataset.modelfill));
+    box.querySelectorAll('[data-modeldel]').forEach(b=>b.onclick=async()=>{
+      try{data=await api('/models/key/delete',{method:'POST',body:JSON.stringify({providerId:b.dataset.modeldel})});render();msg('已删除')}
+      catch(e){msg(e.message)}
+    });
+    if(own)msg('');
+  }
+  async function load(){
+    if(!token()){$('modelState').textContent='先登录';msg('先登录');return}
+    try{data=await api('/models');render()}
+    catch(e){$('modelState').textContent='未连上';msg(e.message)}
+  }
+  function openFill(id){
+    fillProvider=id;
+    const p=data&&data.providers.find(x=>x.id===id);
+    $('modelFillName').textContent=(p?p.label:id)+' API 密钥';
+    $('modelUrlWrap').style.display=id==='cloudflare'?'block':'none';
+    $('modelKeyInput').value='';$('modelNameInput').value='';$('modelUrlInput').value='';
+    $('modelFill').style.display='block';
+    $('modelKeyInput').focus();
+  }
+  $('modelPref').onchange=async()=>{
+    const v=$('modelPref').value;
+    try{
+      data=await api('/models/pref',{method:'POST',body:JSON.stringify(
+        v==='auto'?{mode:'auto'}:{mode:'provider',providerId:v})});
+      render();msg(v==='auto'?'已改自动切换':'已改只用这一家');
+    }catch(e){msg(e.message);load()}
+  };
+  $('modelRefreshBtn').onclick=load;
+  $('modelKeyCancel').onclick=()=>{$('modelKeyInput').value='';$('modelFill').style.display='none'};
+  $('modelKeySave').onclick=async()=>{
+    const keyEl=$('modelKeyInput');
+    try{
+      data=await api('/models/key',{method:'POST',body:JSON.stringify({
+        providerId:fillProvider,apiKey:keyEl.value,
+        model:$('modelNameInput').value.trim(),url:$('modelUrlInput').value.trim()})});
+      keyEl.value='';$('modelFill').style.display='none';render();msg('已保存');
+    }catch(e){keyEl.value='';msg(e.message)}
+  };
+  $('modelScanBtn').onclick=async()=>{
+    if(!token()){msg('先登录');return}
+    try{
+      msg('正在生成二维码…');
+      const d=await api('/models/key-pair/create',{method:'POST',body:'{}'});
+      const qrBox=$('modelQr');qrBox.style.display='block';
+      const qr=qrcode(0,'M');qr.addData(base()+d.fillPath);qr.make();
+      qrBox.innerHTML=qr.createImgTag(7,14,'扫码填 API 二维码')+
+        '<div class="servermsg">手机扫码填 API，'+Math.round((d.ttlSec||300)/60)+' 分钟内有效</div>';
+      msg('等待扫码…');
+      clearInterval(pollTimer);
+      const deadline=d.expiresAt||(Date.now()+(d.ttlSec||300)*1000);
+      pollTimer=setInterval(async()=>{
+        if(Date.now()>deadline){clearInterval(pollTimer);msg('二维码已过期，重新点扫码填 API');return}
+        try{
+          const p=await api('/models/key-pair/poll?pairId='+encodeURIComponent(d.pairId));
+          if(p.status==='done'){clearInterval(pollTimer);qrBox.style.display='none';await load();msg('已保存')}
+          else if(p.status==='expired'){clearInterval(pollTimer);msg('二维码已过期，重新点扫码填 API')}
+        }catch(e){/* 网络抖动继续轮询 */}
+      },2000);
+    }catch(e){msg(e.message)}
+  };
+  document.addEventListener('click',e=>{
+    if(e.target.closest&&e.target.closest('[data-go="mine"]'))setTimeout(load,300);
+  });
+  window.__modelSettings={load,state:()=>data};
+  if(token())load();
+})();
+</script>
+
 </body></html>

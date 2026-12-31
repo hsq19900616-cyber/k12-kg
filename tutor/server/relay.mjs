@@ -1,5 +1,9 @@
 // 自有服务器中转：U盘/体验版程序 -> 本服务 -> 模型厂商。
-// 模型密钥只从服务器环境变量读（DEEPSEEK_API_KEY），绝不进 U盘、绝不硬编码、绝不记录日志。
+// 多模型自动切换：免费优先（Gemini -> 豆包 -> 通义 -> 百度 -> 腾讯 ->
+// Groq -> SambaNova -> 魔搭 -> OpenRouter -> NVIDIA -> Cohere -> 智谱 ->
+// Cerebras试用 -> Cloudflare -> HuggingFace -> 硅基流动），全部免费的限流/
+// 额度用完/报错后最后才用付费 DeepSeek。
+// 模型密钥只从服务器环境变量读，绝不进 U盘、绝不硬编码、绝不记录日志。
 //
 // 接口：
 //   GET  /health          -> {ok:true, model}（浅检查，向后兼容）
@@ -34,19 +38,83 @@
 //   POST /tts             (Bearer token) {text} -> audio/mpeg（Speechify 听澜
 //                         tinglan / simba-3.5）；未配置 SPEECHIFY_API_KEY 时
 //                         503 {fallback:'local'}，客户端明示回退本地语音。
+//   GET  /models          (Bearer token) 模型列表+本人选择（只回是否已填，
+//                         绝不回显任何 API 密钥）
+//   POST /models/pref     {mode:'auto'|'provider', providerId?} 选自动切换或指定一家
+//   POST /models/key      {providerId, apiKey, model?, url?} 本机填自己的 API
+//                         （AES-256-GCM 加密存账号，url 仅 Cloudflare 且限官方域名）
+//   POST /models/key/delete {providerId} 删除自己的 API
+//   POST /models/key-pair/create (Bearer token) -> 扫码填 API 一次性配对码
+//   GET  /fill-key?code=... 手机扫码打开的填 API 页（免登录靠一次性码）
+//   POST /models/key-pair/submit {code, providerId, apiKey, model?, url?}
+//   GET  /models/key-pair/poll?pairId=... (Bearer token) waiting|done|expired
 //   POST /tutor           (Bearer token) {question?, image?, studentAnswer?, history?,
 //                         grade?, subject?, mode?:'tutor'|'interrupt'|'deepdive', context?}
 //                         -> {recognizedQuestion, say, boardCommands, nodeRefs,
 //                             expectAnswer, done, usage, latencyMs, quotaLeft}
 //
 // 配置（环境变量）：
-//   DEEPSEEK_API_KEY  模型密钥（必填，生产环境在服务器上设置）
+//   多模型（至少配一个；配了几个就按免费优先顺序自动切换，DeepSeek 永远最后）：
+//   GEMINI_API_KEY    Gemini 免费档（Google AI Studio 创建，不绑卡才是
+//                     免费档；GEMINI_MODEL 默认 gemini-3.6-flash，看图同模型）
+//   ARK_API_KEY       豆包（火山方舟）密钥；先在控制台开通模型并领免费
+//                     额度/协作奖励（DOUBAO_MODEL 默认 doubao-seed-2-2-turbo-
+//                     261215，看图同模型；额度规则以控制台为准）
+//   DASHSCOPE_API_KEY 通义千问（阿里云百炼）密钥，用新人免费额度；务必在
+//                     百炼控制台打开「用完即停」，否则额度用完会转按量付费
+//                     （QWEN_MODEL 默认 qwen3.8-flash，看图同模型）
+//   QIANFAN_API_KEY   百度千帆（文心）V2 密钥，用新人免费额度；额度用完
+//                     前在控制台关按量/设预算（BAIDU_MODEL 默认
+//                     ernie-5.5-flash-preview，纯文字，看图自动跳过）
+//   TOKENHUB_API_KEY  腾讯 TokenHub（混元）密钥，用新人每模型免费额度；
+//                     在控制台给 Key 设额度上限防转付费（TENCENT_MODEL
+//                     默认 hy4-flash，纯文字，看图自动跳过）
+//   GROQ_API_KEY      Groq 免费档（console.groq.com 创建，免卡；
+//                     GROQ_MODEL 默认 openai/gpt-oss-120b，纯文字跳过看图）
+//   SAMBANOVA_API_KEY SambaNova 免费档（cloud.sambanova.ai 创建，免卡，
+//                     约20次/天；SAMBANOVA_MODEL 默认 gpt-oss-120b，纯文字）
+//   MODELSCOPE_API_KEY 魔搭 API-Inference 令牌（须绑实名阿里云、每日领
+//                     魔粒；MODELSCOPE_MODEL 默认
+//                     deepseek-ai/DeepSeek-V4.1-Flash-1017，模型ID须照抄
+//                     模型页完整ID，纯文字跳过看图）
+//   OPENROUTER_API_KEY OpenRouter 免费模型（:free / openrouter/free，
+//                     20次/分、50次/天；OPENROUTER_MODEL 默认
+//                     openrouter/free，看图同模型。切勿把模型改成付费款）
+//   NVIDIA_API_KEY    NVIDIA NIM 免费端点（build.nvidia.com 创建；
+//                     NVIDIA_MODEL 默认 meta/llama-3.3-70b-instruct，
+//                     纯文字跳过看图；免费端点为原型用途）
+//   ZHIPU_API_KEY     智谱密钥，用免费模型（GLM_MODEL 默认 glm-4-flash，
+//                     看图 GLM_VISION_MODEL 默认 glm-4v-flash）
+//   COHERE_API_KEY    Cohere 试用密钥（免卡，约1000次/月、非生产用途；
+//                     COHERE_MODEL 默认 command-a-plus-05-2026，看图同模型）
+//   CEREBRAS_API_KEY  Cerebras 试用额度（须绑支付方式、$5/30天，不是
+//                     长期免费，不想绑卡就别配；CEREBRAS_MODEL 默认
+//                     gpt-oss-120b，纯文字跳过看图）
+//   CLOUDFLARE_API_KEY + CLOUDFLARE_AI_URL Cloudflare Workers AI 免费档
+//                     （每日免费 Neurons；URL 须自己拼账号ID：
+//                     https://api.cloudflare.com/client/v4/accounts/<账号ID>
+//                     /ai/v1/chat/completions；CLOUDFLARE_MODEL 默认
+//                     @cf/meta/llama-3.3-70b-instruct-fp8-fast，纯文字）
+//   HF_TOKEN          Hugging Face 推理额度（每月少量免费额度；HF_MODEL
+//                     默认 meta-llama/Llama-3.3-70B-Instruct，纯文字）
+//   SILICONFLOW_API_KEY 硅基流动密钥（须实名），只用标价免费的小模型
+//                     （SILICONFLOW_MODEL 默认 Qwen/Qwen3-8B，纯文字跳过
+//                     看图；切勿改成收费模型，否则会扣余额/代金券）
+//   DEEPSEEK_API_KEY  DeepSeek 密钥（付费兜底，最后才用；
+//                     DEEPSEEK_MODEL 默认 deepseek-flash）
+//   USER_API_KEY_SECRET 用户自填 API 密钥的加密主密钥（生产务必设置并妥善
+//                     保管，丢了已存密钥解不开）；未设时在 DATA_FILE 旁生成
+//                     0600 权限的 .userkey-secret 文件（勿进 Git/勿随库分发）。
+//   MODEL_PROVIDER_ORDER 可选，逗号分隔调整免费家顺序，如 groq,gemini；
+//                     id: gemini,doubao,qwen,baidu,tencent,groq,sambanova,
+//                     modelscope,openrouter,nvidia,cohere,glm,cerebras,
+//                     cloudflare,huggingface,siliconflow；
+//                     DeepSeek 仍强制排最后。没配密钥的家自动跳过。
 //   SPEECHIFY_API_KEY Speechify 语音密钥（可选；只放服务器环境变量，
 //                     绝不进 U盘/GitHub/客户端。未设置时 /tts 返回 503
 //                     并明示回退本地语音，不假装云端朗读）
 //   SPEECHIFY_VOICE_ID 默认 tinglan（听澜，用户已确认）
 //   SPEECHIFY_MODEL   默认 simba-3.5
-//   DEEPSEEK_MODEL    默认 deepseek-flash
 //   INVITE_CODES      注册邀请码，逗号分隔；可带额度/天数：CODE:500:90
 //                     （500轮、90天到期），不带则用 INITIAL_QUOTA/QUOTA_DAYS。
 //                     未设置时仅本地演示用 AI2026，生产必须设置自己的邀请码。
@@ -80,7 +148,9 @@
 //   PAIR_TTL_SEC      扫码配对码有效期（秒），默认 300；上传后图片在服务器
 //                     内存保留待电脑取走的时长默认 600 秒，取走即删、不落盘。
 //
-// 运行：DEEPSEEK_API_KEY=... INVITE_CODES=... node server/relay.mjs
+// 运行：GEMINI_API_KEY=... ARK_API_KEY=... GROQ_API_KEY=...
+//   DEEPSEEK_API_KEY=... INVITE_CODES=... node server/relay.mjs
+//   （免费家密钥有哪个配哪个，没配的自动跳过；全不配只剩 DeepSeek）
 // 正式启动（node server/relay.mjs）强制鉴权；以旧签名 createRelayServer({apiKey,
 // fetchImpl}) 直接调用（不传 dataFile/inviteCodes/initialQuota）是本地演示/旧测试
 // 兼容模式，/tutor 不带 token 也可调用——生产部署不要这样用。
@@ -97,6 +167,317 @@ import {
 } from './vendor-bridge.mjs';
 
 export const DEFAULT_MODEL = 'deepseek-flash';
+
+// ---------- 多模型自动切换：免费优先，DeepSeek 最后 ----------
+// 顺序理由：会过期/按日刷新的免费额度先用（Gemini 按日限流、豆包每日
+// 免费额度、通义/百度/腾讯新人额度），再用长期免费档（Groq/OpenRouter/
+// NVIDIA/智谱），硅基流动免费小模型最弱放免费组最后；DeepSeek 付费兜底。
+// 各家都走 OpenAI 兼容 chat/completions，切换只换地址/密钥/模型名。
+// vision:false 的是纯文字免费模型，看图题自动跳过不浪费一次失败调用。
+// 没配密钥的家自动跳过；某家限流(429)/额度用完(402 等)/报错/超时/返回
+// 空或 JSON 坏了，就自动换下一家并冷却（DeepSeek 兜底不受冷却阻挡，
+// 且免费家超时预算给它预留时间，不让它没时间答）。
+export const MODEL_PROVIDERS = [
+  {
+    id: 'gemini', label: 'Gemini（免费档）', free: true,
+    url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+    keyEnvs: ['GEMINI_API_KEY', 'GOOGLE_API_KEY'],
+    modelEnv: 'GEMINI_MODEL', defaultModel: 'gemini-3.6-flash',
+    visionModelEnv: 'GEMINI_VISION_MODEL',
+  },
+  {
+    id: 'doubao', label: '豆包（火山方舟免费额度）', free: true,
+    url: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions',
+    keyEnvs: ['ARK_API_KEY', 'DOUBAO_API_KEY', 'VOLCENGINE_API_KEY'],
+    modelEnv: 'DOUBAO_MODEL', defaultModel: 'doubao-seed-2-2-turbo-261215',
+    visionModelEnv: 'DOUBAO_VISION_MODEL',
+    extraBody: { thinking: { type: 'disabled' } }, // 关深度思考，直出 JSON
+  },
+  {
+    id: 'qwen', label: '通义千问（免费额度）', free: true,
+    url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
+    keyEnvs: ['DASHSCOPE_API_KEY', 'QWEN_API_KEY'],
+    modelEnv: 'QWEN_MODEL', defaultModel: 'qwen3.8-flash',
+    visionModelEnv: 'QWEN_VISION_MODEL',
+    // 关思考模式：讲题要结构化 JSON 直出，思考只会吃输出额度拖慢速度
+    extraBody: { enable_thinking: false },
+  },
+  {
+    id: 'baidu', label: '百度文心（千帆免费额度）', free: true, vision: false,
+    url: 'https://qianfan.baidubce.com/v2/chat/completions',
+    keyEnvs: ['QIANFAN_API_KEY', 'BAIDU_API_KEY', 'ERNIE_API_KEY'],
+    modelEnv: 'BAIDU_MODEL', defaultModel: 'ernie-5.5-flash-preview',
+    visionModelEnv: 'BAIDU_VISION_MODEL',
+  },
+  {
+    id: 'tencent', label: '腾讯混元（TokenHub免费额度）', free: true, vision: false,
+    url: 'https://tokenhub.tencentmaas.com/v1/chat/completions',
+    keyEnvs: ['TOKENHUB_API_KEY', 'TENCENT_API_KEY', 'HUNYUAN_API_KEY'],
+    modelEnv: 'TENCENT_MODEL', defaultModel: 'hy4-flash',
+    visionModelEnv: 'TENCENT_VISION_MODEL',
+  },
+  {
+    id: 'groq', label: 'Groq（免费档）', free: true, vision: false,
+    url: 'https://api.groq.com/openai/v1/chat/completions',
+    keyEnvs: ['GROQ_API_KEY'],
+    modelEnv: 'GROQ_MODEL', defaultModel: 'openai/gpt-oss-120b',
+    visionModelEnv: 'GROQ_VISION_MODEL',
+    maxOutputTokens: 3000, // 免费档每分钟 token 上限低，输出别开太大
+  },
+  {
+    id: 'sambanova', label: 'SambaNova（免费档）', free: true, vision: false,
+    url: 'https://api.sambanova.ai/v1/chat/completions',
+    keyEnvs: ['SAMBANOVA_API_KEY'],
+    modelEnv: 'SAMBANOVA_MODEL', defaultModel: 'gpt-oss-120b',
+    visionModelEnv: 'SAMBANOVA_VISION_MODEL',
+  },
+  {
+    id: 'modelscope', label: '魔搭 ModelScope（每日免费额度）', free: true, vision: false,
+    url: 'https://api-inference.modelscope.cn/v1/chat/completions',
+    keyEnvs: ['MODELSCOPE_API_KEY', 'MODELSCOPE_TOKEN'],
+    modelEnv: 'MODELSCOPE_MODEL', defaultModel: 'deepseek-ai/DeepSeek-V4.1-Flash-1017',
+    visionModelEnv: 'MODELSCOPE_VISION_MODEL',
+  },
+  {
+    id: 'openrouter', label: 'OpenRouter（免费模型）', free: true,
+    url: 'https://openrouter.ai/api/v1/chat/completions',
+    keyEnvs: ['OPENROUTER_API_KEY'],
+    modelEnv: 'OPENROUTER_MODEL', defaultModel: 'openrouter/free',
+    visionModelEnv: 'OPENROUTER_VISION_MODEL',
+  },
+  {
+    id: 'nvidia', label: 'NVIDIA NIM（免费端点）', free: true, vision: false,
+    url: 'https://integrate.api.nvidia.com/v1/chat/completions',
+    keyEnvs: ['NVIDIA_API_KEY', 'NIM_API_KEY'],
+    modelEnv: 'NVIDIA_MODEL', defaultModel: 'meta/llama-3.3-70b-instruct',
+    visionModelEnv: 'NVIDIA_VISION_MODEL',
+  },
+  {
+    id: 'cohere', label: 'Cohere（试用密钥）', free: true,
+    url: 'https://api.cohere.ai/compatibility/v1/chat/completions',
+    keyEnvs: ['COHERE_API_KEY'],
+    modelEnv: 'COHERE_MODEL', defaultModel: 'command-a-plus-05-2026',
+    visionModelEnv: 'COHERE_VISION_MODEL',
+  },
+  {
+    id: 'glm', label: '智谱 GLM（免费模型）', free: true,
+    url: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+    keyEnvs: ['ZHIPU_API_KEY', 'GLM_API_KEY', 'BIGMODEL_API_KEY'],
+    modelEnv: 'GLM_MODEL', defaultModel: 'glm-4-flash',
+    visionModelEnv: 'GLM_VISION_MODEL', defaultVisionModel: 'glm-4v-flash',
+    maxOutputTokens: 4096, // 免费 Flash 输出上限，超了整请求会被拒
+  },
+  {
+    id: 'cerebras', label: 'Cerebras（试用额度）', free: true, vision: false,
+    url: 'https://api.cerebras.ai/v1/chat/completions',
+    keyEnvs: ['CEREBRAS_API_KEY'],
+    modelEnv: 'CEREBRAS_MODEL', defaultModel: 'gpt-oss-120b',
+    visionModelEnv: 'CEREBRAS_VISION_MODEL',
+  },
+  {
+    id: 'cloudflare', label: 'Cloudflare Workers AI（免费档）', free: true, vision: false,
+    url: '', urlEnv: 'CLOUDFLARE_AI_URL', // 地址含账号ID，须用环境变量给全
+    keyEnvs: ['CLOUDFLARE_API_KEY', 'CF_API_TOKEN'],
+    modelEnv: 'CLOUDFLARE_MODEL', defaultModel: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+    visionModelEnv: 'CLOUDFLARE_VISION_MODEL',
+  },
+  {
+    id: 'huggingface', label: 'Hugging Face（免费额度）', free: true, vision: false,
+    url: 'https://router.huggingface.co/v1/chat/completions',
+    keyEnvs: ['HF_TOKEN', 'HUGGINGFACE_API_KEY'],
+    modelEnv: 'HF_MODEL', defaultModel: 'meta-llama/Llama-3.3-70B-Instruct',
+    visionModelEnv: 'HF_VISION_MODEL',
+  },
+  {
+    id: 'siliconflow', label: '硅基流动（免费小模型）', free: true, vision: false,
+    url: 'https://api.siliconflow.cn/v1/chat/completions',
+    keyEnvs: ['SILICONFLOW_API_KEY', 'SILICON_FLOW_API_KEY'],
+    modelEnv: 'SILICONFLOW_MODEL', defaultModel: 'Qwen/Qwen3-8B',
+    visionModelEnv: 'SILICONFLOW_VISION_MODEL',
+    extraBody: { enable_thinking: false },
+  },
+  {
+    id: 'deepseek', label: 'DeepSeek（付费兜底）', free: false,
+    url: 'https://api.deepseek.com/chat/completions',
+    keyEnvs: ['DEEPSEEK_API_KEY'],
+    modelEnv: 'DEEPSEEK_MODEL', defaultModel: DEFAULT_MODEL,
+    visionModelEnv: 'DEEPSEEK_VISION_MODEL',
+  },
+];
+
+/**
+ * 按环境变量/注入项组装供应商链（只组装，不发请求）。
+ * opts.apiKey/opts.model 是旧签名（= DeepSeek）；opts.providerKeys /
+ * opts.providerModels 可按 id 注入（测试用）。返回项含 apiKey，
+ * 对外展示前必须用 router.status() 脱敏，绝不把 apiKey 回给客户端。
+ */
+export function buildModelProviders(opts = {}) {
+  const env = opts.env ?? process.env;
+  const byId = new Map(MODEL_PROVIDERS.map((d) => [d.id, d]));
+  let order = MODEL_PROVIDERS.map((d) => d.id);
+  const orderRaw = opts.providerOrder ?? env.MODEL_PROVIDER_ORDER;
+  if (orderRaw) {
+    const wanted = String(orderRaw).split(',').map((s) => s.trim().toLowerCase())
+      .filter((id, i, a) => byId.has(id) && a.indexOf(id) === i);
+    // 未点名的免费家按默认顺序补在后面；DeepSeek 强制最后，不许排前面
+    order = [...wanted.filter((id) => id !== 'deepseek'),
+      ...order.filter((id) => id !== 'deepseek' && !wanted.includes(id)),
+      'deepseek'];
+  }
+  return order.map((id) => {
+    const def = byId.get(id);
+    const keyFromEnv = def.keyEnvs.map((n) => env[n]).find((v) => v);
+    const apiKey = opts.providerKeys?.[id]
+      ?? (id === 'deepseek' ? (opts.apiKey ?? keyFromEnv) : keyFromEnv)
+      ?? '';
+    const model = opts.providerModels?.[id]
+      ?? (id === 'deepseek' ? opts.model : undefined)
+      ?? env[def.modelEnv] ?? def.defaultModel;
+    const visionModel = opts.providerVisionModels?.[id]
+      ?? env[def.visionModelEnv] ?? def.defaultVisionModel ?? model;
+    const url = (def.urlEnv && env[def.urlEnv]) || def.url;
+    return { ...def, url, apiKey, model, visionModel,
+      configured: Boolean(apiKey && url) };
+  });
+}
+
+const QUOTA_RE = /quota|insufficient|balance|exhaust|额度|余额|用完|欠费|resource_exhausted/i;
+
+function cooldownMsFor(status, bodyText, retryAfter) {
+  const ra = Number(retryAfter);
+  if (Number.isFinite(ra) && ra > 0) return Math.min(ra * 1000, 24 * 3600_000);
+  const raDate = Date.parse(retryAfter ?? '');
+  if (Number.isFinite(raDate) && raDate > Date.now()) {
+    return Math.min(raDate - Date.now(), 24 * 3600_000);
+  }
+  if (status === 402 || QUOTA_RE.test(bodyText ?? '')) return 30 * 60_000; // 额度用完：半小时后再试
+  if (status === 429) return 60_000; // 限流：一分钟后再试
+  if (status === 401 || status === 403 || status === 404) return 10 * 60_000; // 密钥/模型名问题
+  if (status >= 500) return 30_000;
+  return 0; // 其余 4xx 多半是请求本身问题，换一家试但不冷却
+}
+
+/**
+ * 供应商路由器：按链顺序逐家调用，成功即返回；失败自动换下一家。
+ * call({messages, maxTokens, temperature, timeoutMs, perAttemptMs,
+ *       needsVision, parse}) -> {result, usage, provider, model,
+ *       attempts, latencyMs}。parse(content) 抛错也算这家失败、换下一家。
+ * 全部失败抛 502，message 只列各家状态码，不含密钥和上游原文。
+ */
+export function createModelRouter(providers, { fetchImpl = fetch, now = Date.now } = {}) {
+  const state = new Map(providers.map((p) => [p.id, { cooldownUntil: 0, lastStatus: null }]));
+  const usable = providers.filter((p) => p.configured);
+  return {
+    providers,
+    configured: usable.length > 0,
+    /** 脱敏状态（健康检查用）：不含密钥。 */
+    status() {
+      const t = now();
+      return providers.map((p) => ({
+        id: p.id, label: p.label, free: p.free, vision: p.vision !== false, configured: p.configured,
+        model: p.model, visionModel: p.visionModel, ownKey: Boolean(p.ownKey),
+        cooldownSec: Math.max(0, Math.ceil(((state.get(p.id)?.cooldownUntil ?? 0) - t) / 1000)),
+        lastStatus: state.get(p.id)?.lastStatus ?? null,
+      }));
+    },
+    async call({ messages, maxTokens = 4000, temperature = 0.3,
+      timeoutMs = 120_000, perAttemptMs = 45_000, needsVision = false, parse }) {
+      const t0 = now();
+      const deadline = t0 + timeoutMs;
+      const attempts = [];
+      // 冷却中的免费家先跳过；DeepSeek 兜底永远可试；若全在冷却，
+      // 试冷却最快结束的那家，不让学生干等。
+      // 看图题跳过纯文字免费模型；若配的全是纯文字家，退回全链试（总比不试强）
+      const pool = needsVision && usable.some((p) => p.vision !== false)
+        ? usable.filter((p) => p.vision !== false) : usable;
+      let chain = pool.filter((p) => p.id === 'deepseek'
+        || (state.get(p.id)?.cooldownUntil ?? 0) <= t0);
+      if (!chain.length && pool.length) {
+        chain = [[...pool].sort((a, b) =>
+          (state.get(a.id)?.cooldownUntil ?? 0) - (state.get(b.id)?.cooldownUntil ?? 0))[0]];
+      }
+      for (let i = 0; i < chain.length; i++) {
+        const p = chain[i];
+        const model = needsVision ? p.visionModel : p.model;
+        const remaining = deadline - now();
+        if (remaining < 3000 && attempts.length) break;
+        const isLast = i === chain.length - 1;
+        // 免费家再多也不能把时间吃光：后面还有 DeepSeek 时给它预留 30 秒；
+        // 家数多时单家预算按剩余时间摊，但不少于 20 秒（失败多半秒回 429）
+        const reserve = chain.slice(i + 1).some((x) => x.id === 'deepseek') ? 30_000 : 0;
+        const budget = Math.max(3000, remaining - reserve);
+        const attemptTimeout = Math.floor(Math.max(3000, isLast ? remaining
+          : Math.min(perAttemptMs, Math.max(20_000, budget / (chain.length - i)), budget)));
+        const fail = (status, cooldownMs, note) => {
+          const st = state.get(p.id);
+          st.lastStatus = status;
+          if (cooldownMs > 0) st.cooldownUntil = now() + cooldownMs;
+          attempts.push({ provider: p.id, model, status, ownKey: Boolean(p.ownKey), ...(note ? { note } : {}) });
+        };
+        let res;
+        try {
+          res = await fetchImpl(p.url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              // 密钥只进 Authorization 头；注入 fetchImpl（测试/保险库代理）
+              // 时可无密钥，由代理在出站时换入，本进程不接触明文。
+              ...(p.apiKey ? { Authorization: `Bearer ${p.apiKey}` } : {}),
+            },
+            body: JSON.stringify({
+              model, messages,
+              max_tokens: p.maxOutputTokens
+                ? Math.min(maxTokens, p.maxOutputTokens) : maxTokens,
+              temperature, ...(p.extraBody ?? {}),
+            }),
+            signal: AbortSignal.timeout(attemptTimeout),
+          });
+        } catch (e) {
+          fail(0, 30_000, e?.name === 'TimeoutError' ? 'timeout' : 'network');
+          continue;
+        }
+        if (!res.ok) {
+          let bodyText = '';
+          try { bodyText = String(await res.text?.() ?? '').slice(0, 500); } catch { /* ignore */ }
+          fail(res.status, cooldownMsFor(res.status, bodyText,
+            res.headers?.get?.('retry-after')));
+          continue;
+        }
+        let data;
+        try { data = await res.json(); } catch {
+          fail(res.status, 30_000, 'bad-json');
+          continue;
+        }
+        const content = data?.choices?.[0]?.message?.content;
+        if (typeof content !== 'string' || !content.trim()) {
+          fail(res.status, 30_000, 'empty');
+          continue;
+        }
+        let result;
+        try { result = parse(content); } catch {
+          fail(res.status, 30_000, 'unparseable');
+          continue;
+        }
+        const st = state.get(p.id);
+        st.lastStatus = res.status;
+        st.cooldownUntil = 0;
+        return {
+          result, usage: data.usage ?? null, provider: p.id, model,
+          ownKey: Boolean(p.ownKey),
+          attempts, latencyMs: now() - t0,
+        };
+      }
+      const detail = attempts.length
+        ? attempts.map((a) => `${a.provider}:${a.status || a.note || 'fail'}`).join(', ')
+        : '无可用模型';
+      const e = new Error(`模型暂时不可用（${detail}），请稍后再试`);
+      e.statusCode = 502;
+      e.attempts = attempts;
+      throw e;
+    },
+  };
+}
+
 // 仅本地演示邀请码；生产必须用 INVITE_CODES 环境变量覆盖。
 const DEMO_INVITE_CODE = 'AI2026';
 
@@ -330,49 +711,28 @@ export function parseTutorJson(content) {
   };
 }
 
-async function callDeepSeek(input, { apiKey, fetchImpl = fetch, model = DEFAULT_MODEL, messages } = {}) {
+async function callTutorModel(input, { router, messages } = {}) {
   messages ??= buildTutorMessages(input); // 图片/mode 非法在此抛 400，不耗上游额度
-  const t0 = Date.now();
-  const res = await fetchImpl('https://api.deepseek.com/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      // apiKey 只进 Authorization 头；本地保险库代理注入 fetchImpl 时可不传，
-      // 由代理在出站时换入真实密钥，本进程从不接触明文密钥。
-      ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
-    },
-    body: JSON.stringify({
-      model,
-      messages,
-      // 双方法一步不跳：24 行板书 + 每行 note 语音句 + say 全量串联重复
-      // 一遍，输出量数倍于旧一问一答；整卷还要每题完整抄录。额度留足，
-      // 防讲到第二种方法或整卷后半被截断成无法解析的 JSON。
-      max_tokens: input.mode === 'paper' ? 6000
-        : input.mode === 'interrupt' ? 1800
-        : input.mode === 'deepdive' ? 3000
-        : input.image ? 4500 : 4000,
-      temperature: 0.3,
-    }),
-    signal: AbortSignal.timeout(60_000), // 上游挂死不拖住请求；超时按上游失败不扣额度
+  const out = await router.call({
+    messages,
+    // 双方法一步不跳：24 行板书 + 每行 note 语音句 + say 全量串联重复
+    // 一遍，输出量数倍于旧一问一答；整卷还要每题完整抄录。额度留足，
+    // 防讲到第二种方法或整卷后半被截断成无法解析的 JSON。
+    maxTokens: input.mode === 'paper' ? 6000
+      : input.mode === 'interrupt' ? 1800
+      : input.mode === 'deepdive' ? 3000
+      : input.image ? 4500 : 4000,
+    temperature: 0.3,
+    needsVision: Boolean(input.image),
+    // 总时限 120 秒内逐家切换（单家最多 45 秒，兜底家可用满剩余），
+    // 上游挂死不拖住请求；全部失败按上游失败不扣学生额度。
+    timeoutMs: 120_000, perAttemptMs: 45_000,
+    parse: parseTutorJson,
   });
-  if (!res.ok) {
-    const e = new Error(`DeepSeek 返回 ${res.status}`);
-    e.statusCode = 502;
-    throw e;
-  }
-  let data;
-  try { data = await res.json(); } catch {
-    const e = new Error('模型返回无法解析');
-    e.statusCode = 502;
-    throw e;
-  }
-  const content = data?.choices?.[0]?.message?.content;
-  if (typeof content !== 'string') {
-    const e = new Error('模型返回为空');
-    e.statusCode = 502;
-    throw e;
-  }
-  return { ...parseTutorJson(content), usage: data.usage ?? null, latencyMs: Date.now() - t0 };
+  return {
+    ...out.result, usage: out.usage, latencyMs: out.latencyMs,
+    provider: out.provider, modelUsed: out.model, ownKey: Boolean(out.ownKey), attempts: out.attempts,
+  };
 }
 
 // ---------- 六项目深度融合：生成引擎（OpenMAIC/VisualLearning/Manim/StoryCraft/OpenLingo） ----------
@@ -641,7 +1001,7 @@ const GENERATE_MAX_TOKENS = {
   review_gen: 2500,
 };
 
-async function callGenerate(input, { apiKey, fetchImpl = fetch, model = DEFAULT_MODEL } = {}) {
+async function callGenerate(input, { router } = {}) {
   const messages = buildGenerateMessages(input);
   // 真集成上游 Python/规范：Math-To-Manim charter + VisualLearning SKILL
   // 进动画生成；StoryCraft TextGenerator._build_prompt 生成绘本用户提示词。
@@ -656,34 +1016,17 @@ async function callGenerate(input, { apiKey, fetchImpl = fetch, model = DEFAULT_
     });
     messages[1].content = `${prompt}\n\n---\n${messages[1].content}\n把每个场景对应成一页，最终只输出契约 JSON（title + pages[{text,illustration}]）。`;
   }
-  const t0 = Date.now();
-  const res = await fetchImpl('https://api.deepseek.com/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
-    },
-    body: JSON.stringify({
-      model, messages,
-      max_tokens: GENERATE_MAX_TOKENS[input.kind] ?? 3000,
-      temperature: input.kind === 'story_text' || input.kind === 'story_art' ? 0.7 : 0.4,
-    }),
-    signal: AbortSignal.timeout(90_000),
+  const out = await router.call({
+    messages,
+    maxTokens: GENERATE_MAX_TOKENS[input.kind] ?? 3000,
+    temperature: input.kind === 'story_text' || input.kind === 'story_art' ? 0.7 : 0.4,
+    timeoutMs: 150_000, perAttemptMs: 60_000,
+    parse: (content) => parseGenerateJson(input.kind, content),
   });
-  if (!res.ok) {
-    const e = new Error(`DeepSeek 返回 ${res.status}`); e.statusCode = 502; throw e;
-  }
-  let data;
-  try { data = await res.json(); } catch {
-    const e = new Error('模型返回无法解析'); e.statusCode = 502; throw e;
-  }
-  const content = data?.choices?.[0]?.message?.content;
-  if (typeof content !== 'string') {
-    const e = new Error('模型返回为空'); e.statusCode = 502; throw e;
-  }
   return {
-    kind: input.kind, result: parseGenerateJson(input.kind, content),
-    usage: data.usage ?? null, latencyMs: Date.now() - t0,
+    kind: input.kind, result: out.result,
+    usage: out.usage, latencyMs: out.latencyMs,
+    provider: out.provider, modelUsed: out.model, ownKey: Boolean(out.ownKey), attempts: out.attempts,
   };
 }
 
@@ -866,6 +1209,146 @@ function grantQuota(user, quota, days, now = Date.now()) {
   return quotaInfo(user, now);
 }
 
+
+// ---------- 用户自选模型 + 自填 API（加密存账号，绝不回显） ----------
+// 用户可以在「我的」里选自动切换或指定一家，并扫码/在本机填自己的 API。
+// 密钥用 AES-256-GCM 加密后存账号（AAD=用户名:供应商，防串号挪用），
+// 接口只回 ownKeyConfigured 布尔，任何响应/日志都不出现密钥明文或尾号。
+export function userKeyCipher(secret) {
+  const key = crypto.createHash('sha256').update(String(secret)).digest();
+  return {
+    encrypt(username, providerId, apiKey) {
+      const iv = crypto.randomBytes(12);
+      const c = crypto.createCipheriv('aes-256-gcm', key, iv);
+      c.setAAD(Buffer.from(`${username}:${providerId}`));
+      const data = Buffer.concat([c.update(String(apiKey), 'utf8'), c.final()]);
+      return {
+        v: 1, iv: iv.toString('base64url'),
+        tag: c.getAuthTag().toString('base64url'),
+        data: data.toString('base64url'),
+      };
+    },
+    decrypt(username, providerId, rec) {
+      try {
+        if (!rec || rec.v !== 1) return '';
+        const d = crypto.createDecipheriv('aes-256-gcm', key,
+          Buffer.from(rec.iv, 'base64url'));
+        d.setAAD(Buffer.from(`${username}:${providerId}`));
+        d.setAuthTag(Buffer.from(rec.tag, 'base64url'));
+        return Buffer.concat([
+          d.update(Buffer.from(rec.data, 'base64url')), d.final(),
+        ]).toString('utf8');
+      } catch { return ''; } // 主密钥换了/记录损坏：当未填，不抛错不回显
+    },
+  };
+}
+
+function resolveUserKeySecret(opts) {
+  const given = opts.userKeySecret ?? process.env.USER_API_KEY_SECRET;
+  if (given) return String(given);
+  if (opts.dataFile) {
+    // 未设环境变量时在数据文件旁生成独立密钥文件（0600），重启不丢；
+    // 正式部署仍建议用 USER_API_KEY_SECRET 并单独备份。
+    const file = `${path.resolve(opts.dataFile)}.userkey-secret`;
+    try {
+      const existing = fs.readFileSync(file, 'utf8').trim();
+      if (existing.length >= 32) return existing;
+    } catch { /* 不存在则生成 */ }
+    const secret = crypto.randomBytes(32).toString('hex');
+    try {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, secret, { mode: 0o600, flag: 'wx' });
+      return secret;
+    } catch {
+      try { return fs.readFileSync(file, 'utf8').trim(); } catch { /* fallthrough */ }
+    }
+    console.warn('警告：用户 API 加密密钥文件写不进去，本次进程用临时密钥，重启后自填密钥需重填；请设置 USER_API_KEY_SECRET');
+  }
+  return crypto.randomBytes(32).toString('hex'); // 纯内存演示：进程内有效
+}
+
+const PROVIDER_IDS = new Set(MODEL_PROVIDERS.map((d) => d.id));
+export function validateUserKeyInput(body) {
+  const providerId = String(body?.providerId ?? '').trim().toLowerCase();
+  if (!PROVIDER_IDS.has(providerId)) {
+    const e = new Error('模型不存在'); e.statusCode = 400; throw e;
+  }
+  const apiKey = String(body?.apiKey ?? '').trim();
+  if (apiKey.length < 8 || apiKey.length > 512 || /\s/.test(apiKey)) {
+    const e = new Error('API 密钥格式不对（8-512 位、不能有空格）');
+    e.statusCode = 400; throw e;
+  }
+  const model = String(body?.model ?? '').trim();
+  if (model && (model.length > 120 || !/^[\w\-./:]+$/.test(model))) {
+    const e = new Error('模型名格式不对'); e.statusCode = 400; throw e;
+  }
+  const url = String(body?.url ?? '').trim();
+  if (url && providerId !== 'cloudflare') {
+    const e = new Error('这家不用填地址'); e.statusCode = 400; throw e;
+  }
+  if (url && !/^https:\/\/api\.cloudflare\.com\/client\/v4\/accounts\/[A-Za-z0-9_-]+\/ai\/v1\/chat\/completions$/.test(url)) {
+    const e = new Error('Cloudflare 地址不对'); e.statusCode = 400; throw e;
+  }
+  if (providerId === 'cloudflare' && !url) {
+    const e = new Error('Cloudflare 还要填带账号 ID 的地址');
+    e.statusCode = 400; throw e;
+  }
+  return { providerId, apiKey, model, url };
+}
+
+/** 手机扫码填 API 页：密码框输入，提交后清空，页面不回显密钥。 */
+export function fillKeyPageHtml() {
+  const options = MODEL_PROVIDERS.map((d) =>
+    `<option value="${d.id}">${d.label}</option>`).join('');
+  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>填 API · U盘AI私教</title>
+<style>
+body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#F6F3EC;color:#1C2A26}
+.wrap{max-width:520px;margin:0 auto;padding:22px 18px 40px}
+h1{font-size:26px;margin:6px 0 14px}label{display:block;font-weight:700;margin:16px 0 6px}
+select,input{width:100%;box-sizing:border-box;border:1.5px solid #CFC8B8;border-radius:14px;padding:14px;font-size:16px;background:#fff}
+.big{display:block;width:100%;border:0;border-radius:18px;padding:18px;font-size:19px;font-weight:800;margin-top:20px;cursor:pointer;background:#D9481F;color:#fff}
+.msg{margin-top:14px;font-size:15px;line-height:1.75;font-weight:600}
+</style></head><body><div class="wrap">
+<h1>填 API</h1>
+<label>模型</label><select id="provider">${options}</select>
+<label>API 密钥</label>
+<input id="apiKey" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="粘贴密钥">
+<label>模型名（可不填）</label>
+<input id="model" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="不填用默认">
+<div id="urlWrap" style="display:none"><label>Cloudflare 地址</label>
+<input id="url" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://api.cloudflare.com/client/v4/accounts/账号ID/ai/v1/chat/completions"></div>
+<button class="big" id="save">保存</button>
+<div class="msg" id="msg"></div>
+</div><script>
+var code=new URLSearchParams(location.search).get('code')||'';
+var msg=document.getElementById('msg');
+if(!code)msg.textContent='链接里没有配对码，请重新扫电脑上的二维码。';
+document.getElementById('provider').onchange=function(){
+  document.getElementById('urlWrap').style.display=this.value==='cloudflare'?'block':'none';
+};
+document.getElementById('save').onclick=function(){
+  var btn=this,keyEl=document.getElementById('apiKey');
+  if(!code)return;
+  btn.disabled=true;msg.textContent='正在保存…';
+  fetch('/models/key-pair/submit',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({code:code,
+      providerId:document.getElementById('provider').value,
+      apiKey:keyEl.value,
+      model:document.getElementById('model').value,
+      url:document.getElementById('url').value})})
+  .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})})
+  .then(function(res){
+    keyEl.value='';
+    if(res.ok){msg.textContent='✅ 已保存，看电脑屏幕。这个码已失效。';btn.style.display='none'}
+    else{btn.disabled=false;msg.textContent='没保存上：'+(res.d.error||'请重新扫码再试')}
+  }).catch(function(){keyEl.value='';btn.disabled=false;msg.textContent='网络不通，没保存上。连上网再点一次。'});
+};
+</script></body></html>`;
+}
+
 // ---------- 持久化（含哈希不含明文；测试传临时文件） ----------
 // 两种后端，数据形状一致（{users, tokens} 内存对象 + save() 落盘）：
 //  - json（默认）：data.json 原子替换写，零依赖、任何 Node 版本可跑；
@@ -941,7 +1424,8 @@ function openSqlite(dataFile) {
       "tts_month TEXT NOT NULL DEFAULT ''",
       'tts_month_chars INTEGER NOT NULL DEFAULT 0',
       "invite_mark TEXT NOT NULL DEFAULT ''",
-      "brain_json TEXT NOT NULL DEFAULT '{}'"]) {
+      "brain_json TEXT NOT NULL DEFAULT '{}'",
+      "model_json TEXT NOT NULL DEFAULT '{}'"]) {
       try { db.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch { /* 已有 */ }
     }
     // 库文件含密码/token 哈希：收紧权限（WAL/SHM 随主文件同目录）
@@ -968,6 +1452,7 @@ function loadSqliteData(db) {
       ttsMonth: r.tts_month || '', ttsMonthChars: r.tts_month_chars || 0,
       inviteMark: r.invite_mark || '',
       brain: (() => { try { return JSON.parse(r.brain_json || '{}'); } catch { return {}; } })(),
+      modelSettings: (() => { try { return JSON.parse(r.model_json || '{}'); } catch { return {}; } })(),
     };
   }
   try {
@@ -991,8 +1476,8 @@ function saveSqliteData(db, data) {
   const insUser = db.prepare(`INSERT INTO users
     (username, stage, grade, password_hash, quota, used, created_at,
      expires_at, total_quota, tts_calls, tts_chars, last_used_at, redeemed_json,
-     tts_month, tts_month_chars, invite_mark, brain_json)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+     tts_month, tts_month_chars, invite_mark, brain_json, model_json)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const insOrder = db.prepare(`INSERT INTO orders
     (id, username, plan_id, quota, days, status, created_at, confirmed_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
@@ -1008,7 +1493,7 @@ function saveSqliteData(db, data) {
         Math.trunc(u.ttsCalls) || 0, Math.trunc(u.ttsChars) || 0,
         Math.trunc(u.lastUsedAt) || 0, JSON.stringify(u.redeemed ?? []),
         u.ttsMonth ?? '', Math.trunc(u.ttsMonthChars) || 0, u.inviteMark ?? '',
-        JSON.stringify(u.brain ?? {}));
+        JSON.stringify(u.brain ?? {}), JSON.stringify(u.modelSettings ?? {}));
     }
     for (const o of Object.values(data.orders ?? {})) {
       insOrder.run(o.id, o.username, o.planId, Math.trunc(o.quota) || 0,
@@ -1144,13 +1629,20 @@ const publicUser = (u) => ({ username: u.username, stage: u.stage ?? '', grade: 
 /**
  * 创建中转服务器。
  * @param {object} [opts]
- * @param {string} [opts.apiKey] 模型密钥，默认读 DEEPSEEK_API_KEY；注入 fetchImpl
- *   （测试 mock / 本地保险库代理）时可不传，本进程不接触明文密钥。
+ * @param {string} [opts.apiKey] DeepSeek 密钥（旧签名），默认读 DEEPSEEK_API_KEY；
+ *   注入 fetchImpl（测试 mock / 本地保险库代理）时可不传。
+ * @param {object} [opts.providerKeys] 按 id 注入各家密钥
+ *   {gemini,doubao,qwen,baidu,tencent,groq,sambanova,modelscope,
+ *   openrouter,nvidia,cohere,glm,cerebras,cloudflare,huggingface,
+ *   siliconflow,deepseek}；不传则读各家环境变量（见文件头）。
+ *   免费优先、DeepSeek 最后自动切换。
+ * @param {object} [opts.providerModels] 按 id 覆盖模型名（测试用）
+ * @param {string} [opts.providerOrder] 免费家顺序，默认读 MODEL_PROVIDER_ORDER
  * @param {Function} [opts.fetchImpl] 上游 fetch 注入（测试/本地代理用）
  * @param {string} [opts.speechifyApiKey] Speechify 密钥，默认读
  *   SPEECHIFY_API_KEY；未配置时 /tts 明示回退本地语音
  * @param {Function} [opts.speechifyFetchImpl] Speechify fetch 注入（测试用）
- * @param {string} [opts.model] 默认 DEEPSEEK_MODEL 或 deepseek-flash
+ * @param {string} [opts.model] DeepSeek 模型，默认 DEEPSEEK_MODEL 或 deepseek-flash
  * @param {string} [opts.dataFile] 持久化文件；不传为纯内存演示模式。
  *   .db/.sqlite/.sqlite3 结尾用 SQLite，其余用 JSON（见 detectDataBackend）
  * @param {string} [opts.dataBackend] 'json'|'sqlite'，默认读 DATA_BACKEND/后缀
@@ -1313,15 +1805,37 @@ document.getElementById('send').onclick=function(){
 }
 
 export function createRelayServer(opts = {}) {
-  const apiKey = opts.apiKey ?? process.env.DEEPSEEK_API_KEY;
   const fetchImpl = opts.fetchImpl;
+  // 多模型链：免费优先、DeepSeek 最后。旧签名直调（传了 apiKey/fetchImpl
+  // 且没注入 providerKeys）只走 DeepSeek 一家，保持旧测试/演示行为；
+  // 正式启动不传这些，读环境变量里配了密钥的全部免费家 + DeepSeek。
+  const legacySingle = (opts.apiKey !== undefined || fetchImpl)
+    && !opts.providerKeys && !opts.providerOrder;
+  const providers = buildModelProviders({
+    apiKey: opts.apiKey, model: opts.model,
+    providerKeys: opts.providerKeys, providerModels: opts.providerModels,
+    providerVisionModels: opts.providerVisionModels,
+    providerOrder: opts.providerOrder,
+    env: legacySingle ? {} : process.env,
+  }).map((pr) => {
+    if (legacySingle && pr.id !== 'deepseek') return { ...pr, apiKey: '', configured: false };
+    // 注入 fetchImpl 时无密钥也可调（代理出站换入密钥）
+    if (fetchImpl && (legacySingle || opts.providerKeys?.[pr.id] === '')) {
+      return { ...pr, configured: true };
+    }
+    return pr;
+  });
+  const router = createModelRouter(providers, { fetchImpl: fetchImpl ?? fetch });
+  const modelConfigured = router.configured || Boolean(fetchImpl);
+  // /health 的 model = 当前第一选择（免费家配了就显示免费家）
+  const model = providers.find((pr) => pr.configured)?.model
+    ?? opts.model ?? process.env.DEEPSEEK_MODEL ?? DEFAULT_MODEL;
   const speechifyApiKey = opts.speechifyApiKey ?? process.env.SPEECHIFY_API_KEY;
   const speechifyFetchImpl = opts.speechifyFetchImpl;
   const speechifyVoiceId = opts.speechifyVoiceId
     ?? process.env.SPEECHIFY_VOICE_ID ?? SPEECHIFY_VOICE_ID;
   const speechifyModel = opts.speechifyModel
     ?? process.env.SPEECHIFY_MODEL ?? SPEECHIFY_MODEL;
-  const model = opts.model ?? process.env.DEEPSEEK_MODEL ?? DEFAULT_MODEL;
   const inviteEntries = parseCodedQuota(opts.inviteCodes ?? process.env.INVITE_CODES);
   const inviteCodes = inviteEntries.map((e) => e.code);
   const redeemEntries = parseCodedQuota(opts.redeemCodes ?? process.env.REDEEM_CODES ?? '');
@@ -1366,6 +1880,73 @@ export function createRelayServer(opts = {}) {
     }
   };
   let dummyHash = null; // 登录防枚举的占位哈希，懒生成
+  const keyCipher = userKeyCipher(resolveUserKeySecret(opts));
+  const keyPairs = new Map(); // pairId -> {codeHash, username, expiresAt, status, providerId}
+  const userRouters = new Map(); // 缓存按账号路由器（保留冷却状态）
+  const modelSettingsOf = (user) => {
+    user.modelSettings ??= {};
+    user.modelSettings.keys ??= {};
+    if (!user.modelSettings.pref) user.modelSettings.pref = { mode: 'auto', providerId: '' };
+    return user.modelSettings;
+  };
+  const ownKeyOf = (user, providerId) => {
+    const rec = modelSettingsOf(user).keys[providerId];
+    return rec ? keyCipher.decrypt(user.username, providerId, rec) : '';
+  };
+  const publicModels = (user) => {
+    const ms = modelSettingsOf(user);
+    return {
+      pref: ms.pref,
+      providers: providers.map((pr) => ({
+        id: pr.id, label: pr.label, free: pr.free, vision: pr.vision !== false,
+        model: ms.keys[pr.id]?.model || pr.model,
+        serverConfigured: Boolean(pr.configured),
+        ownKeyConfigured: Boolean(ownKeyOf(user, pr.id)),
+        configured: Boolean(pr.configured || ownKeyOf(user, pr.id)),
+      })),
+    };
+  };
+  // 按账号组装路由器：自己的密钥优先于服务器密钥；指定一家就只用那家；
+  // allowServer=false（额度用完/到期）时只走自己的密钥，不蹭服务器额度。
+  const routerForUser = (user, allowServer) => {
+    if (!user) return router;
+    const ms = modelSettingsOf(user);
+    const sig = hashToken(JSON.stringify([ms.pref, ms.keys, allowServer,
+      providers.map((pr) => [pr.id, pr.configured, pr.model])]));
+    const cacheKey = `${user.username}|${sig}`;
+    if (userRouters.has(cacheKey)) return userRouters.get(cacheKey);
+    let list = providers.map((pr) => {
+      const own = ownKeyOf(user, pr.id);
+      const rec = ms.keys[pr.id] ?? {};
+      const url = pr.id === 'cloudflare' && rec.url ? rec.url : pr.url;
+      if (own) {
+        return { ...pr, url, apiKey: own, ownKey: true,
+          model: rec.model || pr.model,
+          visionModel: rec.model || pr.visionModel,
+          configured: Boolean(url) };
+      }
+      if (!allowServer) return { ...pr, apiKey: '', ownKey: false, configured: false };
+      return { ...pr, ownKey: false };
+    });
+    if (ms.pref.mode === 'provider' && PROVIDER_IDS.has(ms.pref.providerId)) {
+      list = list.filter((pr) => pr.id === ms.pref.providerId);
+    }
+    const r = createModelRouter(list, { fetchImpl: fetchImpl ?? fetch });
+    if (userRouters.size > 500) userRouters.clear();
+    userRouters.set(cacheKey, r);
+    return r;
+  };
+  const saveModelSettings = (user, mutate) => {
+    const before = JSON.stringify(modelSettingsOf(user));
+    mutate(modelSettingsOf(user));
+    try { store.save(); } catch {
+      user.modelSettings = JSON.parse(before);
+      const e = new Error('服务器保存失败，请稍后再试'); e.statusCode = 500; throw e;
+    }
+    for (const k of [...userRouters.keys()]) {
+      if (k.startsWith(`${user.username}|`)) userRouters.delete(k);
+    }
+  };
 
   // 应用层固定窗口限流（已存在，部署时与 Caddy 限流/fail2ban 分层）：
   // auth/upload 按 IP，tutor/pair 按用户（无用户时按 IP）。默认每 60 秒
@@ -1461,7 +2042,8 @@ export function createRelayServer(opts = {}) {
     const checks = {
       data,
       disk,
-      modelConfigured: Boolean(apiKey || fetchImpl),
+      modelConfigured,
+      modelProviders: router.status(),
       ttsConfigured: Boolean(speechifyApiKey || speechifyFetchImpl),
       ttsVoice: speechifyVoiceId,
       demoInviteCode: inviteCodes.some((c) => c.trim().toLowerCase() === DEMO_INVITE_CODE.toLowerCase()),
@@ -1769,41 +2351,47 @@ export function createRelayServer(opts = {}) {
         if (!user && requireAuth) return fail(401, '请先登录');
         const retry = rateLimited(`tutor:${user?.username ?? ip}`, rl.tutor);
         if (retry) return fail(429, '请求过于频繁，请稍后再试', { 'Retry-After': String(retry) });
-        if (!apiKey && !fetchImpl) return fail(500, '服务器未配置 DEEPSEEK_API_KEY');
         const input = await readJson(req);
         if (!input || typeof input !== 'object' || Array.isArray(input)) {
           return fail(400, '请求体必须是 JSON 对象');
         }
         const messages = buildTutorMessages(input); // mode/图片非法 400，不扣额度不调上游
-        if (user) {
-          const info0 = quotaInfo(user);
-          if (info0.expired) {
+        // 用自己的 API 不扣额度；额度用完/到期时只走自己的 API，
+        // 服务器密钥成功才扣 1 轮。
+        const info0 = user ? quotaInfo(user) : null;
+        const allowServer = !user
+          || (!info0.expired && user.quota - (pending.get(user.username) ?? 0) > 0);
+        const userRouter = routerForUser(user, allowServer);
+        if (!userRouter.configured) {
+          if (user && !allowServer) {
             return send(402, {
-              error: '额度已到期，请联系老师续费开通', expired: true,
-              quotaLeft: user.quota, quota: user.quota, quotaInfo: info0,
+              error: info0.expired ? '额度已到期，请联系老师续费开通' : '额度不足，请联系老师充值',
+              expired: info0.expired, quotaLeft: user.quota, quota: user.quota, quotaInfo: info0,
             });
           }
-          const available = user.quota - (pending.get(user.username) ?? 0);
-          if (available <= 0) {
-            return send(402, {
-              error: '额度不足，请联系老师充值', quotaLeft: 0, quota: 0,
-              quotaInfo: info0,
-            });
+          if (user && modelSettingsOf(user).pref.mode === 'provider') {
+            return fail(400, '选的这个模型还没填 API，去「我的」里扫码填，或改回自动切换');
           }
+          return fail(500, '服务器未配置模型密钥（免费家或 DEEPSEEK_API_KEY 至少配一个，见 relay.mjs 头部清单）');
+        }
+        if (user && allowServer) {
           pending.set(user.username, (pending.get(user.username) ?? 0) + 1);
         }
         try {
-          const result = await callDeepSeek(input, { apiKey, fetchImpl, model, messages });
-          if (user) { // 上游成功才扣 1 轮
+          const result = await callTutorModel(input, { router: userRouter, messages });
+          if (user && !result.ownKey) { // 服务器密钥成功才扣 1 轮
             user.quota -= 1;
             user.used += 1;
             user.lastUsedAt = Date.now();
             try { store.save(); } catch { console.error('额度持久化失败（内存中已扣）'); }
+          } else if (user) {
+            user.lastUsedAt = Date.now();
+            try { store.save(); } catch { /* 用量时间存不上不影响讲题 */ }
           }
           const quotaLeft = user ? user.quota : null;
           return send(200, { ...result, quotaLeft, quota: quotaLeft, quotaInfo: user ? quotaInfo(user) : null });
         } finally {
-          if (user) pending.set(user.username, Math.max(0, (pending.get(user.username) ?? 1) - 1));
+          if (user && allowServer) pending.set(user.username, Math.max(0, (pending.get(user.username) ?? 1) - 1));
         }
       }
 
@@ -1821,29 +2409,41 @@ export function createRelayServer(opts = {}) {
         if (!user && requireAuth) return fail(401, '请先登录');
         const retry = rateLimited(`tutor:${user?.username ?? ip}`, rl.tutor);
         if (retry) return fail(429, '请求过于频繁，请稍后再试', { 'Retry-After': String(retry) });
-        if (!apiKey && !fetchImpl) return fail(500, '服务器未配置 DEEPSEEK_API_KEY');
         const input = await readJson(req);
         if (!input || typeof input !== 'object' || Array.isArray(input)) {
           return fail(400, '请求体必须是 JSON 对象');
         }
         buildGenerateMessages(input); // kind/内容非法 400，不扣额度
-        if (user) {
-          const info0 = quotaInfo(user);
-          if (info0.expired) return send(402, { error: '额度已到期，请联系老师续费开通', expired: true, quotaLeft: user.quota, quotaInfo: info0 });
-          const available = user.quota - (pending.get(user.username) ?? 0);
-          if (available <= 0) return send(402, { error: '额度不足，请联系老师充值', quotaLeft: 0, quotaInfo: info0 });
-          pending.set(user.username, (pending.get(user.username) ?? 0) + 1);
+        const info0 = user ? quotaInfo(user) : null;
+        const allowServer = !user
+          || (!info0.expired && user.quota - (pending.get(user.username) ?? 0) > 0);
+        const userRouter = routerForUser(user, allowServer);
+        if (!userRouter.configured) {
+          if (user && !allowServer) {
+            return send(402, {
+              error: info0.expired ? '额度已到期，请联系老师续费开通' : '额度不足，请联系老师充值',
+              expired: info0.expired, quotaLeft: user.quota, quotaInfo: info0,
+            });
+          }
+          if (user && modelSettingsOf(user).pref.mode === 'provider') {
+            return fail(400, '选的这个模型还没填 API，去「我的」里扫码填，或改回自动切换');
+          }
+          return fail(500, '服务器未配置模型密钥（免费家或 DEEPSEEK_API_KEY 至少配一个，见 relay.mjs 头部清单）');
         }
+        if (user && allowServer) pending.set(user.username, (pending.get(user.username) ?? 0) + 1);
         try {
-          const result = await callGenerate(input, { apiKey, fetchImpl, model });
-          if (user) {
+          const result = await callGenerate(input, { router: userRouter });
+          if (user && !result.ownKey) {
             user.quota -= 1; user.used += 1; user.lastUsedAt = Date.now();
             try { store.save(); } catch { console.error('额度持久化失败（内存中已扣）'); }
+          } else if (user) {
+            user.lastUsedAt = Date.now();
+            try { store.save(); } catch { /* ignore */ }
           }
           const quotaLeft = user ? user.quota : null;
           return send(200, { ...result, quotaLeft, quota: quotaLeft, quotaInfo: user ? quotaInfo(user) : null });
         } finally {
-          if (user) pending.set(user.username, Math.max(0, (pending.get(user.username) ?? 1) - 1));
+          if (user && allowServer) pending.set(user.username, Math.max(0, (pending.get(user.username) ?? 1) - 1));
         }
       }
 
@@ -1938,6 +2538,120 @@ export function createRelayServer(opts = {}) {
           }
           try { store.save(); } catch { return fail(500, '服务器保存失败'); }
           return send(200, brainSummary(brain));
+        }
+        return fail(404, 'not found');
+      }
+
+
+      // 用户自选模型 + 自填 API（扫码/直接填，加密存账号，绝不回显）
+      if (pathname === '/models' || pathname.startsWith('/models/')
+        || pathname === '/fill-key') {
+        if (req.method === 'GET' && pathname === '/fill-key') {
+          res.writeHead(200, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
+            'X-Content-Type-Options': 'nosniff',
+          });
+          return res.end(fillKeyPageHtml());
+        }
+        if (req.method === 'POST' && pathname === '/models/key-pair/submit') {
+          const retry = rateLimited(`keyfill:${ip}`, rl.upload);
+          if (retry) return fail(429, '请求过于频繁，请稍后再试', { 'Retry-After': String(retry) });
+          const body = await readJson(req);
+          const code = normalizePairCode(body?.code);
+          if (!code) return fail(400, '缺少配对码，请重新扫电脑上的二维码');
+          const now = Date.now();
+          for (const [id, kp] of keyPairs) if (kp.expiresAt < now && kp.status === 'waiting') keyPairs.delete(id);
+          const codeHash = Buffer.from(hashToken(code));
+          let found = null;
+          for (const kp of keyPairs.values()) {
+            if (!kp.codeHash) continue;
+            const want = Buffer.from(kp.codeHash);
+            if (want.length === codeHash.length && crypto.timingSafeEqual(want, codeHash)) found = kp;
+          }
+          if (!found) return fail(410, '配对码已失效或不存在，请重新扫电脑上的二维码');
+          if (found.status !== 'waiting') return fail(409, '这个码已经用过了，请重新扫码');
+          if (found.expiresAt < now) return fail(410, '配对码已过期，请重新扫电脑上的二维码');
+          const target = store.data.users[found.username];
+          if (!target) return fail(404, '账号不存在');
+          const v = validateUserKeyInput(body); // 格式不对 400，码不消耗
+          saveModelSettings(target, (ms) => {
+            ms.keys[v.providerId] = {
+              ...keyCipher.encrypt(target.username, v.providerId, v.apiKey),
+              model: v.model, url: v.url, updatedAt: Date.now(),
+            };
+          });
+          found.status = 'done'; found.providerId = v.providerId; found.codeHash = null;
+          return send(200, { ok: true, providerId: v.providerId });
+        }
+        const user = authenticate(req);
+        if (!user) return fail(401, '请先登录');
+        if (req.method === 'GET' && pathname === '/models') {
+          return send(200, publicModels(user));
+        }
+        if (req.method === 'POST' && pathname === '/models/pref') {
+          const body = await readJson(req);
+          const mode = body?.mode === 'provider' ? 'provider' : 'auto';
+          const providerId = String(body?.providerId ?? '').trim().toLowerCase();
+          if (mode === 'provider' && !PROVIDER_IDS.has(providerId)) {
+            return fail(400, '模型不存在');
+          }
+          saveModelSettings(user, (ms) => {
+            ms.pref = { mode, providerId: mode === 'provider' ? providerId : '' };
+          });
+          return send(200, publicModels(user));
+        }
+        if (req.method === 'POST' && pathname === '/models/key') {
+          const retry = rateLimited(`keyfill:${user.username}`, rl.upload);
+          if (retry) return fail(429, '请求过于频繁，请稍后再试', { 'Retry-After': String(retry) });
+          const v = validateUserKeyInput(await readJson(req));
+          saveModelSettings(user, (ms) => {
+            ms.keys[v.providerId] = {
+              ...keyCipher.encrypt(user.username, v.providerId, v.apiKey),
+              model: v.model, url: v.url, updatedAt: Date.now(),
+            };
+          });
+          return send(200, publicModels(user));
+        }
+        if (req.method === 'POST' && pathname === '/models/key/delete') {
+          const body = await readJson(req);
+          const providerId = String(body?.providerId ?? '').trim().toLowerCase();
+          if (!PROVIDER_IDS.has(providerId)) return fail(400, '模型不存在');
+          saveModelSettings(user, (ms) => { delete ms.keys[providerId]; });
+          return send(200, publicModels(user));
+        }
+        if (req.method === 'POST' && pathname === '/models/key-pair/create') {
+          const retry = rateLimited(`pair:${user.username}`, rl.pair);
+          if (retry) return fail(429, '请求过于频繁，请稍后再试', { 'Retry-After': String(retry) });
+          await readJson(req).catch(() => ({}));
+          const now = Date.now();
+          for (const [id, kp] of keyPairs) if (kp.expiresAt < now) keyPairs.delete(id);
+          const code = makePairCode();
+          const pairId = crypto.randomBytes(32).toString('base64url');
+          const expiresAt = now + pairTtlMs;
+          keyPairs.set(pairId, {
+            codeHash: hashToken(code), username: user.username,
+            expiresAt, status: 'waiting', providerId: '',
+          });
+          return send(200, {
+            pairId, code, fillPath: `/fill-key?code=${code}`,
+            expiresAt, ttlSec: Math.round(pairTtlMs / 1000),
+          });
+        }
+        if (req.method === 'GET' && pathname === '/models/key-pair/poll') {
+          const pairId = url.searchParams.get('pairId') ?? '';
+          const kp = keyPairs.get(pairId);
+          if (!kp) return send(200, { status: 'expired' });
+          if (kp.username !== user.username) return fail(403, '这个配对不属于当前账号');
+          if (kp.status === 'waiting' && kp.expiresAt < Date.now()) {
+            keyPairs.delete(pairId); return send(200, { status: 'expired' });
+          }
+          if (kp.status === 'done') {
+            const out = { status: 'done', providerId: kp.providerId };
+            keyPairs.delete(pairId);
+            return send(200, out);
+          }
+          return send(200, { status: 'waiting', expiresAt: kp.expiresAt });
         }
         return fail(404, 'not found');
       }
@@ -2051,8 +2765,19 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   if (process.env.INVITE_CODES === undefined) {
     console.warn('警告：未设置 INVITE_CODES，正在使用本地演示邀请码，生产环境必须设置 INVITE_CODES');
   }
-  if (!process.env.DEEPSEEK_API_KEY) {
-    console.warn('警告：未设置 DEEPSEEK_API_KEY，/tutor 将返回 500');
+  const bootProviders = buildModelProviders({});
+  const bootConfigured = bootProviders.filter((pr) => pr.configured);
+  if (!bootConfigured.length) {
+    console.warn('警告：未设置任何模型密钥（免费家或 DEEPSEEK_API_KEY，'
+      + '清单见文件头），/tutor 与 /generate 将返回 500');
+  } else {
+    console.log('模型切换链（免费优先，DeepSeek 最后）：'
+      + bootConfigured.map((pr) => `${pr.label}=${pr.model}`).join(' -> '));
+    const missingFree = bootProviders.filter((pr) => pr.free && !pr.configured);
+    if (missingFree.length) {
+      console.log('提示：免费模型未配置密钥、将跳过：'
+        + missingFree.map((pr) => `${pr.label}（${pr.keyEnvs[0]}）`).join('、'));
+    }
   }
   if (!process.env.SPEECHIFY_API_KEY) {
     console.warn('提示：未设置 SPEECHIFY_API_KEY，/tts 将明示回退本地语音');
