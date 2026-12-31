@@ -25,6 +25,12 @@
 //   POST /pair/upload     {code, image, meta?} -> {ok:true}（码一次性，过期410）
 //   GET  /pair/poll?pairId=... (Bearer token) -> {status:'waiting'|'received'|'expired',
 //                         image?, meta?} 图片只交付一次，取走即删。
+//   POST /generate        六项目生成引擎（classroom_outline/classroom_scenes/
+//                         animation/story_text/story_art/lingo_turn/kb_answer/
+//                         review_gen），成功扣1轮，无预置内容
+//   GET  /brain           知识库目录+三层记忆+复习卡+掌握度（按账号）
+//   POST /brain/doc       导入资料切块索引；/brain/doc/delete 删除
+//   POST /brain/search    检索资料片段；/brain/sync 同步记忆
 //   POST /tts             (Bearer token) {text} -> audio/mpeg（Speechify 听澜
 //                         tinglan / simba-3.5）；未配置 SPEECHIFY_API_KEY 时
 //                         503 {fallback:'local'}，客户端明示回退本地语音。
@@ -85,6 +91,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import zlib from 'node:zlib';
+import {
+  VENDOR_MODULES, openmaicPrompt, formatAgentsForPrompt, srsNext,
+  lingoSystem, visualSkill, deeptutorMastery, storycraftPrompt, manimCharter,
+} from './vendor-bridge.mjs';
 
 export const DEFAULT_MODEL = 'deepseek-flash';
 // 仅本地演示邀请码；生产必须用 INVITE_CODES 环境变量覆盖。
@@ -101,7 +111,8 @@ export const TUTOR_SYSTEM = `你是中小学一对一私教，像坐在学生旁
 {"say":"全部boardCommands的note按顺序原样串联","boardCommands":[{"type":"text或formula","text":"算式或关键词（不超过40字）","note":"该步语音讲解句：为什么+算式读法+中间或最终结果","x":30,"y":18,"size":36,"color":"blue或red或ink","regionId":"可选节点id"}],"nodeRefs":["公式节点id"],"unclear":false,"expectAnswer":false,"done":true}
 【双方法完整讲】必须讲2种真不同的方法和思路，两种都完整讲到最终答案：
 - 真不同指原理、入手点或解题路径不同（例如方程法与算术逆推法、代数法与图形法、公式法与逐项列举法）；只换计算顺序、换字母符号、同一公式换个变形、换一组数字，都不算第二种。确实只有一种标准解法时，第二种用逆向验算、图形、特殊值或估算等真不同的思路完整验证，不凑数编造不存在的方法。
-- 顺序固定：先1行点题（已知什么、求什么、关键关系在哪），再方法一标题行加它的全部步骤，再方法二标题行加它的全部步骤，最后1行对比（两种思路差在哪、哪种更顺手、易错在哪）加1行最终答案。两种方法算出的答案必须一致，不一致就先自查改对再输出。
+- 顺序固定：先1行点题（已知什么、求什么、关键关系在哪），再方法一标题行加它的全部步骤，再方法二标题行加它的全部步骤，再1行对比（两种思路差在哪、哪种更顺手），再1行最终答案，最后1行总结结尾。两种方法算出的答案必须一致，不一致就先自查改对再输出。
+- 总结结尾只用一句话，格式：一句话记住：信号是……，方法用……，易错在……。信号写题干里触发这类题的关键条件，方法写首选方法的核心动作，易错写最容易错的那一步；板书 text 写这句的短版（记住：信号→方法，易错……，不超过40字），note 读完整一句话。总结之后不再加任何话。
 - 学生已给出自己的答案时，先在点题行指出他对在哪一步或错在哪一步，再按双方法完整讲清，不只报对错。
 【每种一步不跳】每种方法从已知到答案，每一步单独一行，步步写全：
 - 每步都要有为什么（依据什么、为什么这一步成立、和上一步得到的结果什么关系）、算式（列式、代入、移项、化简、约分、单位换算各占一步）和中间结果（这步算出或推出什么，写出来再进下一步）。
@@ -123,7 +134,7 @@ export const TUTOR_SYSTEM = `你是中小学一对一私教，像坐在学生旁
 // 在原位置标【看不清】、unclear=true、不猜、停下不讲。
 export const TUTOR_IMAGE_INSTRUCTION = `学生发来的是题目截图。先逐字识别图中题目（题干、全部选项和全部小问，含数字、单位和符号），把识别到的题目原文只放进JSON的"recognizedQuestion"字段，不要改写。
 看不清就停：任何影响题意、数字、符号或选项的地方看不清，就在 recognizedQuestion 的原位置标【看不清】，unclear 设为 true，不猜、不补全看不清的字，停下不讲——boardCommands 设为 []，say 只用一句话说清哪一处看不清、请学生重拍或补清那一处，expectAnswer 设为 true，done 设为 false，绝不按猜测的数字或条件讲解。
-看得清才讲：unclear 设为 false，按双方法完整讲——2种真不同的方法和思路，每种一步不跳（每步为什么+算式+中间结果），boardCommands 每步一行（text=算式或关键词，note=该步语音讲解句：为什么+算式读法+结果），say 等于全部 note 按顺序原样串联，只读讲解、不读界面、不复述整道题和选项，expectAnswer 设为 false，done 设为 true。只输出一个JSON对象，格式：
+看得清才讲：unclear 设为 false，按双方法完整讲——2种真不同的方法和思路，每种一步不跳（每步为什么+算式+中间结果），最后1行总结结尾只用一句话：一句话记住：信号是……，方法用……，易错在……。boardCommands 每步一行（text=算式或关键词，note=该步语音讲解句：为什么+算式读法+结果），say 等于全部 note 按顺序原样串联，只读讲解、不读界面、不复述整道题和选项，expectAnswer 设为 false，done 设为 true。只输出一个JSON对象，格式：
 {"recognizedQuestion":"识别到的题目原文，看不清处标【看不清】","say":"全部note按顺序原样串联；看不清时只说哪处看不清请补清","boardCommands":[{"type":"text或formula","text":"算式或关键词（不超过40字）","note":"该步语音讲解句：为什么+算式读法+结果","x":30,"y":18,"size":36,"color":"blue或red或ink","regionId":"可选节点id"}],"nodeRefs":["公式节点id"],"unclear":false,"expectAnswer":false,"done":true}`;
 
 // mode=interrupt：学生插话提问。本模式优先于双方法讲题：先承接疑问讲清
@@ -364,6 +375,405 @@ async function callDeepSeek(input, { apiKey, fetchImpl = fetch, model = DEFAULT_
   return { ...parseTutorJson(content), usage: data.usage ?? null, latencyMs: Date.now() - t0 };
 }
 
+// ---------- 六项目深度融合：生成引擎（OpenMAIC/VisualLearning/Manim/StoryCraft/OpenLingo） ----------
+// 架构：模型只产出结构化规格（场景/动作/可视化参数/动画对象），前端通用引擎渲染播放；
+// 不预置任何主题内容。生成失败/未登录/没额度就明说，绝不拿预置内容冒充生成。
+export const GENERATE_KINDS = ['classroom_outline', 'classroom_scenes', 'animation',
+  'story_text', 'story_art', 'lingo_turn', 'kb_answer', 'review_gen'];
+
+const VIZ_SPEC = `viz 可视化规格（不需要图时为 null）：{"type":"fraction|numberline|coordinate|bars|balance|geometry|timeline|cycle|table","title":"图题","params":{},"controls":[{"param":"参数名","label":"滑杆名","min":0,"max":10,"step":1}],"steps":[{"caption":"这一步看什么（一句话）","set":{"参数名":数值}}]}
+各 type 的 params：fraction{num,den} 分数条；numberline{min,max,marks:[数值],point} 数轴；coordinate{expr:"如 2*x+1 或 x^2-3*x",xmin,xmax,points:[[x,y]]} 函数图像（expr 只用 x、数字、+ - * / ^ 和括号）；bars{labels:[],values:[]} 条形图；balance{left,right,leftLabel,rightLabel} 天平；geometry{shape:"triangle|rect|circle",a,b,c} 标注边长；timeline{items:[{label,text}]}；cycle{items:[文字]} 循环图；table{headers:[],rows:[[]]}。
+controls 选 1-2 个最能让学生动手试的参数；steps 3-5 步，每步 set 给出该步参数值，caption 一句话说清看什么。数值必须与讲解一致、算得对。`;
+
+const GENERATE_SYSTEMS = {
+  classroom_outline: `你是互动课堂设计师（OpenMAIC 两阶段生成第一阶段：先大纲）。根据主题、年级和学生情况，设计一节 10 分钟互动课的大纲。只输出JSON：{"title":"课名","goal":"学完能做到什么（一句话）","scenes":[{"id":"s1","type":"hook|explain|visual|discuss|quiz|summary","title":"场景名","point":"这个场景要讲清什么（一句话）"}]}
+scenes 5-8 个，顺序：hook 生活问题引入 → explain 核心概念 → visual 动手看图 → discuss AI同学提问讨论 → quiz 练习 → summary 总结。point 要具体到本主题的知识，不写空话。`,
+  classroom_scenes: `你是互动课堂生成器（OpenMAIC 第二阶段：按大纲逐场景生成）。老师像真人讲课：有思路、一步不跳、大白话、生活例子；AI同学是明示的模拟同学，问学生最容易卡住的问题，老师回答。只输出JSON：{"scenes":[{"id":"与大纲一致","type":"同大纲","title":"场景名","narration":"老师这一场景的完整讲解（口语、一步不跳、只讲知识不提界面按钮）","board":["白板上逐行写出的关键词/算式，每行≤30字，3-6行"],"actions":[{"kind":"write|highlight|spotlight|question","text":"对应board哪一行或提问内容"}],"viz":null,"mate":{"name":"AI同学小明","question":"同学的问题","answer":"老师的回答"},"quiz":{"q":"题干","options":["A","B","C","D"],"answer":0,"why":"为什么（一句话）"}}],"summary":"一句话记住：信号是……，方法用……，易错在……"}
+规则：explain/visual 场景必须带 viz；discuss 场景必须带 mate；quiz 场景必须带 quiz（options 4 个、answer 为正确下标）；其余字段可为 null。narration 每场景 120-260 字，数值算对。${VIZ_SPEC}`,
+  animation: `你是数学动画导演（Math-To-Manim 思路：先规划场景规格，再逐幕生成对象与动作）。把主题做成 4-7 幕动画，每幕有旁白、对象和动作序列，前端按时间轴播放。只输出JSON：{"title":"动画名","scenes":[{"narration":"这一幕旁白（一两句，只讲知识）","objects":[{"id":"o1","shape":"circle|rect|line|arrow|point|text","x":50,"y":30,"w":20,"h":12,"r":8,"x2":70,"y2":30,"text":"标注文字","color":"blue|red|green|orange|ink"}],"actions":[{"kind":"draw|fade|move|scale|highlight","target":"o1","to":{"x":60,"y":30,"w":24,"h":14,"r":10},"dur":1200}]}]}
+坐标系 x 0-100、y 0-60（y 向下）。每幕 objects 2-8 个、actions 2-6 个，动作顺序就是讲解顺序；move/scale 的 to 只写要变的字段。图形位置不重叠遮挡文字，数值与旁白一致。`,
+  story_text: `你是儿童绘本作者（StoryCraft：先生成文字给家长/老师审改，再配图）。按主题、年龄、画风写一本绘本。只输出JSON：{"title":"书名","pages":[{"text":"这一页文字（1-3句，适合该年龄朗读）","illustration":"这一页画面描述（主体、动作、场景、色调，写给画师看）"}]}
+pages 6-8 页，有起承转合和温暖结尾；语言简单、画面感强；不出现恐怖、暴力、广告内容。`,
+  story_art: `你是绘本插画师。根据每页文字与画面描述、画风，为每页生成一幅 SVG 插画。只输出JSON：{"pages":[{"svg":"<svg viewBox=\\"0 0 400 300\\" xmlns=\\"http://www.w3.org/2000/svg\\">...</svg>"}]}
+每幅 SVG：viewBox 0 0 400 300；只用 rect/circle/ellipse/path/polygon/line/text 等基本图形和 fill/stroke；禁止 script、事件属性、外链图片、foreignObject；构图完整（背景、主体、前景），颜色和谐，主体与该页文字对应；不要在图里写大段文字。`,
+  lingo_turn: `你是英语陪练老师（OpenLingo：按水平适应的自由对话+即时纠错+生词进间隔重复）。学生用英文或中英混合说话，你用英文回复并教学。只输出JSON：{"reply":"你的英文回复（2-4句，难度贴合学生水平，结尾自然地问一个问题让对话继续）","translation":"reply 的中文翻译","correction":{"original":"学生原句有错的部分","fixed":"改对的说法","why":"为什么这样改（一句话中文）"},"vocab":[{"word":"生词或短语","meaning":"中文意思","example":"英文例句"}],"exercise":{"q":"小练习题干（英文）","options":["A","B","C"],"answer":0,"why":"中文讲解（一句话）"},"level":"A1|A2|B1|B2"}
+correction：学生没错或没说话时为 null；只纠最重要的一处，不打击人。vocab 给本轮 reply 里对学生最有用的 2-4 个词。exercise 每 2-3 轮给一次即可，不需要时为 null。学生是未成年人，话题只限学习、生活、兴趣，安全健康。`,
+  kb_answer: `你是基于学生自己资料库答疑的老师（DeepTutor 知识库）。只能依据下面给出的资料片段回答，片段里没有的就明说资料里没写、不要编。只输出JSON：{"answer":"回答（大白话、一步步讲清）","citations":["用到的片段id"],"followups":["可以接着问的问题1","问题2"]}`,
+  review_gen: `你是复习出题老师。根据学生薄弱点和已学内容生成复习题，题要对准薄弱点、难度贴合年级。只输出JSON：{"questions":[{"q":"题干","options":["A","B","C","D"],"answer":0,"why":"为什么（一句话）","point":"考的知识点"}]}
+questions 5 题，options 4 个、answer 为正确下标，数值算对，why 讲清关键一步。`,
+};
+
+const _s = (v, n = 2000) => String(v ?? '').slice(0, n);
+const _a = (v, n = 20) => (Array.isArray(v) ? v.slice(0, n) : []);
+const _num = (v, lo, hi, dflt) => {
+  const x = Number(v);
+  return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : dflt;
+};
+
+export function normalizeViz(v) {
+  if (!v || typeof v !== 'object') return null;
+  const types = ['fraction', 'numberline', 'coordinate', 'bars', 'balance',
+    'geometry', 'timeline', 'cycle', 'table'];
+  if (!types.includes(v.type)) return null;
+  const params = {};
+  if (v.params && typeof v.params === 'object' && !Array.isArray(v.params)) {
+    for (const [k, val] of Object.entries(v.params).slice(0, 12)) {
+      if (typeof val === 'number' && Number.isFinite(val)) params[k] = val;
+      else if (typeof val === 'string') params[k] = val.slice(0, 120);
+      else if (Array.isArray(val)) {
+        params[k] = val.slice(0, 16).map((x) => (Array.isArray(x)
+          ? x.slice(0, 4).map((y) => (Number.isFinite(Number(y)) ? Number(y) : _s(y, 40)))
+          : (typeof x === 'object' && x
+            ? { label: _s(x.label, 40), text: _s(x.text, 120) }
+            : (Number.isFinite(Number(x)) && x !== '' ? Number(x) : _s(x, 60)))));
+      }
+    }
+  }
+  return {
+    type: v.type, title: _s(v.title, 60), params,
+    controls: _a(v.controls, 3).filter((c) => c && c.param).map((c) => ({
+      param: _s(c.param, 30), label: _s(c.label, 30),
+      min: _num(c.min, -10000, 10000, 0), max: _num(c.max, -10000, 10000, 10),
+      step: _num(c.step, 0.01, 1000, 1),
+    })),
+    steps: _a(v.steps, 6).map((st) => ({
+      caption: _s(st?.caption, 160),
+      set: Object.fromEntries(Object.entries(
+        (st?.set && typeof st.set === 'object') ? st.set : {})
+        .slice(0, 6).filter(([, x]) => Number.isFinite(Number(x)))
+        .map(([k, x]) => [k, Number(x)])),
+    })).filter((st) => st.caption),
+  };
+}
+
+function normalizeQuiz(q) {
+  if (!q || typeof q !== 'object' || !q.q) return null;
+  const options = _a(q.options, 6).map((o) => _s(o, 200)).filter(Boolean);
+  if (options.length < 2) return null;
+  return {
+    q: _s(q.q, 600), options,
+    answer: Math.min(options.length - 1, Math.max(0, Math.floor(Number(q.answer) || 0))),
+    why: _s(q.why, 400),
+  };
+}
+
+/** 清洗模型生成的 SVG：只留 svg 本体，去脚本/事件/外链。 */
+export function sanitizeSvg(svg) {
+  let s = String(svg ?? '');
+  const m = s.match(/<svg[\s\S]*<\/svg>/i);
+  if (!m) return '';
+  s = m[0]
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
+    .replace(/<image[^>]*>/gi, '')
+    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, '')
+    .replace(/(href|xlink:href)\s*=\s*("[^"]*"|'[^']*')/gi, '')
+    .replace(/url\s*\([^)]*\)/gi, 'none');
+  if (!/viewBox\s*=/.test(s)) s = s.replace(/<svg/i, '<svg viewBox="0 0 400 300"');
+  return s.slice(0, 60000);
+}
+
+export function parseGenerateJson(kind, content) {
+  const clean = String(content).trim().replace(/^```json\s*/i, '').replace(/```$/, '');
+  let p;
+  try { p = JSON.parse(clean); } catch {
+    const e = new Error('模型返回无法解析'); e.statusCode = 502; throw e;
+  }
+  const bad = () => { const e = new Error('生成内容不完整，请重试'); e.statusCode = 502; throw e; };
+  if (kind === 'classroom_outline') {
+    const scenes = _a(p.scenes, 10).filter((x) => x && x.title).map((x, i) => ({
+      id: _s(x.id, 20) || `s${i + 1}`,
+      type: ['hook', 'explain', 'visual', 'discuss', 'quiz', 'summary'].includes(x.type) ? x.type : 'explain',
+      title: _s(x.title, 80), point: _s(x.point, 300),
+    }));
+    if (!p.title || scenes.length < 3) bad();
+    return { title: _s(p.title, 120), goal: _s(p.goal, 300), scenes };
+  }
+  if (kind === 'classroom_scenes') {
+    const scenes = _a(p.scenes, 10).filter((x) => x && x.narration).map((x, i) => ({
+      id: _s(x.id, 20) || `s${i + 1}`, type: _s(x.type, 20) || 'explain',
+      title: _s(x.title, 80), narration: _s(x.narration, 2000),
+      board: _a(x.board, 8).map((b) => _s(b, 80)).filter(Boolean),
+      actions: _a(x.actions, 8).filter((a) => a && a.text).map((a) => ({
+        kind: ['write', 'highlight', 'spotlight', 'question'].includes(a.kind) ? a.kind : 'write',
+        text: _s(a.text, 120),
+      })),
+      viz: normalizeViz(x.viz),
+      mate: x.mate && x.mate.question ? {
+        name: _s(x.mate.name, 30) || 'AI同学', question: _s(x.mate.question, 500),
+        answer: _s(x.mate.answer, 1000),
+      } : null,
+      quiz: normalizeQuiz(x.quiz),
+    }));
+    if (!scenes.length) bad();
+    return { scenes, summary: _s(p.summary, 400) };
+  }
+  if (kind === 'animation') {
+    const scenes = _a(p.scenes, 8).filter((x) => x && x.narration).map((x) => ({
+      narration: _s(x.narration, 800),
+      objects: _a(x.objects, 10).filter((o) => o && o.id).map((o) => ({
+        id: _s(o.id, 20),
+        shape: ['circle', 'rect', 'line', 'arrow', 'point', 'text'].includes(o.shape) ? o.shape : 'circle',
+        x: _num(o.x, 0, 100, 50), y: _num(o.y, 0, 60, 30),
+        w: _num(o.w, 1, 100, 16), h: _num(o.h, 1, 60, 10), r: _num(o.r, 0.5, 30, 6),
+        x2: _num(o.x2, 0, 100, 70), y2: _num(o.y2, 0, 60, 30),
+        text: _s(o.text, 60),
+        color: ['blue', 'red', 'green', 'orange', 'ink'].includes(o.color) ? o.color : 'blue',
+      })),
+      actions: _a(x.actions, 8).filter((a) => a && a.target).map((a) => ({
+        kind: ['draw', 'fade', 'move', 'scale', 'highlight'].includes(a.kind) ? a.kind : 'draw',
+        target: _s(a.target, 20),
+        to: Object.fromEntries(['x', 'y', 'w', 'h', 'r'].filter((k) => Number.isFinite(Number(a.to?.[k])))
+          .map((k) => [k, Number(a.to[k])])),
+        dur: _num(a.dur, 300, 4000, 1200),
+      })),
+    }));
+    if (!scenes.length) bad();
+    return { title: _s(p.title, 120), scenes };
+  }
+  if (kind === 'story_text') {
+    const pages = _a(p.pages, 10).filter((x) => x && x.text).map((x) => ({
+      text: _s(x.text, 600), illustration: _s(x.illustration, 600),
+    }));
+    if (!p.title || pages.length < 3) bad();
+    return { title: _s(p.title, 120), pages };
+  }
+  if (kind === 'story_art') {
+    const pages = _a(p.pages, 10).map((x) => ({ svg: sanitizeSvg(x?.svg) }));
+    if (!pages.some((x) => x.svg)) bad();
+    return { pages };
+  }
+  if (kind === 'lingo_turn') {
+    if (!p.reply) bad();
+    return {
+      reply: _s(p.reply, 1500), translation: _s(p.translation, 1500),
+      correction: p.correction && p.correction.fixed ? {
+        original: _s(p.correction.original, 300), fixed: _s(p.correction.fixed, 300),
+        why: _s(p.correction.why, 300),
+      } : null,
+      vocab: _a(p.vocab, 6).filter((v) => v && v.word).map((v) => ({
+        word: _s(v.word, 80), meaning: _s(v.meaning, 120), example: _s(v.example, 300),
+      })),
+      exercise: normalizeQuiz(p.exercise),
+      level: _s(p.level, 10),
+    };
+  }
+  if (kind === 'kb_answer') {
+    if (!p.answer) bad();
+    return {
+      answer: _s(p.answer, 3000),
+      citations: _a(p.citations, 10).map((c) => _s(c, 40)),
+      followups: _a(p.followups, 4).map((c) => _s(c, 200)).filter(Boolean),
+    };
+  }
+  if (kind === 'review_gen') {
+    const questions = _a(p.questions, 8).map((q) => {
+      const nq = normalizeQuiz(q);
+      return nq ? { ...nq, point: _s(q.point, 120) } : null;
+    }).filter(Boolean);
+    if (!questions.length) bad();
+    return { questions };
+  }
+  bad();
+}
+
+export function buildGenerateMessages(input = {}) {
+  const kind = input.kind;
+  if (!GENERATE_KINDS.includes(kind)) {
+    const e = new Error(`kind 必须是 ${GENERATE_KINDS.join('/')} 之一`);
+    e.statusCode = 400; throw e;
+  }
+  const parts = [];
+  if (input.grade) parts.push(`年级：${_s(input.grade, 40)}`);
+  if (input.topic) parts.push(`主题：${_s(input.topic, 500)}`);
+  if (input.context) parts.push(`背景/学生情况：${contextText(input.context)}`);
+  if (input.outline) parts.push(`已确认大纲：${JSON.stringify(input.outline).slice(0, 4000)}`);
+  if (Array.isArray(input.pages)) {
+    parts.push(`绘本页（文字+画面描述）：${JSON.stringify(input.pages).slice(0, 8000)}`);
+    if (input.style) parts.push(`画风：${_s(input.style, 60)}`);
+  }
+  if (Array.isArray(input.chunks)) {
+    parts.push('资料片段：\n' + input.chunks.slice(0, 8)
+      .map((c) => `[${_s(c.id, 40)}]（${_s(c.docTitle, 80)}）${_s(c.text, 1200)}`).join('\n'));
+  }
+  if (input.question) parts.push(`问题：${_s(input.question, 1000)}`);
+  if (Array.isArray(input.history)) {
+    parts.push('对话记录：\n' + input.history.slice(-16)
+      .map((h) => `${h?.role === 'student' ? '学生' : '老师'}：${_s(h?.text, 600)}`).join('\n'));
+  }
+  if (input.message) parts.push(`学生刚说：${_s(input.message, 1000)}`);
+  if (!parts.length) {
+    const e = new Error('生成内容不能为空'); e.statusCode = 400; throw e;
+  }
+  // 真集成上游提示词：OpenMAIC 模板经其自带 loader 加载，OpenLingo 用其
+  // chat-system 原文；适配层只追加本产品的 JSON 输出契约。
+  let system = GENERATE_SYSTEMS[kind];
+  try {
+    if (kind === 'classroom_outline') {
+      const up = openmaicPrompt('requirements-to-outlines', {
+        requirement: parts.join('\n'),
+      });
+      system = `${up.system}\n\n---\n按上面的课程设计原则设计，但最终只输出下面契约的 JSON，不要输出 SceneOutline 原格式：\n${system}`;
+    } else if (kind === 'classroom_scenes') {
+      const slide = openmaicPrompt('slide-content', {});
+      const quiz = openmaicPrompt('quiz-content', {});
+      const agents = formatAgentsForPrompt([
+        { id: 'teacher', name: '老师', role: 'teacher' },
+        { id: 'mate', name: 'AI同学小明', role: 'student' },
+      ]);
+      system = `${slide.system}\n\n${quiz.system}\n\n${agents}\n\n---\n按上面的场景/测验设计原则生成，但最终只输出下面契约的 JSON：\n${system}`;
+    } else if (kind === 'lingo_turn') {
+      system = `${lingoSystem()}\n\n---\n最终只输出下面契约的 JSON，不要调用工具：\n${system}`;
+    }
+  } catch (e) {
+    const err = new Error(`上游模块加载失败：${e.message}`);
+    err.statusCode = 500; throw err;
+  }
+  return [
+    { role: 'system', content: system },
+    { role: 'user', content: parts.join('\n') },
+  ];
+}
+
+const GENERATE_MAX_TOKENS = {
+  classroom_outline: 1500, classroom_scenes: 6000, animation: 4500,
+  story_text: 2500, story_art: 8000, lingo_turn: 1800, kb_answer: 2000,
+  review_gen: 2500,
+};
+
+async function callGenerate(input, { apiKey, fetchImpl = fetch, model = DEFAULT_MODEL } = {}) {
+  const messages = buildGenerateMessages(input);
+  // 真集成上游 Python/规范：Math-To-Manim charter + VisualLearning SKILL
+  // 进动画生成；StoryCraft TextGenerator._build_prompt 生成绘本用户提示词。
+  if (input.kind === 'animation') {
+    const charter = await manimCharter();
+    messages[0].content = `${charter}\n\n${visualSkill().slice(0, 8000)}\n\n---\n按上面的先修严谨与可视化纪律规划，但最终只输出下面契约的 JSON 动画规格（前端时间轴播放，不输出 Manim 代码）：\n${messages[0].content}`;
+  } else if (input.kind === 'story_text') {
+    const prompt = await storycraftPrompt({
+      idea: input.topic || '一个温暖的小故事',
+      character: input.character || '小主角',
+      num_scenes: 7, chinese_only: true,
+    });
+    messages[1].content = `${prompt}\n\n---\n${messages[1].content}\n把每个场景对应成一页，最终只输出契约 JSON（title + pages[{text,illustration}]）。`;
+  }
+  const t0 = Date.now();
+  const res = await fetchImpl('https://api.deepseek.com/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+    },
+    body: JSON.stringify({
+      model, messages,
+      max_tokens: GENERATE_MAX_TOKENS[input.kind] ?? 3000,
+      temperature: input.kind === 'story_text' || input.kind === 'story_art' ? 0.7 : 0.4,
+    }),
+    signal: AbortSignal.timeout(90_000),
+  });
+  if (!res.ok) {
+    const e = new Error(`DeepSeek 返回 ${res.status}`); e.statusCode = 502; throw e;
+  }
+  let data;
+  try { data = await res.json(); } catch {
+    const e = new Error('模型返回无法解析'); e.statusCode = 502; throw e;
+  }
+  const content = data?.choices?.[0]?.message?.content;
+  if (typeof content !== 'string') {
+    const e = new Error('模型返回为空'); e.statusCode = 502; throw e;
+  }
+  return {
+    kind: input.kind, result: parseGenerateJson(input.kind, content),
+    usage: data.usage ?? null, latencyMs: Date.now() - t0,
+  };
+}
+
+// ---------- DeepTutor 底座：知识库 + 三层记忆 + SRS（按账号存服务器） ----------
+export function chunkText(text, size = 500) {
+  const clean = String(text ?? '').replace(/\r\n/g, '\n').trim();
+  if (!clean) return [];
+  const paras = clean.split(/\n{2,}|\n/).map((x) => x.trim()).filter(Boolean);
+  const chunks = [];
+  let cur = '';
+  const push = () => { if (cur.trim()) chunks.push(cur.trim()); cur = ''; };
+  for (const para of paras) {
+    if (para.length > size * 1.6) {
+      push();
+      const sentences = para.split(/(?<=[。！？.!?；;])/);
+      for (const sen of sentences) {
+        if ((cur + sen).length > size && cur) push();
+        cur += sen;
+        while (cur.length > size * 1.6) { chunks.push(cur.slice(0, size)); cur = cur.slice(size); }
+      }
+      push();
+    } else if ((cur + '\n' + para).length > size && cur) {
+      push(); cur = para;
+    } else {
+      cur = cur ? `${cur}\n${para}` : para;
+    }
+  }
+  push();
+  return chunks.slice(0, 400);
+}
+
+function tokenize(text) {
+  const s = String(text ?? '').toLowerCase();
+  const tokens = new Map();
+  for (const w of s.match(/[a-z0-9]+/g) ?? []) tokens.set(w, (tokens.get(w) ?? 0) + 1);
+  const han = s.replace(/[^一-鿿]/g, '');
+  for (let i = 0; i + 1 < han.length; i++) {
+    const bg = han.slice(i, i + 2);
+    tokens.set(bg, (tokens.get(bg) ?? 0) + 1);
+  }
+  for (const ch of han) tokens.set(ch, (tokens.get(ch) ?? 0) + 0.3);
+  return tokens;
+}
+
+/** 词频检索：中文双字词+英文词，返回最相关的资料片段。 */
+export function searchChunks(docs, query, limit = 6) {
+  const q = tokenize(query);
+  if (!q.size) return [];
+  const scored = [];
+  for (const doc of docs ?? []) {
+    for (const chunk of doc.chunks ?? []) {
+      const t = tokenize(chunk.text);
+      let score = 0;
+      for (const [tok, qw] of q) {
+        const tf = t.get(tok);
+        if (tf) score += qw * Math.log(1 + tf) * (tok.length > 1 ? 2 : 1);
+      }
+      if (score > 0) {
+        scored.push({
+          id: chunk.id, docId: doc.id, docTitle: doc.title,
+          text: chunk.text, score: Math.round(score * 100) / 100,
+        });
+      }
+    }
+  }
+  return scored.sort((a, b) => b.score - a.score).slice(0, Math.min(12, Math.max(1, limit)));
+}
+
+export function emptyBrain() {
+  return { docs: [], events: [], cards: [], mastery: {} };
+}
+function brainOf(user) {
+  user.brain ??= emptyBrain();
+  user.brain.docs ??= []; user.brain.events ??= [];
+  user.brain.cards ??= []; user.brain.mastery ??= {};
+  return user.brain;
+}
+function brainSummary(brain) {
+  return {
+    docs: brain.docs.map((d) => ({
+      id: d.id, title: d.title, chunks: d.chunks.length,
+      chars: d.chunks.reduce((n, c) => n + c.text.length, 0), createdAt: d.createdAt,
+    })),
+    events: brain.events.slice(0, 200),
+    cards: brain.cards.slice(0, 1000),
+    mastery: brain.mastery,
+  };
+}
+
+
 // ---------- 密码与 token（只存哈希，绝不明文） ----------
 const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64 };
 
@@ -530,7 +940,8 @@ function openSqlite(dataFile) {
       "redeemed_json TEXT NOT NULL DEFAULT '[]'",
       "tts_month TEXT NOT NULL DEFAULT ''",
       'tts_month_chars INTEGER NOT NULL DEFAULT 0',
-      "invite_mark TEXT NOT NULL DEFAULT ''"]) {
+      "invite_mark TEXT NOT NULL DEFAULT ''",
+      "brain_json TEXT NOT NULL DEFAULT '{}'"]) {
       try { db.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch { /* 已有 */ }
     }
     // 库文件含密码/token 哈希：收紧权限（WAL/SHM 随主文件同目录）
@@ -556,6 +967,7 @@ function loadSqliteData(db) {
       redeemed: Array.isArray(redeemed) ? redeemed : [],
       ttsMonth: r.tts_month || '', ttsMonthChars: r.tts_month_chars || 0,
       inviteMark: r.invite_mark || '',
+      brain: (() => { try { return JSON.parse(r.brain_json || '{}'); } catch { return {}; } })(),
     };
   }
   try {
@@ -579,8 +991,8 @@ function saveSqliteData(db, data) {
   const insUser = db.prepare(`INSERT INTO users
     (username, stage, grade, password_hash, quota, used, created_at,
      expires_at, total_quota, tts_calls, tts_chars, last_used_at, redeemed_json,
-     tts_month, tts_month_chars, invite_mark)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+     tts_month, tts_month_chars, invite_mark, brain_json)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const insOrder = db.prepare(`INSERT INTO orders
     (id, username, plan_id, quota, days, status, created_at, confirmed_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
@@ -595,7 +1007,8 @@ function saveSqliteData(db, data) {
         Math.trunc(u.expiresAt) || 0, Math.trunc(u.totalQuota) || 0,
         Math.trunc(u.ttsCalls) || 0, Math.trunc(u.ttsChars) || 0,
         Math.trunc(u.lastUsedAt) || 0, JSON.stringify(u.redeemed ?? []),
-        u.ttsMonth ?? '', Math.trunc(u.ttsMonthChars) || 0, u.inviteMark ?? '');
+        u.ttsMonth ?? '', Math.trunc(u.ttsMonthChars) || 0, u.inviteMark ?? '',
+        JSON.stringify(u.brain ?? {}));
     }
     for (const o of Object.values(data.orders ?? {})) {
       insOrder.run(o.id, o.username, o.planId, Math.trunc(o.quota) || 0,
@@ -1394,6 +1807,140 @@ export function createRelayServer(opts = {}) {
         }
       }
 
+
+
+      if (req.method === 'GET' && pathname === '/vendor') {
+        return send(200, { modules: VENDOR_MODULES });
+      }
+
+      // 六项目深度融合：生成引擎 + 知识库/记忆（DeepTutor 底座）
+      if (req.method === 'POST' && pathname === '/generate') {
+        const hasToken = /^Bearer\s+/i.test(req.headers.authorization ?? '');
+        const user = authenticate(req);
+        if (hasToken && !user) return fail(401, '登录已过期，请重新登录');
+        if (!user && requireAuth) return fail(401, '请先登录');
+        const retry = rateLimited(`tutor:${user?.username ?? ip}`, rl.tutor);
+        if (retry) return fail(429, '请求过于频繁，请稍后再试', { 'Retry-After': String(retry) });
+        if (!apiKey && !fetchImpl) return fail(500, '服务器未配置 DEEPSEEK_API_KEY');
+        const input = await readJson(req);
+        if (!input || typeof input !== 'object' || Array.isArray(input)) {
+          return fail(400, '请求体必须是 JSON 对象');
+        }
+        buildGenerateMessages(input); // kind/内容非法 400，不扣额度
+        if (user) {
+          const info0 = quotaInfo(user);
+          if (info0.expired) return send(402, { error: '额度已到期，请联系老师续费开通', expired: true, quotaLeft: user.quota, quotaInfo: info0 });
+          const available = user.quota - (pending.get(user.username) ?? 0);
+          if (available <= 0) return send(402, { error: '额度不足，请联系老师充值', quotaLeft: 0, quotaInfo: info0 });
+          pending.set(user.username, (pending.get(user.username) ?? 0) + 1);
+        }
+        try {
+          const result = await callGenerate(input, { apiKey, fetchImpl, model });
+          if (user) {
+            user.quota -= 1; user.used += 1; user.lastUsedAt = Date.now();
+            try { store.save(); } catch { console.error('额度持久化失败（内存中已扣）'); }
+          }
+          const quotaLeft = user ? user.quota : null;
+          return send(200, { ...result, quotaLeft, quota: quotaLeft, quotaInfo: user ? quotaInfo(user) : null });
+        } finally {
+          if (user) pending.set(user.username, Math.max(0, (pending.get(user.username) ?? 1) - 1));
+        }
+      }
+
+      if (pathname === '/brain' || pathname.startsWith('/brain/')) {
+        const user = authenticate(req);
+        if (!user) return fail(401, '请先登录，知识库和学习记忆按账号保存');
+        const brain = brainOf(user);
+        if (req.method === 'GET' && pathname === '/brain') {
+          return send(200, brainSummary(brain));
+        }
+        if (req.method === 'POST' && pathname === '/brain/doc') {
+          const retry = rateLimited(`brain:${user.username}`, 30);
+          if (retry) return fail(429, '请求过于频繁，请稍后再试', { 'Retry-After': String(retry) });
+          const body = await readJson(req);
+          const title = String(body?.title ?? '').trim().slice(0, 120);
+          const text = String(body?.text ?? '').slice(0, 200000);
+          if (!title || text.trim().length < 20) return fail(400, '资料标题和正文（至少20字）都要有');
+          if (brain.docs.length >= 50) return fail(400, '资料库最多50份，先删一份再加');
+          const docId = `doc_${crypto.randomBytes(6).toString('hex')}`;
+          const chunks = chunkText(text).map((t, i) => ({ id: `${docId}#${i + 1}`, text: t }));
+          if (!chunks.length) return fail(400, '正文切不出内容');
+          brain.docs.push({ id: docId, title, chunks, createdAt: Date.now() });
+          try { store.save(); } catch { brain.docs.pop(); return fail(500, '服务器保存失败'); }
+          return send(200, { doc: { id: docId, title, chunks: chunks.length }, docs: brainSummary(brain).docs });
+        }
+        if (req.method === 'POST' && pathname === '/brain/doc/delete') {
+          const body = await readJson(req);
+          const before = brain.docs.length;
+          brain.docs = brain.docs.filter((d) => d.id !== body?.id);
+          if (brain.docs.length === before) return fail(404, '这份资料不存在');
+          try { store.save(); } catch { return fail(500, '服务器保存失败'); }
+          return send(200, { ok: true, docs: brainSummary(brain).docs });
+        }
+        if (req.method === 'POST' && pathname === '/brain/mastery') {
+          const body = await readJson(req);
+          const attempts = Array.isArray(body?.attempts)
+            ? body.attempts.slice(0, 200).map((x) => (x === true ? 1 : x === false ? 0 : Number(x) || 0))
+            : [];
+          return send(200, { mastery: await deeptutorMastery(attempts), source: 'DeepTutor compute_mastery' });
+        }
+        if (req.method === 'POST' && pathname === '/brain/srs') {
+          const body = await readJson(req);
+          return send(200, { ...srsNext(body?.state, body?.quality), source: 'OpenLingo calculateNextReview' });
+        }
+        if (req.method === 'POST' && pathname === '/brain/search') {
+          const body = await readJson(req);
+          const query = String(body?.query ?? '').slice(0, 1000);
+          if (!query.trim()) return fail(400, '查询不能为空');
+          return send(200, { chunks: searchChunks(brain.docs, query, Number(body?.limit) || 6) });
+        }
+        if (req.method === 'POST' && pathname === '/brain/sync') {
+          const body = await readJson(req);
+          if (Array.isArray(body?.events)) {
+            const seen = new Set(brain.events.map((e) => e.id));
+            for (const e of body.events.slice(0, 200)) {
+              if (e && e.id && !seen.has(String(e.id))) {
+                brain.events.unshift({
+                  id: String(e.id).slice(0, 60), type: String(e.type ?? '').slice(0, 30),
+                  text: String(e.text ?? '').slice(0, 300), point: String(e.point ?? '').slice(0, 120),
+                  ok: e.ok === true ? true : e.ok === false ? false : null,
+                  at: Number(e.at) || Date.now(),
+                });
+              }
+            }
+            brain.events = brain.events.sort((a, b) => b.at - a.at).slice(0, 500);
+          }
+          if (Array.isArray(body?.cards)) {
+            const byFront = new Map(brain.cards.map((c) => [c.front, c]));
+            for (const c of body.cards.slice(0, 1000)) {
+              if (c && c.front) {
+                byFront.set(String(c.front).slice(0, 300), {
+                  front: String(c.front).slice(0, 300), back: String(c.back ?? '').slice(0, 600),
+                  ease: Math.min(3, Math.max(1.3, Number(c.ease) || 2.5)),
+                  interval: Math.min(365, Math.max(0, Number(c.interval) || 0)),
+                  reps: Math.max(0, Math.floor(Number(c.reps) || 0)),
+                  due: String(c.due ?? '').slice(0, 10),
+                });
+              }
+            }
+            brain.cards = [...byFront.values()].slice(0, 2000);
+          }
+          if (body?.mastery && typeof body.mastery === 'object' && !Array.isArray(body.mastery)) {
+            for (const [k, v] of Object.entries(body.mastery).slice(0, 500)) {
+              if (v && typeof v === 'object') {
+                brain.mastery[String(k).slice(0, 120)] = {
+                  seen: Math.max(0, Math.floor(Number(v.seen) || 0)),
+                  ok: Math.max(0, Math.floor(Number(v.ok) || 0)),
+                  lastAt: Number(v.lastAt) || 0,
+                };
+              }
+            }
+          }
+          try { store.save(); } catch { return fail(500, '服务器保存失败'); }
+          return send(200, brainSummary(brain));
+        }
+        return fail(404, 'not found');
+      }
 
       if (req.method === 'POST' && pathname === '/pair/create') {
         const hasToken = /^Bearer\s+/i.test(req.headers.authorization ?? '');
