@@ -1,0 +1,78 @@
+<!-- STABILITY:START 语音稳定+投影白屏兜底（build_stability.py 注入，勿手改正式版里这段） -->
+<style>
+#modelBadge{cursor:pointer}
+#bootFallback{position:fixed;left:50%;transform:translateX(-50%);bottom:118px;z-index:90;
+ background:#fff;border:2px solid #E8A33D;border-radius:16px;padding:14px 18px;
+ font-size:17px;font-weight:700;color:#2C3831;box-shadow:0 12px 32px rgba(24,36,32,.2);
+ display:none;align-items:center;gap:14px;max-width:calc(100vw - 32px)}
+#bootFallback.show{display:flex}
+#bootFallback button{border:0;background:#0C5B4C;color:#fff;border-radius:12px;
+ padding:11px 18px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit}
+</style>
+<script>
+(function(){
+"use strict";
+/* 首屏兜底：弱投影/老浏览器脚本慢或报错时，不许只剩标题和底栏白屏。
+   没有任何页面被激活就先把讲题页（或登录页）亮出来，主体先可用。 */
+function ensurePage(){
+  try{
+    if(document.querySelector('.page.active'))return true;
+    var lecture=document.getElementById('lecturePage');
+    var login=document.getElementById('loginPage');
+    var target=lecture||login;
+    if(!target)return false;
+    document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});
+    target.classList.add('active');
+    if(lecture)document.body.classList.remove('loggedout');
+    return true;
+  }catch(e){return false}
+}
+function showFallback(){
+  if(document.getElementById('bootFallback'))return;
+  var d=document.createElement('div');d.id='bootFallback';
+  d.innerHTML='<span>页面没加载好，点右边重新打开</span><button type="button">重新打开</button>';
+  d.querySelector('button').onclick=function(){location.reload()};
+  document.body.appendChild(d);
+  requestAnimationFrame(function(){d.classList.add('show')});
+}
+[600,1800,4000,8000].forEach(function(ms){
+  setTimeout(function(){
+    if(!ensurePage()&&ms>=8000)showFallback();
+  },ms);
+});
+window.addEventListener('error',function(){
+  setTimeout(function(){if(!ensurePage())showFallback()},300);
+},true);
+
+/* 连接徽章：连接慢/失败只作小提示，点一下真重试，不卡在「正在连接」 */
+var badge=document.getElementById('modelBadge');
+var sub=document.getElementById('modelBadgeSub');
+var slowTimer=setTimeout(function(){
+  if(sub&&/正在连接/.test(sub.textContent))sub.textContent='连接较慢，点这里重试';
+},8000);
+if(badge)badge.addEventListener('click',function(){
+  if(!sub||!/连接|失败|重试/.test(sub.textContent))return;
+  clearTimeout(slowTimer);
+  sub.textContent='正在连接…';
+  var base='https://k12-kg-production.up.railway.app';
+  try{
+    var stored=(localStorage.getItem('usbTutorServerBase')||'').trim().replace(/\/+$/,'');
+    if(/^https?:\/\/[^\s]+$/i.test(stored))base=stored;
+  }catch(e){}
+  var ctrl=('AbortController' in window)?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort()},6000):null;
+  fetch(base+'/health',{cache:'no-store',signal:ctrl?ctrl.signal:undefined})
+    .then(function(r){
+      if(timer)clearTimeout(timer);
+      sub.textContent=r.ok?'已连通':'连接失败，点这里重试';
+      if(r.ok)setTimeout(function(){location.reload()},400);
+    })
+    .catch(function(){
+      if(timer)clearTimeout(timer);
+      sub.textContent='连接失败，点这里重试';
+    });
+});
+window.__ensurePage=ensurePage;
+})();
+</script>
+<!-- STABILITY:END -->

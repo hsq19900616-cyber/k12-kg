@@ -1,0 +1,691 @@
+<!-- HABIT:START 中国学生习惯优化：年级科目/作业快捷入口/错题1-3-7天/口算/默写/大字护眼/家长小结 -->
+<style>
+.habitbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--brand-tint,#E4EFEA);
+ border:1px solid var(--line,#E3DED2);border-radius:16px;padding:12px 14px;margin:0 0 12px}
+.habitbar .hbnow{font-size:19px;font-weight:800;color:var(--brand-deep,#093F35);margin-right:auto}
+.habitbar button{border:1.5px solid var(--brand,#0C5B4C);background:#fff;color:var(--brand,#0C5B4C);
+ border-radius:99px;padding:9px 16px;font-size:15px;font-weight:700;min-height:44px}
+.habitbar button.on{background:var(--brand,#0C5B4C);color:#fff}
+.habitpick{display:none;width:100%}
+.habitpick.open{display:block}
+.habitpick .hprow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}
+.habitpick .hplab{font-size:13px;color:var(--muted,#8A948E);font-weight:700;width:38px;flex:none}
+.habitpick .hpchip{border:1.5px solid var(--line,#E3DED2);background:#fff;color:var(--ink,#182420);
+ border-radius:99px;padding:8px 15px;font-size:15px;font-weight:600;min-height:42px}
+.habitpick .hpchip.on{background:var(--brand,#0C5B4C);border-color:var(--brand,#0C5B4C);color:#fff}
+.habitrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.habitrow button{border:1px solid var(--line2,#EDE9DE);background:var(--surface,#fff);color:var(--ink,#182420);
+ border-radius:16px;padding:16px 6px;font-size:16.5px;font-weight:800;min-height:64px;box-shadow:var(--shadow);
+ line-height:1.35;word-break:break-all}
+.habitrow button small{display:block;font-size:12.5px;font-weight:600;color:var(--muted,#8A948E);margin-top:3px}
+.habitrow button .due{color:var(--accent,#D9481F)}
+@media(max-width:560px){.habitrow{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .habitbar .hbnow{font-size:17px;width:100%}}
+.habitpage .hq{font-size:30px;font-weight:800;text-align:center;margin:22px 0 8px;letter-spacing:.02em}
+.habitpage .hsub{text-align:center;color:var(--muted,#8A948E);font-size:14px;margin-bottom:14px}
+.habitpage .hrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.habitpage .hopt{display:block;width:100%;text-align:left;border:1.5px solid var(--line,#E3DED2);
+ background:#fff;border-radius:14px;padding:15px 16px;font-size:17px;margin:9px 0;color:var(--ink,#182420)}
+.habitpage .hopt.right{border-color:#2E7D5B;background:#E2F0E7;font-weight:700}
+.habitpage .hopt.wrong{border-color:#C92A2A;background:#FBEAE4}
+.habitpage .hmsg{font-size:16px;line-height:1.75;margin:12px 0;white-space:pre-wrap}
+.habitpage .htext{font-size:20px;line-height:2;letter-spacing:.04em;background:var(--surface2,#FAF8F2);
+ border:1px solid var(--line2,#EDE9DE);border-radius:16px;padding:18px;margin:12px 0;white-space:pre-wrap;word-break:break-all}
+.habitpage .htext .bad{color:#C92A2A;font-weight:800;text-decoration:underline}
+.habitpage .htext .ok{color:#2E7D5B}
+.parentsum{background:var(--surface,#fff);border:1px solid var(--line2,#EDE9DE);border-radius:20px;
+ padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+.parentsum h3{font-size:18px;margin-bottom:8px}
+.parentsum pre{white-space:pre-wrap;word-break:break-all;font-family:inherit;font-size:15.5px;
+ line-height:1.8;color:var(--ink2,#4A5751);background:var(--surface2,#FAF8F2);
+ border:1px solid var(--line2,#EDE9DE);border-radius:14px;padding:14px;margin-bottom:12px}
+/* 大字护眼 */
+body.habit-eye{--bg:#E9F0E2;--surface:#F8F5EA;--surface2:#F2EEDF;--ink:#22301F;--ink2:#3E4D3A;
+ font-size:19px;line-height:1.75}
+body.habit-eye button,body.habit-eye input,body.habit-eye textarea,body.habit-eye select{font-size:18px}
+body.habit-eye .entry b{font-size:21px}body.habit-eye .entry span{font-size:15.5px}
+body.habit-eye .q{font-size:22px}body.habit-eye .fuscard{font-size:18px;line-height:1.8}
+body.habit-eye .habitrow button{font-size:19px;min-height:74px}
+body.habit-eye .bottomnav button{font-size:15px}
+body.habit-eye .paper,body.habit-eye .minecard,body.habit-eye .photocard{background:#F8F5EA}
+</style>
+<script>
+(function(){
+'use strict';
+if(window.__habitModule)return;window.__habitModule=true;
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
+  return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function lsGet(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function toast(m){var t=$('toast');if(!t)return;t.textContent=m;t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show')},2800)}
+
+/*HABIT_PURE_START*/
+function habitPad(n){return (n<10?'0':'')+n}
+function habitTodayStr(d){d=d||new Date();
+  return d.getFullYear()+'-'+habitPad(d.getMonth()+1)+'-'+habitPad(d.getDate())}
+function habitAddDays(str,days){
+  var p=String(str||habitTodayStr()).split('-');
+  var d=new Date(+p[0],(+p[1]||1)-1,+p[2]||1);d.setDate(d.getDate()+days);
+  return habitTodayStr(d)}
+var HABIT_INTERVALS=[1,3,7];
+function habitNextSchedule(stage,ok,todayStr){
+  stage=Math.max(0,Math.min(3,stage|0));
+  if(!ok)return{stage:0,done:false,nextDue:habitAddDays(todayStr,1)};
+  var ns=stage+1;
+  if(ns>=3)return{stage:3,done:true,nextDue:''};
+  return{stage:ns,done:false,nextDue:habitAddDays(todayStr,HABIT_INTERVALS[ns])};
+}
+function habitOralQuestion(grade,rand){
+  rand=rand||Math.random;
+  function ri(a,b){return a+Math.floor(rand()*(b-a+1))}
+  function pick(arr){return arr[Math.floor(rand()*arr.length)]}
+  var g=String(grade||'八年级'),q,a;
+  if(/一年级|二年级/.test(g)){
+    var x=ri(3,19),y=ri(2,18);
+    if(rand()<0.5){q=x+' + '+y+' = ?';a=x+y}
+    else{if(y>x){var t=x;x=y;y=t}q=x+' − '+y+' = ?';a=x-y}
+  }else if(/三年级|四年级/.test(g)){
+    var kind=pick(['add','sub','mul','div']);
+    if(kind==='add'){x=ri(23,189);y=ri(18,176);q=x+' + '+y+' = ?';a=x+y}
+    else if(kind==='sub'){x=ri(60,299);y=ri(17,x-9);q=x+' − '+y+' = ?';a=x-y}
+    else if(kind==='mul'){x=ri(12,49);y=ri(3,9);q=x+' × '+y+' = ?';a=x*y}
+    else{y=ri(3,9);a=ri(6,28);x=y*a;q=x+' ÷ '+y+' = ?'}
+  }else if(/五年级|六年级/.test(g)){
+    kind=pick(['mul','div','dec','frac']);
+    if(kind==='mul'){x=ri(13,69);y=ri(12,39);q=x+' × '+y+' = ?';a=x*y}
+    else if(kind==='div'){y=ri(6,15);a=ri(12,48);x=y*a;q=x+' ÷ '+y+' = ?'}
+    else if(kind==='dec'){x=ri(11,89)/10;y=ri(11,69)/10;q=x.toFixed(1)+' + '+y.toFixed(1)+' = ?';a=Math.round((x+y)*10)/10}
+    else{var d=pick([2,4,5,10]);var n1=ri(1,d-1),n2=ri(1,d-1);
+      q=n1+'/'+d+' + '+n2+'/'+d+' = ?（写小数）';a=Math.round((n1+n2)/d*1000)/1000}
+  }else{
+    kind=pick(['neg','mul','div','sq','mix']);
+    if(kind==='neg'){x=ri(-38,38);y=ri(-29,29);
+      q='('+x+') '+(rand()<0.5?'+':'−')+' ('+y+') = ?';
+      a=q.indexOf(' + ')>0?x+y:x-y}
+    else if(kind==='mul'){x=ri(13,89);y=ri(6,29);q=x+' × '+y+' = ?';a=x*y}
+    else if(kind==='div'){y=ri(7,19);a=ri(13,59);x=y*a;q=x+' ÷ '+y+' = ?'}
+    else if(kind==='sq'){x=ri(6,25);q=x+'² = ?';a=x*x}
+    else{x=ri(4,19);y=ri(3,15);var z=ri(2,30);q=x+' × '+y+' + '+z+' = ?';a=x*y+z}
+  }
+  return{q:q,a:a};
+}
+function habitNormText(s){
+  return String(s||'').replace(/[\s，。、；：？！·…—\-「」『』“”‘’（）()《》,.!?;:'"]/g,'')}
+function habitDictScore(target,input){
+  var t=habitNormText(target),s=habitNormText(input);
+  if(!t)return{score:0,right:0,total:0};
+  var right=0,n=Math.min(t.length,s.length);
+  for(var i=0;i<n;i++)if(t[i]===s[i])right++;
+  return{score:Math.round(right/t.length*100),right:right,total:t.length};
+}
+/*HABIT_PURE_END*/
+
+var H=lsGet('usbTutorHabitV1',{});
+H.eye=!!H.eye;H.dict=H.dict||[];H.log=H.log||{};
+function saveH(){lsSet('usbTutorHabitV1',H)}
+function logToday(kind,n){
+  var t=habitTodayStr();H.log[t]=H.log[t]||{};
+  H.log[t][kind]=(H.log[t][kind]||0)+(n==null?1:n);saveH();
+}
+
+/* ---------- 1. 年级 + 科目：记住、顶部显示、一键改 ---------- */
+var STAGES=['小学','初中','高中'];
+var GRADES={'小学':['一年级','二年级','三年级','四年级','五年级','六年级'],
+  '初中':['七年级','八年级','九年级'],'高中':['高一','高二','高三']};
+var SUBJECTS={'小学':['语文','数学','英语','科学','道德与法治'],
+  '初中':['语文','数学','英语','物理','化学','生物','历史','地理','道德与法治'],
+  '高中':['语文','数学','英语','物理','化学','生物','历史','地理','政治']};
+function gradesOf(stage){
+  try{if(window.__studyAPI){var g=__studyAPI.gradesOf(stage);if(g&&g.length)return g}}catch(e){}
+  return GRADES[stage]||GRADES['初中'];
+}
+function subjectsOf(stage){
+  try{if(window.__studyAPI){var s=__studyAPI.subjectsOf(stage);if(s&&s.length)return s}}catch(e){}
+  return SUBJECTS[stage]||SUBJECTS['初中'];
+}
+function profile(){
+  var p=lsGet('usbTutorPathV1',null);
+  if(p&&p.stage&&p.grade&&p.subject)return{stage:p.stage,grade:p.grade,subject:p.subject};
+  var a=lsGet('usbTutorAccountV1',{}),pr=(a.profiles||[])[a.active||0];
+  if(pr&&pr.stage&&pr.grade)return{stage:pr.stage,grade:pr.grade,subject:pr.subject||'数学'};
+  return{stage:'初中',grade:'八年级',subject:'数学'};
+}
+function setProfile(stage,grade,subject){
+  if(STAGES.indexOf(stage)<0)stage='初中';
+  if(gradesOf(stage).indexOf(grade)<0)grade=gradesOf(stage)[Math.min(1,gradesOf(stage).length-1)];
+  if(subjectsOf(stage).indexOf(subject)<0)subject=subjectsOf(stage)[0];
+  var p=lsGet('usbTutorPathV1',{})||{};
+  p.stage=stage;p.grade=grade;p.subject=subject;p.done=p.done||{};
+  lsSet('usbTutorPathV1',p);
+  try{var pp=window.__pathAPI&&__pathAPI.profile();
+    if(pp){pp.stage=stage;pp.grade=grade;pp.subject=subject}}catch(e){}
+  try{
+    var S=window.__accountState?__accountState():lsGet('usbTutorAccountV1',{});
+    if(S&&S.profiles&&S.profiles[S.active||0]){
+      var pr=S.profiles[S.active||0];pr.stage=stage;pr.grade=grade;pr.subject=subject;
+      if(S.user){S.user.stage=stage;S.user.grade=grade}
+      lsSet('usbTutorAccountV1',S);
+    }
+  }catch(e){}
+  try{
+    var st=$('profileStage'),gr=$('profileGrade'),sb=$('profileSubject');
+    if(st&&st.value!==stage){st.value=stage;st.dispatchEvent(new Event('change'))}
+    if(gr&&gr.value!==grade){gr.value=grade;gr.dispatchEvent(new Event('change'))}
+    if(sb&&sb.value!==subject){sb.value=subject;sb.dispatchEvent(new Event('change'))}
+    var ms=$('mineStage');if(ms)ms.textContent=stage+' · '+grade+' · '+subject;
+    var mm=$('mineMeta');if(mm)mm.textContent=stage+' · '+grade+' · '+subject;
+  }catch(e){}
+  try{if(window.__studyAPI)__studyAPI.select(stage,subject,grade)}catch(e){}
+  renderBar();renderSummary();
+  return{stage:stage,grade:grade,subject:subject};
+}
+
+/* ---------- 3. 错题 1/3/7 天复习队列 ---------- */
+function optState(){
+  if(window.__optState)return __optState();
+  return lsGet('usbTutorOptV1',{mistakes:[]});
+}
+function saveOpt(O){lsSet('usbTutorOptV1',O)}
+function dueLabel(m){
+  if(m.status==='已攻克')return '已复测通过';
+  if(!m.nextDue)return m.due||'明天复习';
+  var t=habitTodayStr();
+  if(m.nextDue<=t)return '今天到期，该复习了';
+  var p=m.nextDue.split('-');
+  return '下次复习 '+ (+p[1])+'月'+(+p[2])+'日';
+}
+function reconcile(m){
+  if(m.status==='已攻克')return m;
+  var seen=(m.lastRetestAt||'')+'/'+(m.retestPass||0)+'/'+(m.wrongCount||1);
+  if(m._habitSeen===seen&&m.nextDue)return m;
+  if(m.lastRetestAt&&m._habitSeen!==seen){
+    /* 在错题本里答过：按答对次数推排期 */
+    var stage=Math.min(m.retestPass||0,2);
+    m.reviewStage=stage;
+    m.nextDue=habitAddDays(m.lastRetestAt,HABIT_INTERVALS[stage]);
+  }else if(!m.nextDue){
+    m.reviewStage=Math.min(m.retestPass||0,2);
+    var base=m.lastWrongAt||m.firstWrongAt||habitTodayStr();
+    m.nextDue=habitAddDays(base,HABIT_INTERVALS[m.reviewStage]);
+  }
+  m._habitSeen=seen;m.due=dueLabel(m);
+  return m;
+}
+function mistakes(){var O=optState();O.mistakes=O.mistakes||[];
+  O.mistakes.forEach(reconcile);return O.mistakes}
+function dueMistakes(){
+  var t=habitTodayStr();
+  return mistakes().filter(function(m){
+    return m.status!=='已攻克'&&m.nextDue&&m.nextDue<=t});
+}
+function answerReview(m,ok){
+  var sch=habitNextSchedule(m.reviewStage||0,ok,habitTodayStr());
+  m.reviewStage=sch.stage;m.nextDue=sch.nextDue;
+  m.lastRetestAt=habitTodayStr();
+  if(ok){m.retestPass=(m.retestPass||0)+1;
+    if(sch.done){m.status='已攻克'}}
+  else{m.retestPass=0;m.wrongCount=(m.wrongCount||1)+1;m.lastWrongAt=habitTodayStr()}
+  m._habitSeen=m.lastRetestAt+'/'+(m.retestPass||0)+'/'+(m.wrongCount||1);
+  m.due=dueLabel(m);
+  saveOpt(optState());
+  logToday('review');if(ok)logToday('reviewRight');
+  try{if(window.__brain)__brain.record('错题复习',
+    (ok?'复习答对：':'复习答错：')+String(m.q||'').slice(0,80),m.root||'',ok)}catch(e){}
+  try{if(window.__autoTask)__autoTask('mistake')}catch(e){}
+  refreshDueBtn();renderSummary();
+  return sch;
+}
+/* 新错题一进错题本就排好明天复习 */
+if(typeof window.__addMistake==='function'&&!window.__addMistake.__habit){
+  var origAdd=window.__addMistake;
+  var wrappedAdd=function(q){
+    var r=origAdd.apply(this,arguments);
+    try{
+      var O=optState(),m=(O.mistakes||[]).find(function(x){
+        return x.q===q&&x.status!=='已攻克'});
+      if(m){m.reviewStage=0;m.retestPass=0;
+        m.nextDue=habitAddDays(habitTodayStr(),1);
+        m._habitSeen=(m.lastRetestAt||'')+'/0/'+(m.wrongCount||1);
+        m.due=dueLabel(m);saveOpt(O)}
+      refreshDueBtn();renderSummary();
+    }catch(e){}
+    return r;
+  };
+  wrappedAdd.__habit=true;window.__addMistake=wrappedAdd;
+}
+
+/* ---------- 页面骨架（口算/默写/错题复习） ---------- */
+function mkHabitPage(id,title){
+  var p=document.createElement('main');p.id=id;p.className='page habitpage';
+  p.innerHTML='<div class="fuswrap"><button class="fusbtn ghost" data-habitback>← 返回讲题</button>'
+    +'<h2>'+title+'</h2><div id="'+id+'Body"></div></div>';
+  document.body.appendChild(p);return p;
+}
+mkHabitPage('habitReviewPage','错题复习');
+mkHabitPage('habitOralPage','口算练习');
+mkHabitPage('habitDictPage','背诵默写');
+var prevShow=window.showPage;
+window.showPage=function(name){
+  var map={'habit-review':'habitReviewPage','habit-oral':'habitOralPage',
+    'habit-dict':'habitDictPage'};
+  if(map[name]){
+    document.querySelectorAll('.page').forEach(function(x){
+      x.classList.toggle('active',x.id===map[name])});
+    document.querySelectorAll('[data-nav]').forEach(function(b){
+      b.classList.toggle('on',b.dataset.nav==='lecture')});
+    window.scrollTo({top:0,behavior:'instant'});
+    try{history.replaceState(null,'','#'+name)}catch(e){}
+    if(name==='habit-review')renderReview();
+    if(name==='habit-oral')renderOralHome();
+    if(name==='habit-dict')renderDictHome();
+    return;
+  }
+  var r=prevShow?prevShow(name):undefined;
+  if(name==='lecture'){renderBar();refreshDueBtn()}
+  if(name==='mine')renderSummary();
+  return r;
+};
+document.addEventListener('click',function(e){
+  if(e.target.closest&&e.target.closest('[data-habitback]'))window.showPage('lecture');
+  /* 讲题次数：点讲题按钮/确认语音题都算开始讲一道 */
+  if(e.target.closest&&(e.target.closest('[data-pqteach]')||
+      e.target.closest('#confirmVoiceBtn')))logToday('teach');
+});
+
+/* ---------- 错题复习页 ---------- */
+function renderReview(){
+  var body=$('habitReviewPageBody');if(!body)return;
+  var due=dueMistakes(),all=mistakes().filter(function(m){return m.status!=='已攻克'});
+  if(!all.length){
+    body.innerHTML='<div class="fuscard"><p class="hmsg">暂无错题。做题答错的、拍题标记不会的，都会收进错题本，到期了在这里复习。</p>'
+      +'<button class="fusbtn" id="hrPhoto">拍一道作业题</button></div>';
+    $('hrPhoto').onclick=function(){window.showPage('photo')};
+    return;
+  }
+  if(!due.length){
+    var next=all.slice().sort(function(a,b){
+      return String(a.nextDue).localeCompare(String(b.nextDue))})[0];
+    body.innerHTML='<div class="fuscard"><p class="hmsg">今天暂无到期错题。还有 '+all.length
+      +' 道在排队，下一道 '+esc(dueLabel(next))+'。</p>'
+      +'<button class="fusbtn ghost" id="hrBook">去错题本看看</button></div>';
+    $('hrBook').onclick=function(){window.showPage('mistakes')};
+    return;
+  }
+  var m=due[0];
+  var html='<div class="fuscard"><p class="hsub">今日到期 '+due.length+' 道，先复习这一道</p>'
+    +'<p class="hmsg"><b>'+esc(m.q)+'</b></p>'
+    +'<p class="hsub">'+esc(m.subj||'')+(m.root?' · 根源：'+esc(m.root):'')+'</p>';
+  if(m.retest&&m.retest.opts&&m.retest.opts.length){
+    html+='<p class="hmsg">'+esc(m.retest.q||'再做一遍这道题')+'</p><div id="hrOpts">'
+      +m.retest.opts.map(function(o,i){
+        return '<button class="hopt" data-hri="'+i+'">'+'ABCD'[i]+'. '+esc(o)+'</button>'}).join('')
+      +'</div>';
+  }else{
+    html+='<div class="hrow"><button class="fusbtn" id="hrKnow">会做了</button>'
+      +'<button class="fusbtn ghost" id="hrDont">还不会</button></div>';
+  }
+  html+='<div id="hrMsg"></div>'
+    +'<div class="hrow"><button class="fusbtn ghost" id="hrTeach">讲这道错题</button>'
+    +'<button class="fusbtn ghost" id="hrBook2">错题本</button></div></div>';
+  body.innerHTML=html;
+  function done(ok){
+    var sch=answerReview(m,ok);
+    var msg=$('hrMsg');
+    msg.innerHTML='<p class="hmsg">'+(ok
+      ?(sch.done?'答对了，这道错题攻克了。':'答对了，'+esc(dueLabel(m))+'再复习一次，记牢为止。')
+      :'答错了，明天再复习这道。先点「讲这道错题」把根源弄懂。')+'</p>'
+      +'<button class="fusbtn" id="hrNext">下一道</button>';
+    $('hrNext').onclick=renderReview;
+  }
+  body.querySelectorAll('[data-hri]').forEach(function(b){
+    b.onclick=function(){
+      var ok=+b.dataset.hri===m.retest.ans;
+      b.classList.add(ok?'right':'wrong');
+      if(!ok){var r=body.querySelector('[data-hri="'+m.retest.ans+'"]');
+        if(r)r.classList.add('right')}
+      body.querySelectorAll('[data-hri]').forEach(function(x){x.disabled=true});
+      done(ok);
+    };
+  });
+  var know=$('hrKnow'),dont=$('hrDont');
+  if(know)know.onclick=function(){done(true)};
+  if(dont)dont.onclick=function(){done(false)};
+  $('hrTeach').onclick=function(){
+    var vt=$('voiceText');if(vt)vt.value=m.q;
+    window.showPage('voice');toast('已把这道错题填好，点确认老师就讲这道题');
+  };
+  $('hrBook2').onclick=function(){window.showPage('mistakes')};
+}
+
+/* ---------- 口算练习 ---------- */
+var oral={list:[],idx:0,right:0,answered:false};
+function renderOralHome(){
+  var body=$('habitOralPageBody');if(!body)return;
+  var p=profile();
+  body.innerHTML='<div class="fuscard"><p class="hmsg">'+esc(p.grade)
+    +'口算，一轮 10 题。答错的会进错题本，明天复习。</p>'
+    +'<button class="fusbtn" id="oralStart">开始口算</button></div>';
+  $('oralStart').onclick=startOral;
+}
+function startOral(){
+  var p=profile();oral={list:[],idx:0,right:0,answered:false};
+  for(var i=0;i<10;i++)oral.list.push(habitOralQuestion(p.grade));
+  renderOralQ();
+}
+function renderOralQ(){
+  var body=$('habitOralPageBody');if(!body)return;
+  if(oral.idx>=oral.list.length){
+    logToday('oral',oral.list.length);logToday('oralRight',oral.right);
+    try{if(window.__brain)__brain.record('口算',
+      '口算一轮 '+oral.right+'/'+oral.list.length+' 题答对','口算计算',
+      oral.right>=oral.list.length*0.6)}catch(e){}
+    body.innerHTML='<div class="fuscard"><p class="hq">'+oral.right+' / '+oral.list.length+'</p>'
+      +'<p class="hsub">'+(oral.right===oral.list.length?'全对，口算很稳。'
+        :oral.right>=7?'不错，错的已进错题本，明天复习。':'错的已进错题本，先复习再练一轮。')+'</p>'
+      +'<div class="hrow"><button class="fusbtn" id="oralAgain">再来一轮</button>'
+      +'<button class="fusbtn ghost" id="oralReview">错题复习</button></div></div>';
+    $('oralAgain').onclick=startOral;
+    $('oralReview').onclick=function(){window.showPage('habit-review')};
+    renderSummary();
+    return;
+  }
+  var cur=oral.list[oral.idx];oral.answered=false;
+  body.innerHTML='<div class="fuscard"><p class="hsub">第 '+(oral.idx+1)+' / 10 题 · 已答对 '
+    +oral.right+' 题</p><p class="hq">'+esc(cur.q)+'</p>'
+    +'<input class="fusinput" id="oralInput" inputmode="decimal" placeholder="写答案">'
+    +'<div class="hrow"><button class="fusbtn" id="oralCheck">对答案</button></div>'
+    +'<div id="oralMsg"></div></div>';
+  var inp=$('oralInput');inp.focus();
+  function check(){
+    if(oral.answered)return;
+    var v=parseFloat(String(inp.value).replace('−','-'));
+    if(isNaN(v)){$('oralMsg').innerHTML='<p class="hmsg">先写答案再对。</p>';return}
+    oral.answered=true;
+    var ok=Math.abs(v-cur.a)<0.001;
+    if(ok)oral.right++;
+    else{
+      try{
+        var wrongOpts=[cur.a,cur.a+1,cur.a-1,cur.a+10]
+          .filter(function(x,i,arr){return arr.indexOf(x)===i});
+        if(window.__addMistake)window.__addMistake(
+          '口算：'+cur.q.replace('?',''),'数学','口算计算',
+          '口算答错 → 明天复习 → 3天、7天再复习',
+          {q:'复测口算：'+cur.q,opts:wrongOpts.map(String),ans:0});
+      }catch(e){}
+    }
+    $('oralMsg').innerHTML='<p class="hmsg">'+(ok?'答对了。'
+      :'答错了，正确答案是 <b>'+cur.a+'</b>。这道已进错题本。')+'</p>'
+      +'<button class="fusbtn" id="oralNext">'
+      +(oral.idx+1>=oral.list.length?'看结果':'下一题')+'</button>';
+    $('oralNext').onclick=function(){oral.idx++;renderOralQ()};
+  }
+  $('oralCheck').onclick=check;
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter')check()});
+}
+
+/* ---------- 背诵默写 ---------- */
+var PRESET_DICT=[
+  {title:'静夜思 · 李白',text:'床前明月光，疑是地上霜。举头望明月，低头思故乡。'},
+  {title:'春晓 · 孟浩然',text:'春眠不觉晓，处处闻啼鸟。夜来风雨声，花落知多少。'},
+  {title:'登鹳雀楼 · 王之涣',text:'白日依山尽，黄河入海流。欲穷千里目，更上一层楼。'},
+  {title:'咏鹅 · 骆宾王',text:'鹅，鹅，鹅，曲项向天歌。白毛浮绿水，红掌拨清波。'},
+  {title:'悯农 · 李绅',text:'锄禾日当午，汗滴禾下土。谁知盘中餐，粒粒皆辛苦。'}
+];
+var dictCur=null;
+function renderDictHome(){
+  var body=$('habitDictPageBody');if(!body)return;
+  var mine=H.dict.map(function(d,i){
+    return '<button class="hopt" data-dictmine="'+i+'">'+esc(d.title)+'</button>'}).join('');
+  body.innerHTML='<div class="fuscard"><p class="hmsg"><b>选一篇背诵</b></p>'
+    +PRESET_DICT.map(function(d,i){
+      return '<button class="hopt" data-dictpreset="'+i+'">'+esc(d.title)+'</button>'}).join('')
+    +(mine?'<p class="hmsg"><b>我存的</b></p>'+mine:'')
+    +'<p class="hmsg"><b>自己加一篇</b>（课文、单词表都可以）</p>'
+    +'<input class="fusinput" id="dictTitle" placeholder="名字，比如：七年级英语单词表">'
+    +'<textarea class="fusinput" id="dictText" placeholder="把要背的内容粘贴进来"></textarea>'
+    +'<button class="fusbtn" id="dictSave">存下来背</button><div id="dictMsg"></div></div>';
+  body.querySelectorAll('[data-dictpreset]').forEach(function(b){
+    b.onclick=function(){openDict(PRESET_DICT[+b.dataset.dictpreset])}});
+  body.querySelectorAll('[data-dictmine]').forEach(function(b){
+    b.onclick=function(){openDict(H.dict[+b.dataset.dictmine])}});
+  $('dictSave').onclick=function(){
+    var title=$('dictTitle').value.trim(),text=$('dictText').value.trim();
+    if(!title||text.length<4){
+      $('dictMsg').innerHTML='<p class="hmsg">名字和内容都要填，内容至少 4 个字。</p>';return}
+    var d={title:title,text:text};H.dict.unshift(d);H.dict=H.dict.slice(0,30);saveH();
+    openDict(d);
+  };
+}
+function maskedText(text){
+  var chars=String(text).split(''),n=0;
+  return chars.map(function(c){
+    if(/[，。、；：？！\s]/.test(c))return c;
+    n++;return n%3===0?'＿':c;
+  }).join('');
+}
+function openDict(d){
+  dictCur=d;
+  var body=$('habitDictPageBody');if(!body)return;
+  body.innerHTML='<div class="fuscard"><p class="hmsg"><b>'+esc(d.title)+'</b></p>'
+    +'<div class="htext" id="dictShow">'+esc(d.text)+'</div>'
+    +'<div class="hrow"><button class="fusbtn" id="dictMask">遮挡默写</button>'
+    +'<button class="fusbtn ghost" id="dictListen">听写（听老师读）</button>'
+    +'<button class="fusbtn ghost" id="dictBack">换一篇</button></div>'
+    +'<div id="dictWork"></div></div>';
+  $('dictBack').onclick=renderDictHome;
+  $('dictMask').onclick=function(){dictWork('mask')};
+  $('dictListen').onclick=function(){dictWork('listen')};
+}
+function dictWork(mode){
+  var d=dictCur,work=$('dictWork'),show=$('dictShow');
+  if(mode==='mask')show.textContent=maskedText(d.text);
+  else show.textContent='听老师读，写下来。';
+  work.innerHTML=(mode==='listen'
+      ?'<div class="hrow"><button class="fusbtn ghost" id="dictRead">再读一遍</button></div>':'')
+    +'<textarea class="fusinput" id="dictInput" placeholder="在这里默写"></textarea>'
+    +'<div class="hrow"><button class="fusbtn" id="dictCheck">对一对</button></div>'
+    +'<div id="dictResult"></div>';
+  function read(){
+    try{
+      if(window.__speakText)__speakText(d.text);
+      else{var u=new SpeechSynthesisUtterance(d.text);u.lang='zh-CN';u.rate=.85;
+        speechSynthesis.cancel();speechSynthesis.speak(u)}
+    }catch(e){toast('这台设备读不了，改用遮挡默写')}
+  }
+  if(mode==='listen'){read();$('dictRead').onclick=read}
+  $('dictCheck').onclick=function(){
+    var input=$('dictInput').value;
+    if(!habitNormText(input)){
+      $('dictResult').innerHTML='<p class="hmsg">先默写再对。</p>';return}
+    var r=habitDictScore(d.text,input);
+    var t=habitNormText(d.text),s=habitNormText(input);
+    var diff=t.split('').map(function(c,i){
+      return '<span class="'+(s[i]===c?'ok':'bad')+'">'+esc(c)+'</span>'}).join('');
+    show.innerHTML=diff;
+    logToday('dict');if(r.score>=90)logToday('dictRight');
+    try{if(window.__brain)__brain.record('背诵默写',
+      '默写「'+d.title+'」对了 '+r.right+'/'+r.total+' 字','背诵默写',r.score>=90)}catch(e){}
+    $('dictResult').innerHTML='<p class="hmsg">对了 '+r.right+' / '+r.total+' 字（'
+      +r.score+' 分）。'+(r.score===100?'一字不差，背熟了。'
+        :r.score>=80?'红字是写错或漏掉的，再背一遍。':'先看着原文读两遍，再遮挡默写。')+'</p>'
+      +'<div class="hrow"><button class="fusbtn" id="dictAgain">再默一遍</button></div>';
+    $('dictAgain').onclick=function(){openDict(d)};
+    renderSummary();
+  };
+}
+
+/* ---------- 5. 家长小结（真实记录，可复制发微信） ---------- */
+function weakPoints(){
+  var D=(window.__brain&&__brain.D)||lsGet('usbTutorBrainV2',{});
+  var mastery=D.mastery||{};
+  return Object.keys(mastery).map(function(k){
+    var m=mastery[k];return{point:k,seen:m.seen||0,ok:m.ok||0,
+      rate:m.seen?m.ok/m.seen:1};
+  }).filter(function(x){return x.seen>=2&&x.rate<0.8})
+    .sort(function(a,b){return a.rate-b.rate}).slice(0,3);
+}
+function summaryText(){
+  var p=profile(),today=habitTodayStr(),now=new Date();
+  var head='【今日学习小结】'+(now.getMonth()+1)+'月'+now.getDate()+'日 · '
+    +p.grade+p.subject;
+  var D=(window.__brain&&__brain.D)||lsGet('usbTutorBrainV2',{});
+  var dayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+  var events=(D.events||[]).filter(function(e){return e.at>=dayStart});
+  var log=H.log[today]||{};
+  var all=mistakes(),pending=all.filter(function(m){return m.status!=='已攻克'});
+  var due=dueMistakes();
+  var newMistakes=all.filter(function(m){return m.firstWrongAt===today}).length;
+  var weak=weakPoints();
+  var has=events.length||log.teach||log.oral||log.dict||log.review||newMistakes;
+  if(!has)return head+'\n今天还没有学习记录。';
+  var lines=[head];
+  var learned=[];
+  events.slice(0,5).forEach(function(e){
+    if(learned.indexOf(e.text)<0)learned.push(e.text)});
+  if(learned.length)lines.push('今天学了：'+learned.join('；'));
+  var counts=[];
+  if(log.teach)counts.push('讲题 '+log.teach+' 道');
+  if(log.oral)counts.push('口算 '+log.oral+' 题，对 '+(log.oralRight||0)+' 题');
+  if(log.dict)counts.push('背诵默写 '+log.dict+' 次');
+  if(log.review)counts.push('错题复习 '+log.review+' 道，对 '+(log.reviewRight||0)+' 道');
+  if(counts.length)lines.push(counts.join('；')+'。');
+  lines.push('错题：今天新增 '+newMistakes+' 道，待复习 '+pending.length
+    +' 道，今日到期 '+due.length+' 道。');
+  lines.push('薄弱点：'+(weak.length
+    ?weak.map(function(w){return w.point+'（'+w.ok+'/'+w.seen+'）'}).join('、')
+    :'暂无明显薄弱点')+'。');
+  lines.push('下一步：'+(due.length?'先把今日到期的 '+due.length+' 道错题复习完。'
+    :weak.length?'补一补「'+weak[0].point+'」，再拍一道作业题。'
+    :'拍一道作业题，或做一轮口算保持手感。'));
+  return lines.join('\n');
+}
+function copyText(txt,done){
+  function fallback(){
+    var ta=document.createElement('textarea');ta.value=txt;
+    ta.style.cssText='position:fixed;left:-9999px';document.body.appendChild(ta);
+    ta.select();
+    try{document.execCommand('copy');done(true)}catch(e){done(false)}
+    ta.remove();
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){done(true)},fallback);
+  }else fallback();
+}
+function renderSummary(){
+  var pre=$('parentSumText');if(!pre)return;
+  var txt=summaryText();
+  if(pre.textContent!==txt)pre.textContent=txt;
+}
+function mountSummary(){
+  var mine=$('minePage');if(!mine||$('parentSumCard'))return;
+  var card=document.createElement('section');
+  card.className='parentsum';card.id='parentSumCard';
+  card.innerHTML='<h3>今日小结</h3><pre id="parentSumText"></pre>'
+    +'<button class="bigbtn red" id="parentSumCopy" style="margin-top:0">复制小结，发微信给家长</button>';
+  var anchor=mine.querySelector('.minesec');
+  if(anchor)anchor.parentNode.insertBefore(card,anchor);
+  else mine.appendChild(card);
+  $('parentSumCopy').onclick=function(){
+    var btn=this;
+    copyText(summaryText(),function(ok){
+      btn.textContent=ok?'已复制，去微信粘贴发送':'复制没成功，长按上面的文字复制';
+      toast(ok?'小结已复制，去微信粘贴':'复制没成功，长按小结文字复制');
+      setTimeout(function(){btn.textContent='复制小结，发微信给家长'},3000);
+    });
+  };
+  renderSummary();
+}
+
+/* ---------- 讲题页顶部条 + 作业快捷入口 ---------- */
+function renderBar(){
+  var now=$('habitNow');if(!now)return;
+  var p=profile();
+  now.textContent=p.grade+' · '+p.subject;
+  var eye=$('habitEye');
+  if(eye){eye.textContent='大字护眼'+(H.eye?'：开':'');
+    eye.classList.toggle('on',H.eye)}
+  var pick=$('habitPick');
+  if(pick&&pick.classList.contains('open'))renderPick();
+}
+function renderPick(){
+  var pick=$('habitPick');if(!pick)return;
+  var p=profile();
+  function chips(list,cur,attr){
+    return list.map(function(x){
+      return '<button class="hpchip'+(x===cur?' on':'')+'" data-'+attr+'="'
+        +esc(x)+'">'+esc(x)+'</button>'}).join('');
+  }
+  pick.innerHTML=
+    '<div class="hprow"><span class="hplab">学段</span>'+chips(STAGES,p.stage,'hpstage')+'</div>'
+    +'<div class="hprow"><span class="hplab">年级</span>'+chips(gradesOf(p.stage),p.grade,'hpgrade')+'</div>'
+    +'<div class="hprow"><span class="hplab">科目</span>'+chips(subjectsOf(p.stage),p.subject,'hpsubject')+'</div>';
+  pick.querySelectorAll('[data-hpstage]').forEach(function(b){
+    b.onclick=function(){
+      var st=b.dataset.hpstage;
+      setProfile(st,gradesOf(st)[Math.min(1,gradesOf(st).length-1)],
+        subjectsOf(st).indexOf(p.subject)>=0?p.subject:subjectsOf(st)[0]);
+      toast('已改成 '+profile().grade+' · '+profile().subject);
+    }});
+  pick.querySelectorAll('[data-hpgrade]').forEach(function(b){
+    b.onclick=function(){setProfile(p.stage,b.dataset.hpgrade,p.subject);
+      toast('已改成 '+profile().grade+' · '+profile().subject)}});
+  pick.querySelectorAll('[data-hpsubject]').forEach(function(b){
+    b.onclick=function(){setProfile(p.stage,p.grade,b.dataset.hpsubject);
+      toast('已改成 '+profile().grade+' · '+profile().subject)}});
+}
+function refreshDueBtn(){
+  var btn=$('habitReviewBtn');if(!btn)return;
+  var n=dueMistakes().length;
+  var html='错题复习<small>'+(n?'<span class="due">今日到期 '+n+' 道</span>'
+    :'今日暂无到期')+'</small>';
+  if(btn.innerHTML!==html)btn.innerHTML=html;
+}
+function mountHabit(){
+  var paper=document.querySelector('.paper');
+  if(paper&&!$('habitBar')){
+    var bar=document.createElement('div');bar.className='habitbar';bar.id='habitBar';
+    bar.innerHTML='<span class="hbnow" id="habitNow"></span>'
+      +'<button id="habitChange">改年级科目</button>'
+      +'<button id="habitEye">大字护眼</button>'
+      +'<div class="habitpick" id="habitPick"></div>';
+    paper.insertBefore(bar,paper.firstChild);
+    $('habitChange').onclick=function(){
+      var pick=$('habitPick');pick.classList.toggle('open');
+      if(pick.classList.contains('open'))renderPick();
+    };
+    $('habitEye').onclick=function(){
+      H.eye=!H.eye;saveH();
+      document.body.classList.toggle('habit-eye',H.eye);
+      renderBar();toast(H.eye?'大字护眼已开':'大字护眼已关');
+    };
+  }
+  if(paper&&!$('habitRow')){
+    var row=document.createElement('div');row.className='habitrow';row.id='habitRow';
+    row.innerHTML='<button id="habitPhotoBtn">拍作业题<small>不会的题拍下来讲</small></button>'
+      +'<button id="habitReviewBtn">错题复习<small>今日暂无到期</small></button>'
+      +'<button id="habitOralBtn">口算练习<small>一轮 10 题</small></button>'
+      +'<button id="habitDictBtn">背诵默写<small>古诗课文单词</small></button>';
+    var fus=document.getElementById('fusRow');
+    var mem=document.getElementById('lectureMemory');
+    if(mem&&mem.parentNode===paper)paper.insertBefore(row,mem);
+    else if(fus&&fus.nextSibling)paper.insertBefore(row,fus.nextSibling);
+    else paper.appendChild(row);
+    $('habitPhotoBtn').onclick=function(){window.showPage('photo')};
+    $('habitReviewBtn').onclick=function(){window.showPage('habit-review')};
+    $('habitOralBtn').onclick=function(){window.showPage('habit-oral')};
+    $('habitDictBtn').onclick=function(){window.showPage('habit-dict')};
+  }
+  mountSummary();renderBar();refreshDueBtn();
+}
+document.body.classList.toggle('habit-eye',H.eye);
+mountHabit();
+setInterval(mountHabit,2500);
+window.__habitAPI={profile:profile,setProfile:setProfile,
+  dueMistakes:dueMistakes,answerReview:answerReview,
+  summaryText:summaryText,
+  eye:function(){return H.eye}};
+})();
+</script>
+<!-- HABIT:END -->

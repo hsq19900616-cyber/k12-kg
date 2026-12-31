@@ -544,7 +544,14 @@ export const SPEECHIFY_VOICE_ID = 'tinglan';
 export const SPEECHIFY_MODEL = 'simba-3.5';
 export const MAX_TTS_CHARS = 800; // 单次朗读上限，防额度被一句话刷爆
 
-/** 调 Speechify 合成 mp3。apiKey 只进 Authorization 头，不落日志。 */
+/** 调 Speechify 合成 mp3。apiKey 只进 Authorization 头，不落日志。
+ * 稳定性：429/5xx/网络抖动自动重试一次；相同句子内存缓存，
+ * 不重复合成、不重复计字，学生重听/复习同一句秒回。 */
+const ttsCache = new Map(); // key -> {audio, bytes}
+let ttsCacheBytes = 0;
+const TTS_CACHE_MAX_ENTRIES = 200;
+const TTS_CACHE_MAX_BYTES = 32 * 1024 * 1024;
+export function clearTtsCache() { ttsCache.clear(); ttsCacheBytes = 0; }
 export async function callSpeechify(text, { apiKey, fetchImpl = fetch,
   voiceId = SPEECHIFY_VOICE_ID, model = SPEECHIFY_MODEL } = {}) {
   const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
@@ -553,35 +560,64 @@ export async function callSpeechify(text, { apiKey, fetchImpl = fetch,
     const e = new Error(`text 不能超过 ${MAX_TTS_CHARS} 字，请分段朗读`);
     e.statusCode = 400; throw e;
   }
+  const cacheKey = `${voiceId}|${model}|${clean}`;
+  const hit = ttsCache.get(cacheKey);
+  if (hit) {
+    ttsCache.delete(cacheKey); ttsCache.set(cacheKey, hit); // LRU 刷新
+    return { audio: hit.audio, billableCharacters: 0, latencyMs: 0, cached: true };
+  }
   const t0 = Date.now();
-  const res = await fetchImpl('https://api.speechify.ai/v1/audio/speech', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
-    },
-    body: JSON.stringify({
-      input: clean, voice_id: voiceId, language: 'zh-CN',
-      model, audio_format: 'mp3',
-    }),
-    signal: AbortSignal.timeout(30_000),
-  });
-  if (!res.ok) {
-    const e = new Error(`Speechify 返回 ${res.status}`);
-    e.statusCode = 502; throw e;
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetchImpl('https://api.speechify.ai/v1/audio/speech', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+        },
+        body: JSON.stringify({
+          input: clean, voice_id: voiceId, language: 'zh-CN',
+          model, audio_format: 'mp3',
+        }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok) {
+        const e = new Error(`Speechify 返回 ${res.status}`);
+        e.statusCode = 502; e.upstreamStatus = res.status; throw e;
+      }
+      let data;
+      try { data = await res.json(); } catch {
+        const e = new Error('Speechify 返回无法解析'); e.statusCode = 502; throw e;
+      }
+      if (typeof data?.audio_data !== 'string' || !data.audio_data) {
+        const e = new Error('Speechify 返回为空'); e.statusCode = 502; throw e;
+      }
+      const audio = Buffer.from(data.audio_data, 'base64');
+      ttsCache.set(cacheKey, { audio, bytes: audio.length });
+      ttsCacheBytes += audio.length;
+      while (ttsCache.size > TTS_CACHE_MAX_ENTRIES || ttsCacheBytes > TTS_CACHE_MAX_BYTES) {
+        const k = ttsCache.keys().next().value;
+        if (k === undefined) break;
+        ttsCacheBytes -= ttsCache.get(k).bytes; ttsCache.delete(k);
+      }
+      return {
+        audio,
+        billableCharacters: data.billable_characters_count ?? null,
+        latencyMs: Date.now() - t0,
+        cached: false,
+      };
+    } catch (e) {
+      lastErr = e;
+      const st = e?.upstreamStatus;
+      const retryable = st === 429 || (st >= 500 && st < 600)
+        || e?.name === 'TimeoutError' || e?.name === 'AbortError'
+        || e instanceof TypeError;
+      if (!retryable || attempt >= 1) break;
+      await new Promise((r) => setTimeout(r, 700));
+    }
   }
-  let data;
-  try { data = await res.json(); } catch {
-    const e = new Error('Speechify 返回无法解析'); e.statusCode = 502; throw e;
-  }
-  if (typeof data?.audio_data !== 'string' || !data.audio_data) {
-    const e = new Error('Speechify 返回为空'); e.statusCode = 502; throw e;
-  }
-  return {
-    audio: Buffer.from(data.audio_data, 'base64'),
-    billableCharacters: data.billable_characters_count ?? null,
-    latencyMs: Date.now() - t0,
-  };
+  throw lastErr;
 }
 
 // 只接受图片 data URI（不接受外链 URL，防 SSRF/盗链）；与 src/core/model.js 同步。
@@ -2301,6 +2337,7 @@ export function createRelayServer(opts = {}) {
           });
         }
         const input = await readJson(req);
+        let guestKey = null, guestLen = 0;
         if (!user) {
           const cap = Math.max(0, Number(opts.ttsGuestDayChars
             ?? process.env.TTS_GUEST_DAY_CHARS) || 5000);
@@ -2312,8 +2349,7 @@ export function createRelayServer(opts = {}) {
             return send(402, { error: '游客云端语音今日额度用完', fallback: 'local',
               message: '游客听澜额度用完，登录后继续听澜' });
           }
-          guestTtsChars.set(key, used + len);
-          if (guestTtsChars.size > 10000) guestTtsChars.clear();
+          guestKey = key; guestLen = len; // 合成成功后才计数，失败不扣游客额度
         }
         if (user && quotaInfo(user).expired) {
           return send(402, { error: '账号已到期，云端语音暂停', fallback: 'local',
@@ -2334,9 +2370,14 @@ export function createRelayServer(opts = {}) {
           fetchImpl: speechifyFetchImpl ?? fetch,
           voiceId: speechifyVoiceId, model: speechifyModel,
         });
+        if (!user && guestKey && !result.cached) {
+          guestTtsChars.set(guestKey, (guestTtsChars.get(guestKey) || 0) + guestLen);
+          if (guestTtsChars.size > 10000) guestTtsChars.clear();
+        }
         if (user) {
           user.ttsCalls = (Number(user.ttsCalls) || 0) + 1;
-          const chars = Number(result.billableCharacters) || String(input?.text ?? '').length;
+          const chars = result.cached ? 0
+            : (Number(result.billableCharacters) || String(input?.text ?? '').length);
           user.ttsChars = (Number(user.ttsChars) || 0) + chars;
           user.ttsMonthChars = (Number(user.ttsMonthChars) || 0) + chars;
           user.lastUsedAt = Date.now();
@@ -2350,8 +2391,9 @@ export function createRelayServer(opts = {}) {
           'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
         'Access-Control-Allow-Private-Network': 'true',
         'Access-Control-Max-Age': '86400',
-          'Access-Control-Expose-Headers': 'X-TTS-Voice, X-TTS-Billable-Characters',
+          'Access-Control-Expose-Headers': 'X-TTS-Voice, X-TTS-Billable-Characters, X-TTS-Cache',
           'X-TTS-Voice': speechifyVoiceId,
+          'X-TTS-Cache': result.cached ? 'hit' : 'miss',
           ...(result.billableCharacters != null
             ? { 'X-TTS-Billable-Characters': String(result.billableCharacters) } : {}),
           'Cache-Control': 'no-store',
