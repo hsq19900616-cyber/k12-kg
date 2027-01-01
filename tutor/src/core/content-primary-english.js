@@ -83,24 +83,24 @@ questions.push(
   Q('q0702', 'k07', 'choice', 2, 'They ____ football on Sundays.', ['plays', 'play', 'playing', 'played'], 'play', 'They 是复数，用动词原形 play。', '复数主语也加 s。'),
   Q('q0703', 'k07', 'fill', 2, 'She ____（watch）TV every evening.', [], 'watches', 'watch 以 ch 结尾，三单加 -es。', '三单拼写规则不清。'),
   Q('q0704', 'k07', 'choice', 3, 'My mother ____ breakfast at 7 every morning.', ['cook', 'cooks', 'cooking', 'cooked'], 'cooks', '主语单数，every morning 表经常，用 cooks。', '时态标志词判断弱。'),
-  Q('q0705', 'k07', 'choice', 3, '下面句子正确的是（ ）', ['He don’t like apples.', 'He doesn’t likes apples.', 'He doesn’t like apples.', 'He not like apples.'], 'He doesn’t like apples.', '三单否定用 doesn’t + 动词原形。', 'doesn’t 后动词仍加 s。'),
+  Q('q0705', 'k07', 'choice', 3, '表示他不喜欢苹果，下面句子正确的是（ ）', ['He don’t like apples.', 'He doesn’t likes apples.', 'He doesn’t like apples.', 'He not like apples.'], 'He doesn’t like apples.', '三单否定用 doesn’t + 动词原形。', 'doesn’t 后动词仍加 s。'),
   // k08 现在进行时
   Q('q0801', 'k08', 'choice', 1, 'Look! The bird ____.', ['sing', 'sings', 'is singing', 'sang'], 'is singing', 'Look! 表正在发生，用 is singing。', '进行时标志词不清。'),
   Q('q0802', 'k08', 'fill', 2, 'They are ____（run）in the park.', [], 'running', 'run 是重读闭音节，双写 n 加 ing。', '双写规则缺失。'),
   Q('q0803', 'k08', 'choice', 2, 'She is ____ a letter now.', ['write', 'writes', 'writing', 'wrote'], 'writing', 'write 去 e 加 ing：writing。', '去 e 规则不清。'),
   Q('q0804', 'k08', 'choice', 3, '—What are you doing? —I ____ my homework.', ['do', 'am doing', 'does', 'did'], 'am doing', '问正在做什么，用现在进行时回答。', '问答时态不一致。'),
-  Q('q0805', 'k08', 'choice', 3, '下面句子正确的是（ ）', ['He is swiming.', 'He is swimming.', 'He swimming.', 'He are swimming.'], 'He is swimming.', 'swim 双写 m，He 用 is。', '双写与 be 动词双重错误。'),
+  Q('q0805', 'k08', 'choice', 3, '表示他正在游泳，下面句子正确的是（ ）', ['He is swiming.', 'He is swimming.', 'He swimming.', 'He are swimming.'], 'He is swimming.', 'swim 双写 m，He 用 is。', '双写与 be 动词双重错误。'),
   // k09 一般过去时
   Q('q0901', 'k09', 'choice', 1, 'I ____ to the zoo yesterday.', ['go', 'goes', 'went', 'going'], 'went', 'yesterday 表过去，go 的过去式是 went。', '不规则过去式没记。'),
   Q('q0902', 'k09', 'fill', 2, 'She ____（buy）a new dress last week.', [], 'bought', 'buy 的过去式是 bought。', '不规则动词积累少。'),
   Q('q0903', 'k09', 'choice', 2, 'They ____ football last Sunday.', ['play', 'plays', 'played', 'playing'], 'played', 'last Sunday 表过去，play 加 -ed。', '过去时标志词不清。'),
   Q('q0904', 'k09', 'choice', 3, '—Did you see a film yesterday? —____', ['Yes, I did.', 'Yes, I do.', 'Yes, I am.', 'Yes, I saw.'], 'Yes, I did.', 'Did you…? 用 Yes, I did. 回答。', '助动词问答不对应。'),
-  Q('q0905', 'k09', 'choice', 3, '下面句子正确的是（ ）', ['He didn’t went to school.', 'He didn’t go to school.', 'He not go to school.', 'He doesn’t went to school.'], 'He didn’t go to school.', 'didn’t 后接动词原形 go。', '否定句动词仍用过去式。'),
+  Q('q0905', 'k09', 'choice', 3, '表示他昨天没去学校，下面句子正确的是（ ）', ['He didn’t went to school.', 'He didn’t go to school.', 'He not go to school.', 'He doesn’t went to school.'], 'He didn’t go to school.', 'didn’t 后接动词原形 go。', '否定句动词仍用过去式。'),
   // k10 一般将来时
   Q('q1001', 'k10', 'choice', 1, 'We ____ visit my grandparents tomorrow.', ['are going to', 'is going to', 'am going to', 'goes to'], 'are going to', 'We 用 are，tomorrow 表将来。', 'be 动词与主语不一致。'),
   Q('q1002', 'k10', 'fill', 2, 'He will ____（come）next week.', [], 'come', 'will 后接动词原形。', 'will 后动词加 s 的错误。'),
   Q('q1003', 'k10', 'choice', 2, '—What are you going to do this weekend? —____', ['I went fishing.', 'I am going to play football.', 'I play football yesterday.', 'I am playing football now.'], 'I am going to play football.', '问将来计划，用 be going to 回答。', '问答时态不一致。'),
-  Q('q1004', 'k10', 'choice', 3, '下面句子正确的是（ ）', ['She is going to buys a book.', 'She is going to buy a book.', 'She going to buy a book.', 'She is go to buy a book.'], 'She is going to buy a book.', 'be going to + 动词原形。', '将来时结构不完整。'),
+  Q('q1004', 'k10', 'choice', 3, '表示她打算买一本书，下面句子正确的是（ ）', ['She is going to buys a book.', 'She is going to buy a book.', 'She going to buy a book.', 'She is go to buy a book.'], 'She is going to buy a book.', 'be going to + 动词原形。', '将来时结构不完整。'),
   Q('q1005', 'k10', 'solve', 3, '用 be going to 写一句话：我明天打算去图书馆。', [], 'I am going to go to the library tomorrow.', 'I am going to + 动词原形 + tomorrow。', '将来时结构或时间词位置错。'),
   // k11 名词单复数
   Q('q1101', 'k11', 'choice', 1, 'There are three ____ on the desk.', ['book', 'books', 'bookes', 'a book'], 'books', 'three 后用复数 books。', '数量词后单复数不清。'),
@@ -113,7 +113,7 @@ questions.push(
   Q('q1202', 'k12', 'fill', 1, 'The book is ____ the desk.（在桌面上）', [], 'on', '在表面上用 on。', 'in/on 区别不清。'),
   Q('q1203', 'k12', 'choice', 2, '—Where is my ball? —It’s ____ the chair.（在椅子下面）', ['on', 'under', 'in', 'at'], 'under', '在下面用 under。', '方位词对应错。'),
   Q('q1204', 'k12', 'choice', 2, 'We go to school ____ 7:30.', ['in', 'on', 'at', 'under'], 'at', '具体时刻用 at。', '时间介词混淆。'),
-  Q('q1205', 'k12', 'choice', 3, '下面句子正确的是（ ）', ['The dog is behind the door.', 'The dog is behind in door.', 'The dog behind the door.', 'The dog is behind of the door.'], 'The dog is behind the door.', 'behind 后直接跟名词，句子要有 be 动词。', '介词短语结构错误。'),
+  Q('q1205', 'k12', 'choice', 3, '表示狗在门后面，下面句子正确的是（ ）', ['The dog is behind the door.', 'The dog is behind in door.', 'The dog behind the door.', 'The dog is behind of the door.'], 'The dog is behind the door.', 'behind 后直接跟名词，句子要有 be 动词。', '介词短语结构错误。'),
 );
 
 questions.push(
@@ -128,13 +128,13 @@ questions.push(
   Q('q1402', 'k14', 'fill', 2, '写出 big 的比较级：____', [], 'bigger', '重读闭音节双写 g 加 -er。', '双写规则缺失。'),
   Q('q1403', 'k14', 'choice', 2, 'She is the ____ student in our class.', ['good', 'better', 'best', 'gooder'], 'best', '三者以上用最高级，good 的最高级是 best。', '不规则比较级没记。'),
   Q('q1404', 'k14', 'choice', 3, 'This book is ____ than that one.', ['interesting', 'more interesting', 'most interesting', 'interestinger'], 'more interesting', '长形容词比较级用 more。', '长词加 er 的错误。'),
-  Q('q1405', 'k14', 'choice', 3, '下面句子正确的是（ ）', ['He is more taller than me.', 'He is taller than me.', 'He is tallest than me.', 'He is tall than me.'], 'He is taller than me.', '比较级不能 more 与 -er 连用。', '比较级双重标记。'),
+  Q('q1405', 'k14', 'choice', 3, '表示他比我高，下面句子正确的是（ ）', ['He is more taller than me.', 'He is taller than me.', 'He is tallest than me.', 'He is tall than me.'], 'He is taller than me.', '比较级不能 more 与 -er 连用。', '比较级双重标记。'),
   // k15 情态动词
   Q('q1501', 'k15', 'choice', 1, 'I can ____ English songs.', ['sings', 'sing', 'singing', 'sang'], 'sing', 'can 后接动词原形。', '情态动词后动词形式错。'),
   Q('q1502', 'k15', 'choice', 2, 'You ____ stop when the light is red.', ['can', 'must', 'may', 'would'], 'must', '红灯必须停，用 must。', '情态动词含义混淆。'),
   Q('q1503', 'k15', 'fill', 2, 'He can ____（swim）very well.', [], 'swim', 'can + 动词原形 swim。', 'can 后加 ing 的错误。'),
   Q('q1504', 'k15', 'choice', 3, '—Can you play the piano? —____', ['Yes, I can.', 'Yes, I am.', 'Yes, I do.', 'Yes, I play.'], 'Yes, I can.', 'Can you…? 用 Yes, I can. 回答。', '问答助动词不对应。'),
-  Q('q1505', 'k15', 'choice', 3, '下面句子正确的是（ ）', ['She cans dance.', 'She can dances.', 'She can dance.', 'She can to dance.'], 'She can dance.', 'can 不随主语变化，后接原形。', 'can 加 s 的错误。'),
+  Q('q1505', 'k15', 'choice', 3, '表示她会跳舞，下面句子正确的是（ ）', ['She cans dance.', 'She can dances.', 'She can dance.', 'She can to dance.'], 'She can dance.', 'can 不随主语变化，后接原形。', 'can 加 s 的错误。'),
   // k16 时间日期
   Q('q1601', 'k16', 'choice', 1, 'We have English ____ Monday.', ['in', 'on', 'at', 'under'], 'on', '星期前用 on。', '时间介词混淆。'),
   Q('q1602', 'k16', 'fill', 2, 'My birthday is ____ May.（填介词）', [], 'in', '月份前用 in。', '月份介词不清。'),

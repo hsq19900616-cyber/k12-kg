@@ -821,7 +821,7 @@ export const SENIOR_POLITICS = {
       "kpId": "pol-08",
       "type": "choice",
       "difficulty": 1,
-      "stem": "我国的根本政治制度是（　）",
+      "stem": "从我国制度体系看，根本政治制度是（　）",
       "options": [
         "人民代表大会",
         "民主集中制",
@@ -984,7 +984,7 @@ export const SENIOR_POLITICS = {
       "kpId": "pol-10",
       "type": "choice",
       "difficulty": 2,
-      "stem": "全面依法治国的总目标是（　）",
+      "stem": "全面推进依法治国要实现的总目标是（　）",
       "options": [
         "建成法治政府",
         "实现全民守法",

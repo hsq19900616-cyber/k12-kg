@@ -1,0 +1,646 @@
+<!-- EXAM:START 试卷：选科目卷型、计时答题、交卷判分、错题讲题 -->
+<style>
+#examPage{width:100%;padding-left:0;padding-right:0;box-sizing:border-box}
+#examPage .exwrap{width:100%;padding:clamp(10px,2vw,28px) clamp(12px,2.4vw,40px) 130px;box-sizing:border-box}
+#examPage .exhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+#examPage .exhead h2{margin:0;font-size:clamp(22px,3vw,36px)}
+#examPage .exhead span{color:var(--muted,#4A5751);font-size:clamp(14px,1.4vw,19px);font-weight:600}
+#examPage .exback{border:1px solid var(--line,#E3DED2);background:#fff;border-radius:12px;padding:12px 18px;font-weight:700;font-size:16px;min-height:48px;cursor:pointer}
+.examentry{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:linear-gradient(120deg,#1D4E6B,#2A7CA5);color:#fff;border:0;border-radius:18px;padding:clamp(16px,2vw,26px);margin:14px 0;cursor:pointer;box-sizing:border-box;min-height:64px}
+.examentry b{font-size:clamp(19px,2.4vw,28px);display:block}
+.examentry .exgo{margin-left:auto;font-size:30px;font-weight:700}
+#examPage .exlabel{font-size:clamp(17px,1.8vw,22px);font-weight:800;margin:20px 0 10px}
+#examPage .exlabel:first-child{margin-top:4px}
+#examPage .exsubjects{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,30%),1fr));gap:10px}
+#examPage .exsubjects button{background:#fff;border:2px solid var(--line,#E3DED2);border-radius:16px;padding:16px 10px;font-size:clamp(16px,1.7vw,21px);font-weight:700;cursor:pointer;min-height:64px;line-height:1.35}
+#examPage .exsubjects button small{display:block;font-size:13px;font-weight:600;color:var(--muted,#4A5751);margin-top:3px}
+#examPage .exsubjects button.on{background:#1D4E6B;border-color:#1D4E6B;color:#fff}
+#examPage .exsubjects button.on small{color:#D7EAF3}
+#examPage .expapers{display:grid;gap:10px}
+#examPage .expapers button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:2px solid var(--line,#E3DED2);border-radius:16px;padding:16px 18px;cursor:pointer;min-height:64px;box-sizing:border-box}
+#examPage .expapers b{font-size:clamp(17px,1.8vw,22px)}
+#examPage .expapers .exmeta{margin-left:auto;text-align:right;font-size:clamp(14px,1.5vw,18px);font-weight:700;color:#1D4E6B;white-space:nowrap}
+#examPage .expapers .exshort{display:block;font-size:13px;font-weight:600;color:#B25B00;margin-top:3px;white-space:normal}
+#examPage .expapers button.on{background:#EAF2F7;border-color:#1D4E6B}
+#examPage .expapers .exsub{display:block;font-size:13px;font-weight:600;color:var(--muted,#4A5751);margin-top:3px}
+#examPage .exyears{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(104px,22%),1fr));gap:10px}
+#examPage .exyears button{background:#fff;border:2px solid var(--line,#E3DED2);border-radius:14px;padding:14px 6px;font-size:clamp(16px,1.7vw,20px);font-weight:800;cursor:pointer;min-height:56px}
+#examPage .exyears button.on{background:#1D4E6B;border-color:#1D4E6B;color:#fff}
+#examPage .exstart{width:100%;margin-top:24px;background:#0C5B4C;color:#fff;border:0;border-radius:18px;padding:20px;font-size:clamp(19px,2.2vw,26px);font-weight:800;cursor:pointer;min-height:68px}
+#examPage .exstart:disabled{background:#B9C4BE;cursor:default}
+#examPage .exnote{margin-top:14px;background:#FBF2DC;border:1px solid #EBD9A8;border-radius:14px;padding:14px 16px;line-height:1.7;font-size:16px;font-weight:600}
+#examPage .extop{position:sticky;top:8px;z-index:20;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.96);border:1px solid var(--line,#E3DED2);border-radius:16px;padding:10px 14px;box-shadow:0 8px 24px rgba(24,36,32,.12)}
+#examPage .extop .extitle{font-weight:800;font-size:clamp(15px,1.6vw,20px);line-height:1.35}
+#examPage .extop .exprog{color:var(--muted,#4A5751);font-size:14px;font-weight:700}
+#examPage .extimer{margin-left:auto;font-size:clamp(22px,3vw,32px);font-weight:800;font-variant-numeric:tabular-nums;color:#182420;white-space:nowrap}
+#examPage .extimer.warn{color:#B25B00}
+#examPage .extimer.danger{color:#C0391B}
+#examPage .exsubmit{background:#C0391B;color:#fff;border:0;border-radius:12px;padding:12px 20px;font-size:17px;font-weight:800;cursor:pointer;min-height:50px;white-space:nowrap}
+#examPage .exbar{height:10px;background:#E9E4D6;border-radius:999px;margin:14px 0 4px;overflow:hidden}
+#examPage .exbar i{display:block;height:100%;width:0;background:#0C5B4C;border-radius:999px;transition:width .25s}
+#examPage .excard{background:#fff;border:1px solid var(--line,#E3DED2);border-radius:18px;padding:16px;margin-top:14px}
+#examPage .excard h3{margin:0 0 12px;font-size:clamp(16px,1.7vw,21px)}
+#examPage .excardgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px}
+#examPage .excardgrid button{border:2px solid var(--line,#E3DED2);background:#F8F6F0;border-radius:12px;min-height:46px;font-size:16px;font-weight:700;cursor:pointer;padding:6px 2px}
+#examPage .excardgrid button.done{background:#0C5B4C;border-color:#0C5B4C;color:#fff}
+#examPage .excardgrid button.cur{outline:3px solid #2A7CA5;outline-offset:1px}
+#examPage .exq{background:#fff;border:1px solid var(--line,#E3DED2);border-radius:18px;padding:clamp(16px,2.2vw,28px);margin-top:14px;scroll-margin-top:104px;box-sizing:border-box}
+#examPage .exqhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#examPage .exqhead b{font-size:clamp(16px,1.7vw,21px)}
+#examPage .exqmeta{color:#0C5B4C;font-weight:700;font-size:14px}
+#examPage .exqstate{margin-left:auto;font-size:14px;font-weight:800;color:#B25B00}
+#examPage .exqstate.done{color:#0C5B4C}
+#examPage .exqstate.right{color:#0C5B4C}
+#examPage .exqstate.wrong{color:#C0391B}
+#examPage .exstem{font-size:clamp(17px,1.9vw,23px);line-height:1.75;font-weight:600;white-space:pre-wrap;word-break:break-word}
+#examPage .exopts{display:grid;gap:10px;margin-top:14px}
+#examPage .exopts button{display:flex;gap:12px;align-items:flex-start;background:#F8F6F0;border:2px solid var(--line,#E3DED2);border-radius:14px;padding:15px 16px;text-align:left;font-size:clamp(15px,1.6vw,20px);line-height:1.6;cursor:pointer;min-height:56px;box-sizing:border-box;width:100%}
+#examPage .exopts .exletter{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:#fff;border:2px solid var(--line,#E3DED2);display:grid;place-items:center;font-weight:800;font-size:15px;margin-top:1px}
+#examPage .exopts .exopttext{white-space:pre-wrap;word-break:break-word}
+#examPage .exopts button.sel{background:#E4EFEA;border-color:#0C5B4C;font-weight:700}
+#examPage .exopts button.sel .exletter{background:#0C5B4C;border-color:#0C5B4C;color:#fff}
+#examPage .exopts button.right{background:#E4EFEA;border-color:#0C5B4C;color:#0C5B4C;font-weight:700}
+#examPage .exopts button.right .exletter{background:#0C5B4C;border-color:#0C5B4C;color:#fff}
+#examPage .exopts button.wrong{background:#FDECE8;border-color:#D9481F;color:#B03018;font-weight:700}
+#examPage .exopts button.wrong .exletter{background:#D9481F;border-color:#D9481F;color:#fff}
+#examPage .exopts button:disabled{cursor:default;opacity:1;color:inherit}
+#examPage .exopts button.right:disabled{color:#0C5B4C}
+#examPage .exopts button.wrong:disabled{color:#B03018}
+#examPage .exbigsubmit{width:100%;margin-top:22px;background:#C0391B;color:#fff;border:0;border-radius:18px;padding:20px;font-size:clamp(19px,2.2vw,26px);font-weight:800;cursor:pointer;min-height:68px}
+#examPage .exscore{background:linear-gradient(120deg,#0C5B4C,#12805F);color:#fff;border-radius:20px;padding:clamp(20px,3vw,36px);text-align:center}
+#examPage .exscore .exnum{font-size:clamp(52px,9vw,88px);font-weight:800;line-height:1.1}
+#examPage .exscore .exnum small{font-size:clamp(20px,3vw,30px);font-weight:700}
+#examPage .exscore .exline{font-size:clamp(16px,1.9vw,22px);font-weight:700;line-height:1.7;margin-top:8px}
+#examPage .exactions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+#examPage .exactions button{border-radius:16px;padding:18px 12px;font-size:clamp(17px,2vw,22px);font-weight:800;cursor:pointer;min-height:62px}
+#examPage .exagain{background:#0C5B4C;color:#fff;border:0}
+#examPage .exchange{background:#fff;color:#182420;border:2px solid var(--line,#E3DED2)}
+#examPage .exanswerline{margin-top:14px;font-size:clamp(15px,1.6vw,19px);font-weight:700;line-height:1.7}
+#examPage .exwhy{margin-top:12px;background:#EEF5F1;border-radius:14px;padding:14px 18px;line-height:1.8;font-size:clamp(15px,1.5vw,19px);white-space:pre-wrap;word-break:break-word}
+#examPage .exboard{margin-top:12px;background:#12312A;color:#F5F1E6;border-radius:16px;padding:18px 20px}
+#examPage .exboard div{font-size:clamp(16px,1.9vw,23px);line-height:1.85;white-space:pre-wrap;word-break:break-word}
+#examPage .exteachrow{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+#examPage .exteach{background:#182420;color:#fff;border:0;border-radius:14px;padding:15px 26px;font-size:17px;font-weight:800;cursor:pointer;min-height:54px}
+#examPage .exstop{background:#fff;color:#182420;border:2px solid var(--line,#E3DED2);border-radius:14px;padding:15px 22px;font-size:16px;font-weight:700;cursor:pointer;min-height:54px}
+#examPage .exmodal{position:fixed;inset:0;z-index:200;background:rgba(18,28,24,.55);display:none;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+#examPage .exmodal.show{display:flex}
+#examPage .exmodalcard{background:#fff;border-radius:20px;padding:26px 22px;width:min(440px,100%);box-sizing:border-box;text-align:center}
+#examPage .exmodalcard h3{margin:0 0 10px;font-size:22px;line-height:1.45}
+#examPage .exmodalcard p{margin:0 0 20px;font-size:16px;line-height:1.7;color:var(--muted,#4A5751)}
+#examPage .exmodalbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#examPage .exmodalbtns button{border-radius:14px;padding:16px 10px;font-size:17px;font-weight:800;cursor:pointer;min-height:58px}
+#examPage .exmodalcancel{background:#F8F6F0;border:2px solid var(--line,#E3DED2);color:#182420}
+#examPage .exmodalok{background:#C0391B;border:0;color:#fff}
+@media (max-width:430px){
+  #examPage .exsubjects{grid-template-columns:repeat(3,1fr)}
+  #examPage .exsubjects button{padding:14px 4px}
+  #examPage .extop{gap:8px;padding:8px 10px}
+  #examPage .exsubmit{padding:12px 14px}
+}
+</style>
+<script>
+(function(){
+"use strict";
+if(window.__examModule)return;
+window.__examModule=true;
+
+var SUBJECTS=["语文","数学","英语","物理","化学","生物","地理","历史","道德与法治","综合"];
+var PAPERS=[
+  {key:"unit",name:"单元卷",count:15,minutes:30,filter:""},
+  {key:"mid",name:"期中卷",count:20,minutes:45,filter:""},
+  {key:"final",name:"期末卷",count:25,minutes:60,filter:""},
+  {key:"zhongkao",name:"中考模拟",count:25,minutes:60,filter:"中考"},
+  {key:"zhongkao1",name:"中考一模",count:25,minutes:60,filter:"中考"},
+  {key:"zhongkao2",name:"中考二模",count:25,minutes:60,filter:"中考"},
+  {key:"gaokao",name:"高考模拟",count:25,minutes:60,filter:"高考"},
+  {key:"gaokao1",name:"高考一模",count:25,minutes:60,filter:"高考"},
+  {key:"gaokao2",name:"高考二模",count:25,minutes:60,filter:"高考"},
+  {key:"zhongkaoHistory",name:"历年中考卷",count:25,minutes:60,filter:"中考",history:true,sub:"2006–2025 · 自编模拟"},
+  {key:"gaokaoHistory",name:"历年高考卷",count:25,minutes:60,filter:"高考",history:true,sub:"2006–2025 · 自编模拟"}
+];
+var YEARS=[];for(var yy=2025;yy>=2006;yy--)YEARS.push(yy);
+var LETTERS="ABCDEFGH";
+var state={subject:"数学",paper:"unit",year:2025,phase:"setup",questions:[],answers:[],
+  cur:0,startAt:0,deadline:0,durationSec:0,timer:null,submitted:false,
+  auto:false,usedSec:0,lastFrom:"typical"};
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function sent(x){return String(x==null?"":x).trim().replace(/[。；;]+$/,"")}
+function paperByKey(key){
+  for(var i=0;i<PAPERS.length;i++)if(PAPERS[i].key===key)return PAPERS[i];
+  return PAPERS[0];
+}
+function paperTitle(paper){
+  paper=paper||paperByKey(state.paper);
+  if(paper.history)return state.year+"年"+paper.filter+"模拟卷（自编）";
+  return paper.name;
+}
+function getData(){
+  var api=window.__typicalAPI;
+  return(api&&Object.prototype.toString.call(api.data)==="[object Array]")?api.data:[];
+}
+function subjectMatch(typeSubject,sel){
+  if(sel==="综合")return true;
+  var s=String(typeSubject||"");
+  if(sel==="道德与法治")return s.indexOf("道德与法治")>=0||s.indexOf("思想政治")>=0;
+  return s===sel;
+}
+function answerIndex(q){
+  var a=q?q.a:null;
+  if(typeof a==="number"&&isFinite(a))return Math.floor(a);
+  if(typeof a==="string"){
+    var t=a.trim().toUpperCase();
+    if(t.length===1&&LETTERS.indexOf(t)>=0)return LETTERS.indexOf(t);
+    var n=parseInt(t,10);
+    if(isFinite(n))return n;
+  }
+  return -1;
+}
+function buildPool(subject,paper){
+  var data=getData(),seen={},pool=[];
+  data.forEach(function(t){
+    if(!t||!subjectMatch(t.subject,subject))return;
+    if(paper.filter&&String(t.exam||"")!==paper.filter&&String(t.exam||"")!=="中高考")return;
+    var qs=Object.prototype.toString.call(t.questions)==="[object Array]"?t.questions:[];
+    qs.forEach(function(q){
+      if(!q||typeof q.q!=="string"||!q.q.trim())return;
+      if(Object.prototype.toString.call(q.options)!=="[object Array]"||q.options.length<2)return;
+      var a=answerIndex(q);
+      if(a<0||a>=q.options.length)return;
+      var key=q.q.replace(/\s+/g,"");
+      if(seen[key])return;
+      seen[key]=1;
+      pool.push({subject:String(t.subject||subject),exam:String(t.exam||""),
+        type:String(t.type||""),intro:t.intro||"",method:t.method||[],
+        q:q.q,options:q.options.slice(),a:a,why:q.why||"",board:q.board});
+    });
+  });
+  return pool;
+}
+function shuffle(arr,rng){
+  var a=arr.slice(),rand=rng||Math.random;
+  for(var i=a.length-1;i>0;i--){
+    var j=Math.floor(rand()*(i+1)),tmp=a[i];a[i]=a[j];a[j]=tmp;
+  }
+  return a;
+}
+function seededRng(seedText){
+  var h=2166136261;
+  for(var i=0;i<seedText.length;i++){h^=seedText.charCodeAt(i);h=Math.imul(h,16777619)}
+  return function(){
+    h+=0x6D2B79F5;var t=h;
+    t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);
+    return((t^t>>>14)>>>0)/4294967296;
+  };
+}
+function draw(subject,paper){
+  /* 历年卷按年份固定一套：同年同科每次打开题目相同；
+     年份轮转抽题（题型顺序与每型起始题都随年份错开），相邻年份尽量不重题 */
+  var rng=paper.history?seededRng(subject+"|"+paper.key+"|"+state.year):null;
+  var pool=buildPool(subject,paper);
+  var groups={},order=[];
+  pool.forEach(function(item){
+    var k=subject==="综合"?item.subject:(item.subject+"|"+item.type);
+    if(!groups[k]){groups[k]=[];order.push(k)}
+    groups[k].push(item);
+  });
+  var picked=[];
+  if(paper.history){
+    order.sort();
+    order.forEach(function(k){groups[k].sort(function(a,b){return a.q<b.q?-1:a.q>b.q?1:0})});
+    var yi=((state.year-2006)%20+20)%20;
+    var startG=order.length?(yi*7)%order.length:0;
+    var round=0;
+    while(picked.length<paper.count){
+      var added=false;
+      for(var i=0;i<order.length&&picked.length<paper.count;i++){
+        var g=groups[order[(startG+i)%order.length]];
+        var idx=(yi*3+round)%g.length;
+        if(round<g.length&&picked.indexOf(g[idx])<0){picked.push(g[idx]);added=true}
+      }
+      if(!added)break;
+      round++;
+    }
+    return shuffle(picked,rng);
+  }
+  order=shuffle(order,rng);
+  order.forEach(function(k){groups[k]=shuffle(groups[k],rng)});
+  var round2=0;
+  while(picked.length<paper.count){
+    var added2=false;
+    for(var j=0;j<order.length&&picked.length<paper.count;j++){
+      var g2=groups[order[j]];
+      if(round2<g2.length){picked.push(g2[round2]);added2=true}
+    }
+    if(!added2)break;
+    round2++;
+  }
+  return shuffle(picked,rng);
+}
+function boardLines(item){
+  if(Object.prototype.toString.call(item.board)==="[object Array]")
+    return item.board.map(function(x){return String(x==null?"":x).trim()}).filter(Boolean);
+  if(typeof item.board==="string"&&item.board.trim())return[item.board.trim()];
+  return[];
+}
+function whyText(item){
+  if(item.why&&String(item.why).trim())return String(item.why).trim();
+  var m=Object.prototype.toString.call(item.method)==="[object Array]"?item.method:[];
+  var lines=m.map(function(x){return String(x==null?"":x).trim()}).filter(Boolean);
+  if(lines.length)return lines.join("。")+"。";
+  return"正确答案是 "+LETTERS[item.a]+"。";
+}
+function voiceText(item){
+  var parts=boardLines(item).map(sent).filter(Boolean);
+  var why=sent(whyText(item));
+  if(why)parts.push(why);
+  return parts.join("。")+(parts.length?"。":"");
+}
+function fmtClock(sec){
+  sec=Math.max(0,Math.round(sec));
+  var m=Math.floor(sec/60),s=sec%60;
+  return(m<10?"0":"")+m+":"+(s<10?"0":"")+s;
+}
+function fmtUsed(sec){
+  sec=Math.max(0,Math.round(sec));
+  if(sec<60)return sec+"秒";
+  var m=Math.floor(sec/60),s=sec%60;
+  return m+"分"+(s<10?"0":"")+s+"秒";
+}
+
+/* ---------- 页面 ---------- */
+var page=document.createElement("main");
+page.id="examPage";page.className="page";
+page.innerHTML='<div class="exwrap"><div class="exhead">'+
+  '<button type="button" class="exback" id="examBack">← 返回</button>'+
+  '<h2>试卷</h2><span id="examHeadSub"></span></div>'+
+  '<div id="examBody"></div></div>'+
+  '<div class="exmodal" id="examModal"><div class="exmodalcard">'+
+  '<h3 id="examModalTitle"></h3><p id="examModalText"></p>'+
+  '<div class="exmodalbtns"><button type="button" class="exmodalcancel" id="examModalCancel"></button>'+
+  '<button type="button" class="exmodalok" id="examModalOk"></button></div></div></div>';
+var nav=document.querySelector(".bottomnav");
+if(nav&&nav.parentNode)nav.parentNode.insertBefore(page,nav);
+else document.body.appendChild(page);
+
+var body=document.getElementById("examBody");
+var headSub=document.getElementById("examHeadSub");
+var modal=document.getElementById("examModal");
+var modalOk=null;
+function showModal(title,text,cancelText,okText,onOk){
+  document.getElementById("examModalTitle").textContent=title;
+  document.getElementById("examModalText").textContent=text||"";
+  document.getElementById("examModalCancel").textContent=cancelText;
+  document.getElementById("examModalOk").textContent=okText;
+  modalOk=onOk||null;
+  modal.classList.add("show");
+}
+function closeModal(){modal.classList.remove("show");modalOk=null}
+document.getElementById("examModalCancel").onclick=closeModal;
+document.getElementById("examModalOk").onclick=function(){
+  var fn=modalOk;closeModal();if(fn)fn();
+};
+modal.addEventListener("click",function(e){if(e.target===modal)closeModal()});
+
+document.getElementById("examBack").onclick=function(){
+  if(state.phase==="answering"){
+    showModal("正在答题","离开后计时继续，时间到会自动交卷。确定离开吗？",
+      "继续答题","确定离开",function(){window.showPage(state.lastFrom||"typical")});
+    return;
+  }
+  window.showPage(state.lastFrom||"typical");
+};
+
+/* ---------- 路由：只接管 exam，其余原样交回 ---------- */
+var prevShow=window.showPage;
+window.showPage=function(name){
+  if(name==="exam"){
+    var cur=document.querySelector(".page.active");
+    var map={lecturePage:"lecture",pathPage:"path",labPage:"lab",typicalPage:"typical",
+      textbookPage:"textbook",minePage:"mine",studyPage:"study",photoPage:"photo",
+      voicePage:"voice",mistakesPage:"mistakes",friendsPage:"friends",
+      parentPage:"parent",badgesPage:"badges"};
+    if(cur&&map[cur.id])state.lastFrom=map[cur.id];
+    document.querySelectorAll(".page").forEach(function(x){
+      x.classList.toggle("active",x.id==="examPage")});
+    document.querySelectorAll("[data-nav]").forEach(function(b){
+      b.classList.toggle("on",b.dataset.nav==="typical")});
+    window.scrollTo({top:0,behavior:"instant"});
+    try{history.replaceState(null,"","#exam")}catch(e){}
+    if(state.phase==="setup")renderSetup();
+    return;
+  }
+  if(typeof prevShow==="function")return prevShow.apply(this,arguments);
+  var target=document.getElementById(String(name)+"Page");
+  if(target)document.querySelectorAll(".page").forEach(function(x){
+    x.classList.toggle("active",x===target)});
+};
+function openExam(from){
+  if(from&&from!=="exam")state.lastFrom=from;
+  window.showPage("exam");
+}
+window.__openExam=openExam;
+
+/* ---------- 入口按钮 ---------- */
+function entryBtn(from){
+  var b=document.createElement("button");
+  b.type="button";b.className="examentry";
+  b.innerHTML="<span><b>试卷</b></span><span class=\"exgo\">›</span>";
+  b.onclick=function(){openExam(from)};
+  return b;
+}
+function mountEntries(){
+  var done=true;
+  var wrap=document.querySelector("#typicalPage .typwrap");
+  if(wrap){
+    if(!wrap.querySelector(".examentry")){
+      var head=wrap.querySelector(".typhead");
+      if(head)head.insertAdjacentElement("afterend",entryBtn("typical"));
+      else wrap.insertBefore(entryBtn("typical"),wrap.firstChild);
+    }
+  }else done=false;
+  return done;
+}
+var mountTries=0;
+var mountTimer=setInterval(function(){
+  mountTries++;
+  if(mountEntries()||mountTries>=12)clearInterval(mountTimer);
+},500);
+mountEntries();
+
+/* ---------- 选科目和卷型 ---------- */
+function renderSetup(){
+  state.phase="setup";
+  var paper=paperByKey(state.paper);
+  headSub.textContent="";
+  var poolNow=buildPool(state.subject,paper).length;
+  var actual=Math.min(paper.count,poolNow);
+  var html='<div class="exlabel">选科目</div><div class="exsubjects">';
+  html+=SUBJECTS.map(function(s){
+    var n=buildPool(s,paper).length;
+    return'<button type="button" data-exsubj="'+esc(s)+'" aria-pressed="'+(state.subject===s)+'" class="'+
+      (state.subject===s?"on":"")+'">'+esc(s)+"<small>"+Math.min(paper.count,n)+" 题</small></button>";
+  }).join("");
+  html+='</div><div class="exlabel">选卷型</div><div class="expapers">';
+  html+=PAPERS.map(function(p){
+    var n=buildPool(state.subject,p).length;
+    var short=n<p.count?'<span class="exshort">只有 '+n+" 道，本卷出 "+n+" 道</span>":"";
+    return'<button type="button" data-expaper="'+p.key+'" aria-pressed="'+(state.paper===p.key)+'" class="'+
+      (state.paper===p.key?"on":"")+'"><span><b>'+p.name+'</b>'+
+      (p.sub?'<span class="exsub">'+esc(p.sub)+"</span>":"")+'</span><span class="exmeta">'+
+      p.count+" 题 · "+p.minutes+" 分钟"+short+"</span></button>";
+  }).join("");
+  html+="</div>";
+  if(paper.history){
+    html+='<div class="exlabel">选年份</div><div class="exyears">';
+    html+=YEARS.map(function(y){
+      return'<button type="button" data-exyear="'+y+'" aria-pressed="'+(state.year===y)+'" class="'+
+        (state.year===y?"on":"")+'">'+y+"年</button>";
+    }).join("");
+    html+="</div>";
+  }
+  if(poolNow===0)
+    html+='<div class="exnote">这类题还没有，换个科目或卷型试试。</div>';
+  else if(poolNow<paper.count)
+    html+='<div class="exnote">'+state.subject+"的"+paperTitle(paper)+"只有 "+poolNow+
+      " 道题，本卷就出 "+poolNow+" 道。</div>";
+  html+='<button type="button" class="exstart" id="examStart"'+(poolNow===0?" disabled":"")+">开始答题"+
+    (poolNow>0?"（"+esc(paperTitle(paper))+" · "+actual+" 题 · "+paper.minutes+" 分钟）":"")+"</button>";
+  body.innerHTML=html;
+  body.querySelectorAll("[data-exsubj]").forEach(function(b){
+    b.onclick=function(){state.subject=b.dataset.exsubj;renderSetup()};
+  });
+  body.querySelectorAll("[data-expaper]").forEach(function(b){
+    b.onclick=function(){state.paper=b.dataset.expaper;renderSetup()};
+  });
+  body.querySelectorAll("[data-exyear]").forEach(function(b){
+    b.onclick=function(){state.year=+b.dataset.exyear;renderSetup()};
+  });
+  var start=document.getElementById("examStart");
+  if(start)start.onclick=startExam;
+}
+
+/* ---------- 答题 ---------- */
+function startExam(){
+  var paper=paperByKey(state.paper);
+  var qs=draw(state.subject,paper);
+  if(!qs.length){renderSetup();return}
+  state.questions=qs;
+  state.answers=qs.map(function(){return null});
+  state.cur=0;
+  state.phase="answering";
+  state.submitted=false;
+  state.auto=false;
+  state.usedSec=0;
+  state.durationSec=paper.minutes*60;
+  state.startAt=Date.now();
+  state.deadline=state.startAt+state.durationSec*1000;
+  renderAnswering();
+  window.scrollTo({top:0,behavior:"instant"});
+  if(state.timer)clearInterval(state.timer);
+  state.timer=setInterval(tick,500);
+  tick();
+}
+function answeredCount(){
+  return state.answers.filter(function(a){return a!=null}).length;
+}
+function renderAnswering(){
+  var paper=paperByKey(state.paper);
+  var total=state.questions.length;
+  headSub.textContent=state.subject+" · "+paperTitle(paper);
+  var html='<div class="extop"><div><div class="extitle">'+esc(state.subject)+" · "+esc(paperTitle(paper))+
+    '</div><div class="exprog" id="examProg">已答 0/'+total+'</div></div>'+
+    '<div class="extimer" id="examTimer">'+fmtClock(state.durationSec)+"</div>"+
+    '<button type="button" class="exsubmit" id="examSubmitTop">交卷</button></div>';
+  html+='<div class="exbar"><i id="examBarFill"></i></div>';
+  html+='<div class="excard"><h3>答题卡</h3><div class="excardgrid" id="examCardGrid">';
+  html+=state.questions.map(function(_,i){
+    return'<button type="button" data-excard="'+i+'" aria-label="第 '+(i+1)+' 题">'+(i+1)+"</button>";
+  }).join("");
+  html+="</div></div>";
+  html+=state.questions.map(function(item,i){
+    var meta=esc(item.subject)+(item.type?" · "+esc(item.type):"");
+    var opts=item.options.map(function(o,oi){
+      return'<button type="button" data-exq="'+i+'" data-exo="'+oi+'" aria-pressed="false">'+
+        '<span class="exletter">'+LETTERS[oi]+'</span><span class="exopttext">'+esc(o)+"</span></button>";
+    }).join("");
+    return'<section class="exq" id="examQ'+i+'"><div class="exqhead"><b>第 '+(i+1)+" 题</b>"+
+      '<span class="exqmeta">'+meta+'</span><span class="exqstate" id="examState'+i+'">未答</span></div>'+
+      '<div class="exstem">'+esc(item.q)+'</div><div class="exopts">'+opts+"</div></section>";
+  }).join("");
+  html+='<button type="button" class="exbigsubmit" id="examSubmitBottom">交卷</button>';
+  body.innerHTML=html;
+  body.querySelectorAll("[data-exq]").forEach(function(b){
+    b.onclick=function(){choose(+b.dataset.exq,+b.dataset.exo)};
+  });
+  body.querySelectorAll("[data-excard]").forEach(function(b){
+    b.onclick=function(){
+      var i=+b.dataset.excard;
+      state.cur=i;paintCard();
+      var el=document.getElementById("examQ"+i);
+      if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+    };
+  });
+  document.getElementById("examSubmitTop").onclick=askSubmit;
+  document.getElementById("examSubmitBottom").onclick=askSubmit;
+  paintProgress();
+  paintCard();
+}
+function paintProgress(){
+  var total=state.questions.length,done=answeredCount();
+  var prog=document.getElementById("examProg");
+  if(prog)prog.textContent="已答 "+done+"/"+total;
+  var fill=document.getElementById("examBarFill");
+  if(fill)fill.style.width=(total?Math.round(done/total*100):0)+"%";
+}
+function paintCard(){
+  body.querySelectorAll("[data-excard]").forEach(function(b){
+    var i=+b.dataset.excard;
+    b.classList.toggle("done",state.answers[i]!=null);
+    b.classList.toggle("cur",i===state.cur);
+  });
+}
+function choose(qi,oi){
+  if(state.phase!=="answering"||state.submitted)return;
+  state.answers[qi]=oi;
+  state.cur=qi;
+  body.querySelectorAll('[data-exq="'+qi+'"]').forEach(function(b){
+    var on=+b.dataset.exo===oi;
+    b.classList.toggle("sel",on);
+    b.setAttribute("aria-pressed",on?"true":"false");
+  });
+  var st=document.getElementById("examState"+qi);
+  if(st){st.textContent="已答";st.classList.add("done")}
+  paintProgress();
+  paintCard();
+}
+function tick(){
+  if(state.phase!=="answering"||state.submitted)return;
+  var remain=Math.ceil((state.deadline-Date.now())/1000);
+  var el=document.getElementById("examTimer");
+  if(el){
+    el.textContent=fmtClock(Math.max(0,remain));
+    el.classList.toggle("warn",remain<=300&&remain>60);
+    el.classList.toggle("danger",remain<=60);
+  }
+  if(remain<=0)submitExam(true);
+}
+function askSubmit(){
+  if(state.phase!=="answering"||state.submitted)return;
+  var left=state.questions.length-answeredCount();
+  if(left>0){
+    showModal("还有 "+left+" 题没答","没答的题按答错算。确定交卷吗？",
+      "继续答题","确定交卷",function(){submitExam(false)});
+    return;
+  }
+  submitExam(false);
+}
+
+/* ---------- 交卷判分 ---------- */
+function submitExam(auto){
+  if(state.phase!=="answering"||state.submitted)return;
+  state.submitted=true;
+  state.auto=!!auto;
+  if(state.timer){clearInterval(state.timer);state.timer=null}
+  var elapsed=Math.round((Date.now()-state.startAt)/1000);
+  state.usedSec=auto?state.durationSec:Math.max(0,Math.min(state.durationSec,elapsed));
+  state.phase="result";
+  closeModal();
+  collectMistakes();
+  renderResult();
+  if(page.classList.contains("active"))window.scrollTo({top:0,behavior:"instant"});
+}
+function collectMistakes(){
+  if(typeof window.__addMistake!=="function")return;
+  state.questions.forEach(function(item,i){
+    if(state.answers[i]===item.a)return;
+    try{
+      window.__addMistake(
+        "试卷·"+paperTitle()+"·"+item.subject+(item.type?"·"+item.type:"")+"："+item.q,
+        item.subject,
+        item.type||"试卷",
+        item.subject+(item.type?" · "+item.type:"")+" → 先看解析和讲题 → 隔天复测",
+        {q:"复测："+item.q,opts:item.options.slice(),ans:item.a});
+    }catch(e){}
+  });
+}
+function renderResult(){
+  var paper=paperByKey(state.paper);
+  var total=state.questions.length;
+  var right=state.questions.filter(function(item,i){return state.answers[i]===item.a}).length;
+  var score=total?Math.round(right/total*100):0;
+  headSub.textContent=state.subject+" · "+paperTitle(paper);
+  var html='<div class="exscore"><div class="exnum">'+score+"<small> 分</small></div>"+
+    '<div class="exline">'+esc(state.subject)+" · "+esc(paperTitle(paper))+
+    "　答对 "+right+"/"+total+" 题　用时 "+fmtUsed(state.usedSec)+"</div>"+
+    (state.auto?'<div class="exline">时间到，已交卷。</div>':"")+"</div>";
+  html+='<div class="exactions"><button type="button" class="exagain" id="examAgain">'+(paper.history?"下一套（"+(state.year>2006?state.year-1:2025)+"年）":"再来一套")+'</button>'+
+    '<button type="button" class="exchange" id="examChange">换科目</button></div>';
+  html+=state.questions.map(function(item,i){
+    var mine=state.answers[i];
+    var ok=mine===item.a;
+    var stateText=ok?"✓ 答对":(mine==null?"✗ 未答":"✗ 答错");
+    var meta=esc(item.subject)+(item.type?" · "+esc(item.type):"");
+    var opts=item.options.map(function(o,oi){
+      var cls=oi===item.a?"right":(oi===mine?"wrong":"");
+      return'<button type="button" disabled class="'+cls+'"><span class="exletter">'+LETTERS[oi]+
+        '</span><span class="exopttext">'+esc(o)+"</span></button>";
+    }).join("");
+    var h='<section class="exq" id="examR'+i+'"><div class="exqhead"><b>第 '+(i+1)+" 题</b>"+
+      '<span class="exqmeta">'+meta+'</span><span class="exqstate '+(ok?"right":"wrong")+'">'+stateText+"</span></div>"+
+      '<div class="exstem">'+esc(item.q)+'</div><div class="exopts">'+opts+"</div>"+
+      '<div class="exanswerline">你的答案：'+(mine==null?"没答":LETTERS[mine])+
+      "　正确答案："+LETTERS[item.a]+"</div>"+
+      '<div class="exwhy">解析：'+esc(whyText(item))+"</div>";
+    if(!ok){
+      var lines=boardLines(item);
+      if(lines.length)
+        h+='<div class="exboard">'+lines.map(function(l){return"<div>"+esc(l)+"</div>"}).join("")+"</div>";
+      h+='<div class="exteachrow"><button type="button" class="exteach" data-exteach="'+i+
+        '" data-voice-text="'+esc(voiceText(item))+'">讲题</button>'+
+        '<button type="button" class="exstop" data-voice-stop="1">停止</button></div>';
+    }
+    return h+"</section>";
+  }).join("");
+  body.innerHTML=html;
+  document.getElementById("examAgain").onclick=function(){
+    if(paper.history)state.year=state.year>2006?state.year-1:2025;
+    startExam();
+  };
+  document.getElementById("examChange").onclick=function(){
+    renderSetup();
+    window.scrollTo({top:0,behavior:"instant"});
+  };
+  body.querySelectorAll("[data-exteach]").forEach(function(b){
+    b.addEventListener("click",function(){
+      /* 已有 data-voice-text 朗读机制时交给它，避免叠声；没有才自己调 __speakText */
+      if(window.__voiceBar||window.__voiceAllAPI)return;
+      if(typeof window.__speakText==="function"){
+        try{window.__speakText(b.getAttribute("data-voice-text"))}catch(e){}
+      }
+    });
+  });
+  body.querySelectorAll("[data-voice-stop]").forEach(function(b){
+    b.addEventListener("click",function(){
+      if(window.__voiceBar||window.__voiceAllAPI)return;
+      if(typeof window.__voiceStop==="function"){try{window.__voiceStop()}catch(e){}}
+    });
+  });
+}
+
+renderSetup();
+window.__examAPI={
+  open:openExam,
+  setup:function(){openExam('typical');renderSetup()},
+  state:function(){
+    return{subject:state.subject,paper:state.paper,year:state.year,
+      title:paperTitle(),papers:PAPERS.length,years:YEARS.slice(),
+      phase:state.phase,total:state.questions.length,answered:answeredCount(),
+      questions:state.questions.map(function(q){return q.q}),
+      pool:buildPool(state.subject,paperByKey(state.paper)).length};
+  }
+};
+})();
+</script>
+<!-- EXAM:END -->

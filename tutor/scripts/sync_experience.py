@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""把体验版单文件同步为 Tauri 桌面前端 src/index.html。
+"""把正式版单文件同步为 Tauri 桌面前端 src/index.html。
 
-体验版（~/workspace/your_files/U盘AI私教_体验版.html）是界面/功能基准：
-登录邀请码/首页/拍照语音/逐笔板书/公式深挖/错题本/计划/家长报告/
+正式版（~/workspace/your_files/U盘AI私教_正式版.html）是界面/功能基准：
+登录邀请码/讲题/拍照语音/逐笔板书/公式深挖/错题本/计划/家长报告/
 好友/激励/难度自适应都在里面。桌面版不另写界面，只注入桌面桥
 （src/desktop-bridge.js：数据存U盘 data/、截屏讲题、批注层、紧急停止）
-和桌面样式。体验版更新后重跑本脚本即可：
+和桌面样式。正式版更新后重跑本脚本即可：
 
-    python3 scripts/sync_experience.py [体验版路径]
+    python3 scripts/sync_experience.py [正式版路径]
 """
 import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else (
-    ROOT.parent / "your_files" / "U盘AI私教_体验版.html")
+    ROOT.parent / "your_files" / "U盘AI私教_正式版.html")
 DST = ROOT / "src" / "index.html"
 
 DESKTOP_CSS = """
@@ -36,16 +36,16 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
 """
 
 html = SRC.read_text(encoding="utf-8")
-assert "U盘AI私教" in html and "</body>" in html, f"体验版文件不对: {SRC}"
+assert "U盘AI私教" in html and "</body>" in html, f"正式版文件不对: {SRC}"
 for marker in ["拍照", "逐笔", "错题本", "家长报告", "邀请码"]:
-    assert marker in html, f"体验版缺少功能标记: {marker}"
+    assert marker in html, f"正式版缺少功能标记: {marker}"
 
-html = html.replace("<title>U盘AI私教 · 体验版</title>",
+html = html.replace("<title>U盘AI私教 · 正式版</title>",
                     "<title>U盘AI私教</title>", 1)
 html = html.replace("</style>", DESKTOP_CSS + "</style>", 1)
-html = html.replace("</body>",
-                    '<script src="desktop-bridge.js"></script>\n</body>', 1)
-header = ("<!-- 由 scripts/sync_experience.py 从体验版单文件生成，勿手改；"
-          "改界面改体验版后重跑脚本。桌面桥见 desktop-bridge.js -->\n")
+_idx = html.rfind("</body>")
+html = html[:_idx] + '<script src="desktop-bridge.js"></script>\n' + html[_idx:]
+header = ("<!-- 由 scripts/sync_experience.py 从正式版单文件生成，勿手改；"
+          "改界面改正式版后重跑脚本。桌面桥见 desktop-bridge.js -->\n")
 DST.write_text(header + html, encoding="utf-8")
 print(f"已同步 {SRC} -> {DST}（{DST.stat().st_size} 字节）")

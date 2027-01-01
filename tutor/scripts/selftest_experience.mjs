@@ -1,6 +1,6 @@
-// 体验版真点自测：无头 Chromium（CDP）真实点击全流程。
-//   node scripts/selftest_experience.mjs [体验版html路径]
-// 覆盖：游客登录→首页→学习中心四学段抽科（小学语文/初中化学/高中地理/奥数）
+// 正式版真点自测：无头 Chromium（CDP）真实点击全流程。
+//   node scripts/selftest_experience.mjs [正式版html路径]
+// 覆盖：游客登录→讲题页→学习中心四学段抽科（小学语文/初中化学/高中地理/奥数）
 // 进知识点做题、答错探针刨根问底、深挖节点、错题本/计划/家长报告/好友/
 // 徽章/拍照/语音/板书回归；截图 docs/study-all-subjects.png 与
 // docs/study-olympiad.png。Chromium 路径可用 CHROME_BIN 覆盖。
@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const HTML = process.argv[2] || path.join(ROOT, '..', 'your_files', 'U盘AI私教_体验版.html');
+const HTML = process.argv[2] || path.join(ROOT, '..', 'your_files', 'U盘AI私教_正式版.html');
 const PORT = 9333;
 
 function findChrome() {
@@ -192,11 +192,11 @@ async function scenario(stage, subject, { fullSet = false, deep = false } = {}) 
     await sleep(100);
   }
   await click('#startPracticeBtn');
-  await waitFor(`practiceState && practiceState.list.length===5`, '5题练习开始');
+  await waitFor(`practiceState && practiceState.list.length===100`, '100题练习开始');
   const t1 = await answerCurrent('wrong');
   check(`${stage}·${subject} 首题答错触发探针`, true, '题型 ' + t1);
   if (fullSet) {
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 99; i++) {
       await click('#nextInSetBtn');
       await sleep(100);
       await answerCurrent('right');
@@ -204,7 +204,7 @@ async function scenario(stage, subject, { fullSet = false, deep = false } = {}) 
     await click('#nextInSetBtn');
     await sleep(150);
     const done = await text('#practice');
-    check(`${stage}·${subject} 做完5题结算`, done.includes('练习完成') && done.includes('4 / 5'), done.slice(0, 60));
+    check(`${stage}·${subject} 做完100题结算`, done.includes('练习完成') && done.includes('99 / 100'), done.slice(0, 60));
   }
 }
 
@@ -222,29 +222,43 @@ try {
     __studyAPI.subjectsOf('初中').length===9 && __studyAPI.subjectsOf('高中').length===9 &&
     __studyAPI.subjectsOf('奥数').length===1 && __studyAPI.subjectsOf('编程').length===1`));
 
-  // 登录（游客）→ 首次选学段年级科目+入学诊断 → 首页只显示下一步
-  await click('#guestBtn');
-  await waitFor(`document.getElementById('pathPage').classList.contains('active')`, '首次进学习路径设置');
-  check('首次打开先选年级做诊断', await ev(
-    `document.getElementById('pathBody').textContent.includes('你读几年级')`));
-  await click('#toDiagBtn');
-  await waitFor(`document.querySelector('.diagopt')`, '入学诊断题');
-  for (let i = 0; i < 5; i++) { await click('.diagopt'); await sleep(180); }
-  await waitFor(`document.getElementById('pathBody').textContent.includes('今日学习路径')`,
-    '诊断后生成今日路径');
-  check('诊断后按知识链生成今日路径', await ev(
-    `__pathAPI.steps().length>=1 && __pathAPI.steps().length<=4`));
+  // 登录（游客）→ 直接讲题页，无首页、无入学诊断
+  await click('#guestBtn'); await sleep(400);
+  check('游客直接进讲题页无首页', await ev(
+    `document.getElementById('lecturePage').classList.contains('active')&&!document.getElementById('homePage')&&!document.querySelector('[data-nav="home"]')&&!document.getElementById('toDiagBtn')&&!document.querySelector('.diagopt')&&!document.body.innerText.includes('入学诊断')`));
+  check('底部导航6项讲题打头', await ev(
+    `[...document.querySelectorAll('.bottomnav [data-nav]')].map(b=>b.dataset.nav).join(',')==='lecture,path,lab,typical,textbook,mine'`));
+  await ev(`showPage('path')`); await sleep(400);
+  check('学习路径小学到高中整条链', await ev(
+    `document.getElementById('pathPage').classList.contains('active')&&__pathAPI.stages().join(',')==='小学,初中,高中'&&__pathAPI.line().length>100&&document.querySelectorAll('#pathBody .chainbridge').length===2&&document.querySelectorAll('#pathBody .linenode').length===__pathAPI.line().length&&!document.querySelector('#pathBody details.linegroup')&&!document.querySelector('.diagopt')`));
+  check('线性路径每环可点无锁', await ev(
+    `document.querySelectorAll('#pathBody [data-learn]').length>0&&!document.getElementById('pathBody').textContent.includes('🔒')`));
+  // 点击知识点同页展开，不跳学习中心；再点收起
+  await ev(`document.querySelector('#pathBody .linebtn').click()`); await sleep(300);
+  check('路径点击同页展开不跳转', await ev(
+    `document.getElementById('pathPage').classList.contains('active')&&
+     document.querySelectorAll('#pathBody .lineexpand').length===1&&
+     document.querySelector('#pathBody .lineexpand').textContent.includes('概念理解')&&
+     !document.querySelector('#pathBody .lineexpand').textContent.includes('十六个子环')&&
+     !document.getElementById('pathBody').textContent.includes('自评')&&
+     document.querySelector('#pathBody .linebtn').getAttribute('aria-expanded')==='true'`));
+  check('展开面板全宽文字不挤窄列', await ev(
+    `(()=>{const p=document.querySelector('#pathBody .lineexpand');
+      const row=p.querySelector('.expandrow p');
+      return p.getBoundingClientRect().width>300&&
+        row.getBoundingClientRect().width>p.getBoundingClientRect().width*0.8})()`));
+  await ev(`document.querySelector('#pathBody .linebtn').click()`); await sleep(200);
+  check('路径再点收起', await ev(
+    `document.getElementById('pathPage').classList.contains('active')&&
+     !document.querySelector('#pathBody .lineexpand')`));
   await ev(`showPage('home')`); await sleep(250);
-  check('游客登录进首页', await ev(
-    `document.getElementById('homePage').classList.contains('active')`));
-  check('首页只显示下一步+进度条', await ev(
-    `document.getElementById('nextStepCard').textContent.includes('下一步') &&
-     !!document.querySelector('#nextStepCard .pathbar i') &&
-     document.querySelector('.coregrid').style.display==='none'`));
-  check('首页学段含奥数与编程/初中9科', await ev(
-    `[...document.getElementById('homeStage').options].some(o=>o.text==='奥数') &&
-     [...document.getElementById('homeStage').options].some(o=>o.text==='编程') &&
-     document.getElementById('homeSubject').options.length===9`));
+  check('旧home路由落讲题页', await ev(
+    `document.getElementById('lecturePage').classList.contains('active')`));
+  await ev(`showPage('mine')`); await sleep(250);
+  check('我的页学段含奥数与编程/初中9科', await ev(
+    `[...document.getElementById('profileStage').options].some(o=>o.text==='奥数') &&
+     [...document.getElementById('profileStage').options].some(o=>o.text==='编程') &&
+     document.getElementById('profileSubject').options.length===9`));
   check('今日计划渲染', await ev(`document.querySelectorAll('#planTasks .task').length>=4`));
   await click('#checkinBtn'); await sleep(150);
   check('每日打卡', (await text('#checkinBtn')).includes('已打卡'));
@@ -287,7 +301,7 @@ try {
   await ev(`document.querySelectorAll('#units [data-kp]')[27].click()`);
   await sleep(150);
   const detailFine = await text('#kpDetail');
-  check('详情细化十六环渲染', detailFine.includes('十六个子环') &&
+  check('详情细化十六环渲染无长文', !detailFine.includes('十六个子环') && !detailFine.includes('自评') &&
     detailFine.includes('概念理解') && detailFine.includes('审题拆解') &&
     detailFine.includes('干扰项辨析') && detailFine.includes('错因归类') &&
     detailFine.includes('限时仿真') && detailFine.includes('复测巩固') &&
@@ -296,10 +310,10 @@ try {
   check('链地图子环计数', (await text('#chainMap')).includes('子环'));
   await click('#kpDetail [data-subring="junior-math:27#concept"]');
   await sleep(150);
-  check('子环我会了记进度（自评不算掌握）', await ev(
+  check('子环我会了记进度（不算掌握）', await ev(
     `__studyAPI.fineStatusOf('junior-math:27#concept') !== 'mastered' &&
      document.querySelector('#kpDetail [data-subring="junior-math:27#concept"]')
-       .textContent.includes('已自评')`));
+       .textContent.includes('已会')`));
   await ev(`(()=>{const b=[...document.querySelectorAll('button')]
     .find(x=>x.textContent.trim()==='跳过引导'); if(b)b.click(); return !!b})()`);
   await sleep(250);
@@ -318,11 +332,12 @@ try {
   await ev(`document.querySelector('.study').scrollIntoView()`);
   await shot(path.join(ROOT, 'docs', 'study-olympiad.png'));
 
-  // 入学诊断：真诊断在学习路径，不编假分数
-  await click('#diagBtn'); await sleep(400);
-  check('入学诊断跳学习路径', await ev(`document.getElementById('pathPage').classList.contains('active')`));
-  check('无假演示小窗/假开关', await ev(`!document.getElementById('allow')&&!document.getElementById('annoSw')&&!document.getElementById('cloudSyncBtn')&&!document.getElementById('scanDemoBtn')&&!document.body.textContent.includes('演示小窗')&&!document.body.textContent.includes('允许 AI 操作电脑')`));
-  check('讲题页真入口', await ev(`!!document.querySelector('.panel [data-go="photo"]')&&!!document.getElementById('say')`));
+  // 无入学诊断入口
+  check('无入学诊断入口', await ev(`!document.getElementById('diagBtn')&&!document.body.innerText.includes('入学诊断')`));
+  check('界面无说明话', await ev(`!document.body.innerText.includes('按句朗读')&&!document.body.innerText.includes('句间停顿')&&!document.body.innerText.includes('答对答错有鼓励')&&!document.body.innerText.includes('老师带学')`));
+  check('空黑板不显示', await ev(`(()=>{const b=document.querySelector('.stage .board');return !document.getElementById('board').childElementCount&&getComputedStyle(b).display==='none'})()`));
+  check('无假演示小窗/假开关', await ev(`!document.getElementById('allow')&&!document.getElementById('annoSw')&&!document.getElementById('cloudSyncBtn')&&!document.getElementById('scanDemoBtn')&&!document.body.textContent.includes('演示小窗')&&!document.body.textContent.includes('允许 AI 操作电脑')&&!document.body.textContent.includes('模拟题演示')&&!document.body.textContent.includes('正式版没有识别')&&!document.body.textContent.includes('今日概览为正式版模拟数据')&&!document.body.textContent.includes('正式版含模拟错题')`));
+  check('讲题页只留拍照语音无大块', await ev(`!!document.querySelector('#lecturePage .lecturephoto')&&!!document.querySelector('#lecturePage .lecturevoice')&&!document.querySelector('#lecturePage .panel')&&!document.querySelector('#lecturePage .typentry')&&!document.querySelector('#lecturePage .paper h1')&&!document.getElementById('say')&&!document.body.textContent.includes('AI 私教说')&&!document.body.textContent.includes('把不会的题发给我')`));
 
   // 错题本（答错已自动收录）
   await ev(`showPage('mistakes')`); await sleep(200);
@@ -348,7 +363,7 @@ try {
   check('语音说题进讲题板书', await ev(`!!document.getElementById('board')`));
   await click('#askBtn'); await sleep(200);
   check('中途插话提问', await ev(`document.getElementById('askBox').classList.contains('open')`));
-  // 退出 → 注册（邀请码）→ 进首页
+  // 退出 → 注册（邀请码）→ 进讲题页
   await ev(`showPage('mine')`); await sleep(150);
   await click('#logoutBtn');
   await waitFor(`document.getElementById('loginPage').classList.contains('active')`, '退出到登录');
@@ -359,8 +374,8 @@ try {
     document.getElementById('regPassword').value='test1234';
     document.getElementById('regPassword2').value='test1234';`);
   await click('#regBtn');
-  await waitFor(`document.getElementById('homePage').classList.contains('active')`, '注册进首页');
-  check('注册（邀请码）进首页', true);
+  await waitFor(`document.getElementById('lecturePage').classList.contains('active')`, '注册进讲题页');
+  check('注册（邀请码）进讲题页', true);
 
   check('页面无 JS 错误', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));
   const passed = results.filter((r) => r.ok).length;

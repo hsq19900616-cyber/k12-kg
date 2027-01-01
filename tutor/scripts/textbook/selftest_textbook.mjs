@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
-const EXP = path.join(ROOT, '..', 'your_files', 'U盘AI私教_体验版.html');
+const EXP = path.join(ROOT, '..', 'your_files', 'U盘AI私教_正式版.html');
 const DESK = path.join(ROOT, 'src', 'index.html');
 const PORT = 9342; let pass=0, fail=0;
 const check=(n,ok,x='')=>{console.log(`${ok?'✓':'✗'} ${n}${x?' '+x:''}`); ok?pass++:fail++;};
@@ -40,7 +40,7 @@ await goto(EXP,390,844);
 const api=await ev(`window.__textbookAPI&&{chapters:__textbookAPI.chapters,books:__textbookAPI.books,stages:__textbookAPI.stages}`);
 check('教材章/册', api&&api.chapters>200&&api.books>50, JSON.stringify(api));
 const nav7=await ev(`(()=>{const bs=[...document.querySelectorAll('.bottomnav [data-nav]')];return{labels:bs.map(b=>b.textContent.trim()),widths:bs.map(b=>Math.round(b.getBoundingClientRect().width)),fonts:bs.map(b=>getComputedStyle(b).fontSize),overflow:document.documentElement.scrollWidth-innerWidth}})()`);
-check('底部7项顺序不挤', JSON.stringify(nav7.labels)===JSON.stringify(['首页','讲题','学习路径','实验台','典型题型','教材','我的'])&&nav7.overflow<=1, JSON.stringify(nav7));
+check('底部6项顺序不挤', JSON.stringify(nav7.labels)===JSON.stringify(['讲题','学习路径','实验台','典型题型','教材','我的'])&&nav7.overflow<=1, JSON.stringify(nav7));
 await ev(`document.querySelector('[data-nav="textbook"]').click()`); await sleep(600);
 check('点教材导航进教材页且高亮', await ev(`document.getElementById('textbookPage').classList.contains('active')&&document.querySelector('[data-nav="textbook"]').classList.contains('on')`));
 const shotNav=await cdp('Page.captureScreenshot',{format:'png'});
@@ -87,10 +87,13 @@ const audit=await ev(`(()=>{let kinds=new Set(),maxRow=0,maxCore=0,maxVoice=0,ba
   return{kinds:kinds.size,maxRow,maxCore,maxVoice,bad}})()`);
 check('全417章有图/短句达标', audit.kinds>=20&&audit.maxRow<=30&&audit.maxCore<=37&&audit.maxVoice<=300&&audit.bad===0, JSON.stringify(audit));
 await ev(`document.querySelectorAll('[data-q="0"]')[0].click()`); await sleep(200);
-await ev(`document.querySelectorAll('[data-q="1"]')[0].click()`); await sleep(300);
-check('练习判分出成绩', await ev(`/答对/.test(document.getElementById('tbScore').textContent)&&document.getElementById('tbWhy0').classList.contains('show')`));
 const whyTalk=await ev(`document.querySelector('#tbWhy0 [data-voice-text]')?.getAttribute('data-voice-text')||''`);
-check('练习解析短句语音', /^[✓✗]/.test(whyTalk)&&whyTalk.length<=200&&!/停一停|你先猜/.test(whyTalk), whyTalk.slice(0,80));
+check('练习解析短句语音', /^答[对错]/.test(whyTalk)&&whyTalk.length<=220&&!/停一停|你先猜/.test(whyTalk), whyTalk.slice(0,80));
+for(let pg=0;pg<4;pg++){
+  await ev(`[...document.querySelectorAll('[data-q]')].filter(b=>b.dataset.o==='0'&&!b.disabled).forEach(b=>b.click())`); await sleep(250);
+  if(pg<3){await ev(`document.querySelector('[data-tbp="next"]').click()`); await sleep(300);}
+}
+check('练习40题判分出成绩', await ev(`document.getElementById('tbScore').textContent.includes('/40')`));
 const shot=await cdp('Page.captureScreenshot',{format:'png'});
 fs.writeFileSync(path.join(ROOT,'..','your_files','textbook_detail.png'),Buffer.from(shot.result.data,'base64'));
 await ev(`document.getElementById('tbBack').click()`); await sleep(400);

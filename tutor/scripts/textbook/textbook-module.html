@@ -78,7 +78,7 @@ var CHAPTER_ALIAS={
 function savedFamily(){try{return localStorage.getItem("usbTutorTextbookVersionV1")||"人教/部编"}catch(e){return"人教/部编"}}
 function versionOf(d){var m=VERSION_MAP[d.subject]||{};return m[state.family]||m["人教/部编"]||"人教/部编版"}
 function chapterOf(d){var v=versionOf(d),a=CHAPTER_ALIAS[v]||{};return a[d.chapter]||d.chapter}
-var state={stage:"全部",grade:"全部",subject:"全部",kw:"",cur:null,answers:{},family:savedFamily()};
+var state={stage:"全部",grade:"全部",subject:"全部",kw:"",cur:null,answers:{},page:0,family:savedFamily()};
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function voiceBar(text,label){
   return '<div class="tbvoicebar"><button type="button" data-voice-text="'+esc(text)+'" aria-label="语音朗读'+esc(label||"讲解")+'">🔊 语音讲解</button><button type="button" class="stop" data-voice-stop="1">停止</button></div>';
@@ -452,7 +452,7 @@ var page=document.createElement("main");page.id="textbookPage";page.className="p
 page.innerHTML='<div class="tbwrap"><div class="tbhead"><button class="tbback" id="tbBack">← 返回</button><h2>实时教材</h2><span id="tbCount"></span></div><div id="tbBody"></div></div>';
 document.body.insertBefore(page,document.querySelector(".bottomnav"));
 var books=uniq(DATA.map(function(d){return d.stage+d.grade+d.subject+d.book})).length;
-document.getElementById("tbCount").textContent="目录对齐 "+books+" 册 · "+DATA.length+" 章深度讲解";
+document.getElementById("tbCount").textContent="目录对齐 "+books+" 册 · "+DATA.length+" 章 · 每章 40 题 · 共 "+(DATA.length*40)+" 题";
 var lastFrom="path";
 function openTextbook(from){lastFrom=from||"path";window.showPage("textbook")}
 document.getElementById("tbBack").onclick=function(){
@@ -461,7 +461,7 @@ document.getElementById("tbBack").onclick=function(){
 };
 var prevShow=window.showPage;
 window.showPage=function(name){
-  if(name==="textbook"){var _cur=document.querySelector(".page.active");var _map={homePage:"home",lecturePage:"lecture",pathPage:"path",labPage:"lab",typicalPage:"typical",textbookPage:"textbook",minePage:"mine",studyPage:"study",photoPage:"photo",voicePage:"voice",mistakesPage:"mistakes",friendsPage:"friends",parentPage:"parent",badgesPage:"badges"};if(_cur&&_map[_cur.id])lastFrom=_map[_cur.id];
+  if(name==="textbook"){var _cur=document.querySelector(".page.active");var _map={lecturePage:"lecture",pathPage:"path",labPage:"lab",typicalPage:"typical",textbookPage:"textbook",minePage:"mine",studyPage:"study",photoPage:"photo",voicePage:"voice",mistakesPage:"mistakes",friendsPage:"friends",parentPage:"parent",badgesPage:"badges"};if(_cur&&_map[_cur.id])lastFrom=_map[_cur.id];
     document.querySelectorAll(".page").forEach(function(x){x.classList.toggle("active",x.id==="textbookPage")});
     document.querySelectorAll("[data-nav]").forEach(function(b){b.classList.toggle("on",b.dataset.nav==="textbook")});
     window.scrollTo({top:0,behavior:"instant"});try{history.replaceState(null,"","#textbook")}catch(e){}
@@ -472,7 +472,7 @@ window.showPage=function(name){
 };
 function entryBtn(from){
   var b=document.createElement("button");b.className="tbentry";b.type="button";
-  b.innerHTML="<span><b>实时教材 · 跟着课本学</b><span>小学到高中目录对齐 "+books+" 册 "+DATA.length+" 章：一图看懂、短句要点、例题、练习</span></span><span class=\"tbgo\">›</span>";
+  b.innerHTML="<span><b>教材</b></span><span class=\"tbgo\">›</span>";
   b.onclick=function(){openTextbook(from)};
   return b;
 }
@@ -510,7 +510,7 @@ function renderList(){
   list.forEach(function(d){
     var idx=DATA.indexOf(d),done=p[idx];
     html+='<button class="tbcard" data-i="'+idx+'"><div class="tbmeta">'+esc(versionOf(d))+" · "+esc(d.stage)+" · "+esc(d.grade)+" · "+esc(d.subject)+" · "+esc(d.book)+'</div><b>'+esc(chapterOf(d))+"</b><p>"+esc(d.points[0]||"")+"</p>"
-      +(done!=null?'<div class="tbdone">练习已做：答对 '+done+"/"+d.practice.length+"</div>":"")+"</button>";
+      +(done!=null?'<div class="tbdone">练习已做：答对 '+done+"/40</div>":"")+"</button>";
   });
   html+="</div>";
   body.innerHTML=html;
@@ -521,7 +521,23 @@ function renderList(){
   bind("tbStages","stage",true);bind("tbGrades","grade");bind("tbSubjects","subject");
   var s=document.getElementById("tbSearch");
   s.oninput=function(){state.kw=s.value.trim();var pos=s.selectionStart;renderList();var s2=document.getElementById("tbSearch");s2.focus();try{s2.setSelectionRange(pos,pos)}catch(e){}};
-  body.querySelectorAll(".tbcard").forEach(function(c){c.onclick=function(){state.cur=DATA[+c.dataset.i];state.answers={};renderDetail();window.scrollTo({top:0})}});
+  body.querySelectorAll(".tbcard").forEach(function(c){c.onclick=function(){state.cur=DATA[+c.dataset.i];state.answers={};state.page=0;renderDetail();window.scrollTo({top:0})}});
+}
+var qCache={};
+function allQuestions(d){
+  var idx=DATA.indexOf(d);
+  if(qCache[idx])return qCache[idx];
+  var qs=d.practice.slice();
+  if(window.__qEngine){
+    var others=[];
+    DATA.forEach(function(x){if(x.subject===d.subject&&x!==d)others=others.concat(x.points)});
+    var gen=window.__qEngine.generateChapterQuestions({subject:d.subject,stage:d.stage,name:d.chapter,
+      points:d.points,pitfalls:d.pitfalls,grade:d.grade,book:d.book,
+      seed:d.stage+"|"+d.grade+"|"+d.subject+"|"+d.book+"|"+d.chapter},38);
+    qs=qs.concat(gen);
+  }
+  qCache[idx]=qs;
+  return qs;
 }
 function renderDetail(){
   var d=state.cur,body=document.getElementById("tbBody");
@@ -542,23 +558,36 @@ function renderDetail(){
     +steps.map(function(st){return "<li>"+esc(st)+"</li>"}).join("")+"</ol></div></div>"
     +'<div class="tbsec"><h4>易错</h4>'+voiceBar(pitfallVoice(d),"易错短句")
     +'<div class="tbpit"><ul>'+pitfallRows(d).map(function(x){return "<li>✗ "+esc(x)+"</li>"}).join("")+"</ul></div></div>"
-    +'<div class="tbsec"><h4>练习（点选判分）</h4>';
-  d.practice.forEach(function(q,qi){
-    html+='<div class="tbq"><div class="tbstem">第'+(qi+1)+"题："+esc(q.q)+'</div><div class="tbopts">'+q.options.map(function(o,oi){
-      return '<button data-q="'+qi+'" data-o="'+oi+'">'+"ABCD"[oi]+". "+esc(o)+"</button>"}).join("")+'</div><button type="button" class="tbteach" data-teach="'+qi+'">讲这题</button><div class="tbwhy" id="tbWhy'+qi+'"></div></div>';
+    +'<div class="tbsec"><h4>练习（本章 40 题 · 点选判分）</h4>';
+  var allQ=allQuestions(d),per=10,pages=Math.ceil(allQ.length/per);
+  if(state.page<0)state.page=0;if(state.page>=pages)state.page=pages-1;
+  var doneN=Object.keys(state.answers).length;
+  var pager='<div class="tb_pager"><button data-tbp="prev"'+(state.page===0?" disabled":"")+'>上一页</button>'
+    +'<span>第 '+(state.page+1)+' / '+pages+' 页 · 已做 '+doneN+'/'+allQ.length+'</span>'
+    +'<button data-tbp="next"'+(state.page>=pages-1?" disabled":"")+'>下一页</button></div>';
+  html+=pager;
+  allQ.slice(state.page*per,state.page*per+per).forEach(function(q,off){
+    var qi=state.page*per+off;
+    var ans=state.answers[qi];
+    html+='<div class="tbq"><div class="tbstem">第'+(qi+1)+"题"+(q.level?"（"+esc(q.level)+"）":"")+"："+esc(q.q)+'</div><div class="tbopts">'+q.options.map(function(o,oi){
+      var cls=ans!=null?(oi===q.a?" right":oi===ans?" wrong":""):"";
+      return '<button data-q="'+qi+'" data-o="'+oi+'" class="tbopt'+cls+'"'+(ans!=null?" disabled":"")+'>'+"ABCD"[oi]+". "+esc(o)+"</button>"}).join("")+'</div><button type="button" class="tbteach" data-teach="'+qi+'">讲这题</button><div class="tbwhy'+(ans!=null?" show":"")+'" id="tbWhy'+qi+'">'
+      +(ans!=null?"<b>解析：</b>"+esc(practiceTalk(d,q,ans)):"")+'</div></div>';
   });
+  html+=pager;
   html+='<div class="tbscore" id="tbScore"></div></div></div>';
   body.innerHTML=html;
   body.querySelectorAll("[data-q]").forEach(function(b){b.onclick=function(){answer(+b.dataset.q,+b.dataset.o)}});
+  body.querySelectorAll("[data-tbp]").forEach(function(b){b.onclick=function(){state.page+=b.dataset.tbp==="next"?1:-1;renderDetail()}});
   body.querySelectorAll("[data-teach]").forEach(function(b){b.onclick=function(){
-    var q=d.practice[+b.dataset.teach];
+    var q=allQuestions(d)[+b.dataset.teach];
     var text=q.q+"\n"+q.options.map(function(o,oi){return "ABCD"[oi]+". "+o}).join("  ");
     var vt=document.getElementById("voiceText");if(vt)vt.value=text;
     var btn=document.getElementById("confirmVoiceBtn");if(btn)btn.click();
   }});
 }
 function answer(qi,oi){
-  var d=state.cur,q=d.practice[qi];
+  var d=state.cur,q=allQuestions(d)[qi];
   if(state.answers[qi]!=null)return;
   state.answers[qi]=oi;
   document.querySelectorAll('[data-q="'+qi+'"]').forEach(function(b){
@@ -571,15 +600,16 @@ function answer(qi,oi){
   why.innerHTML="<b>解析：</b>"+esc(talk)
     +voiceBar(talk,"题目解析");
   why.classList.add("show");
-  if(Object.keys(state.answers).length===d.practice.length){
-    var right=d.practice.filter(function(qq,i){return state.answers[i]===qq.a}).length;
+  var allQ=allQuestions(d);
+  if(Object.keys(state.answers).length===allQ.length){
+    var right=allQ.filter(function(qq,i){return state.answers[i]===qq.a}).length;
     var p=prog();p[DATA.indexOf(d)]=right;saveProg(p);
-    document.getElementById("tbScore").textContent="本章练习做完：答对 "+right+"/"+d.practice.length+" 题。"+(right===d.practice.length?"全对，学下一章。":"错的看解析，再回图和要点表补一遍。");
+    document.getElementById("tbScore").textContent="本章练习做完：答对 "+right+"/"+allQ.length+" 题。"+(right===allQ.length?"全对，学下一章。":"错的看解析，再回图和要点表补一遍。");
   }
 }
 mountEntries();
 setTimeout(mountEntries,600);
-window.__textbookAPI={chapters:DATA.length,books:books,open:openTextbook,families:FAMILIES.slice(),
+window.__textbookAPI={chapters:DATA.length,books:books,perChapter:40,totalQuestions:DATA.length*40,open:openTextbook,families:FAMILIES.slice(),
   teacherText:function(i){return teacherText(DATA[i||0])},
   visual:function(i){var d=DATA[i||0];return{kind:(diagramOf(d).match(/data-diagram="([^"]+)"/)||[])[1],core:coreOf(d),rows:shortRows(d.points),subject:d.subject,chapter:chapterOf(d)}},
   subjectVersions:Object.keys(VERSION_MAP).reduce(function(n,k){return n+Object.keys(VERSION_MAP[k]).length},0),

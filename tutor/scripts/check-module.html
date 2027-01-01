@@ -1,0 +1,443 @@
+<!-- CHECK:START 拍题检查作业对错（build_check.py 注入，勿手改正式版里这段） -->
+<style>
+.checkswitch{display:flex;gap:8px;margin:12px 0 4px}
+.checkswitch button{flex:1;border:1.5px solid var(--brand,#0C5B4C);background:#fff;
+ color:var(--brand,#0C5B4C);border-radius:14px;padding:13px 8px;font-size:17px;
+ font-weight:800;font-family:inherit;cursor:pointer;min-height:52px}
+.checkswitch button.on{background:var(--brand,#0C5B4C);color:#fff}
+.checkswitch button small{display:block;font-size:12.5px;font-weight:600;margin-top:2px;opacity:.85}
+#checkBox{margin-top:14px}
+#checkBox .ckmsg{font-size:15.5px;line-height:1.7;color:var(--ink2,#4A5751);
+ background:var(--surface2,#FAF8F2);border:1px solid var(--line2,#EDE9DE);
+ border-radius:14px;padding:13px 15px;white-space:pre-wrap;word-break:break-word}
+#checkBox .ckmsg:empty{display:none}
+#checkBox .cksum{font-size:19px;font-weight:900;color:var(--ink,#182420);
+ margin:14px 0 4px;line-height:1.5}
+#checkBox .cksum .ok{color:#2E7D52}
+#checkBox .cksum .bad{color:#C0392B}
+#checkBox .cksum .unk{color:#B7791F}
+#checkBox .ckacts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#checkBox .ckacts button,#checkBox .ckrow button{border:1.5px solid var(--brand,#0C5B4C);
+ background:#fff;color:var(--brand,#0C5B4C);border-radius:12px;padding:10px 15px;
+ font-size:15px;font-weight:800;font-family:inherit;cursor:pointer;min-height:46px}
+#checkBox .ckacts button.primary{background:var(--brand,#0C5B4C);color:#fff}
+#checkBox .ckacts button:disabled,#checkBox .ckrow button:disabled{opacity:.55;cursor:default}
+#checkBox .ckrow{border:1.5px solid var(--line,#E3DED2);border-radius:16px;
+ padding:14px 16px;margin:10px 0;background:var(--surface,#fff);box-sizing:border-box}
+#checkBox .ckrow.right{border-color:#A9D3BC}
+#checkBox .ckrow.wrong{border-color:#E5A49A}
+#checkBox .ckrow.unclear{border-color:#E8C87A}
+#checkBox .ckhead{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#checkBox .ckno{font-size:17px;font-weight:900;color:var(--ink,#182420)}
+#checkBox .cktag{font-size:13.5px;font-weight:800;border-radius:999px;padding:3px 11px}
+#checkBox .cktag.right{background:#E2F0E7;color:#1E6B45}
+#checkBox .cktag.wrong{background:#FBEAE4;color:#B02A1E}
+#checkBox .cktag.unclear{background:#FBF0D3;color:#8A5A00}
+#checkBox .cktag.err{background:var(--surface2,#FAF8F2);color:var(--ink2,#4A5751);
+ border:1px solid var(--line,#E3DED2)}
+#checkBox .ckq{font-size:16px;line-height:1.7;color:var(--ink,#182420);
+ margin-top:8px;white-space:pre-wrap;word-break:break-word}
+#checkBox .cka{font-size:15.5px;line-height:1.7;color:var(--ink2,#4A5751);
+ margin-top:5px;white-space:pre-wrap;word-break:break-word}
+#checkBox .cka b{color:var(--ink,#182420)}
+#checkBox .cka .unkred{color:#C0392B;font-weight:800}
+#checkBox .ckhint{font-size:15.5px;line-height:1.7;color:#7A3B12;
+ background:#FDF3E7;border-radius:10px;padding:9px 12px;margin-top:9px;
+ white-space:pre-wrap;word-break:break-word}
+#checkBox .ckrowacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+body.habit-eye #checkBox .cksum{font-size:21px}
+body.habit-eye #checkBox .ckq,body.habit-eye #checkBox .cka,
+body.habit-eye #checkBox .ckhint{font-size:18px}
+</style>
+<script>
+(function(){
+'use strict';
+if(window.__checkModule)return;window.__checkModule=true;
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){
+  return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function lsGet(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function toast(m){var t=$('toast');if(!t)return;t.textContent=m;t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show')},3400)}
+
+/*CHECK_PURE_START*/
+var CHECK_ERR_TYPES=['计算错','概念错','审题错','漏单位','步骤漏写','书写看不清','其他'];
+function checkNormalize(list){
+  return (Array.isArray(list)?list:[]).slice(0,60).map(function(x,i){
+    x=x||{};
+    var no=String(x.no==null?(i+1):x.no).slice(0,20);
+    var question=String(x.question||x.text||'').slice(0,1200);
+    var answer=String(x.studentAnswer==null?'':x.studentAnswer).slice(0,600);
+    var verdict=['right','wrong','unclear'].indexOf(x.verdict)>=0?x.verdict:'unclear';
+    /* 看不清不猜：题目或学生答案有看不清处，一律按看不清，不判对错 */
+    if(/看不清/.test(question)||/看不清/.test(answer))verdict='unclear';
+    if(verdict!=='unclear'&&!answer.trim())verdict='unclear';
+    var err=String(x.errorType||'').slice(0,20);
+    if(verdict==='wrong'&&CHECK_ERR_TYPES.indexOf(err)<0)err=err||'其他';
+    return{no:no,question:question,studentAnswer:answer,verdict:verdict,
+      errorType:verdict==='wrong'?err:'',
+      hint:String(x.hint||'').slice(0,400),
+      collected:!!x.collected};
+  }).filter(function(x){return x.question.trim()||x.studentAnswer.trim()});
+}
+function checkSummary(items){
+  var s={total:0,right:0,wrong:0,unclear:0};
+  (items||[]).forEach(function(x){s.total++;
+    if(x.verdict==='right')s.right++;
+    else if(x.verdict==='wrong')s.wrong++;
+    else s.unclear++});
+  return s;
+}
+function checkSpeakText(result){
+  var items=(result&&result.items)||[];
+  var s=checkSummary(items);
+  var parts=['这次作业一共 '+s.total+' 题，对了 '+s.right+' 题，错了 '
+    +s.wrong+' 题'+(s.unclear?'，有 '+s.unclear+' 题看不清，要重新拍清楚再检查':'')+'。'];
+  items.forEach(function(x){
+    if(x.verdict==='right')parts.push('第'+x.no+'题，对了。');
+    else if(x.verdict==='wrong')parts.push('第'+x.no+'题，错了'
+      +(x.errorType?'，是'+x.errorType:'')+'。'+(x.hint?x.hint+'。':''));
+    else parts.push('第'+x.no+'题看不清，先不判对错，重新拍清楚再检查。');
+  });
+  return parts.join('');
+}
+function checkErrorText(status,serverMsg){
+  var m=String(serverMsg||'');
+  if(/mode\s*必须/.test(m)||/mode.*(tutor|paper)/.test(m))
+    return '检查作业还没开通：服务器还没更新到这一版。这次没有检查，也没有判对错。先用「讲题」看不会的题，更新后再来检查。';
+  if(status===401||status===403)
+    return '还没登录，或者登录过期了。先登录，再回来检查作业。这次没有判对错。';
+  if(status===402||/额度|次数用完|已到期/.test(m))
+    return '这次没检查成：'+(m||'额度不够了')+'。这次没有判对错。';
+  if(m)return '这次没检查成：'+m+'。图片还在，不用重拍，可以再点一次「检查对错」。这次没有判对错。';
+  return '这次没检查成，服务器没回话。图片还在，不用重拍，可以再点一次「检查对错」。这次没有判对错。';
+}
+/*CHECK_PURE_END*/
+
+var RKEY='usbTutorCheckV1';
+var mode='teach'; /* 打开默认讲题，不记上次模式 */
+var busy=false;
+function lastResult(){
+  var r=lsGet(RKEY,null);
+  if(!r||!Array.isArray(r.items)||!r.items.length)return null;
+  return{at:r.at||0,items:checkNormalize(r.items)};
+}
+function saveResult(r){return lsSet(RKEY,r)}
+function clearResult(){try{localStorage.removeItem(RKEY)}catch(e){}}
+
+/* ---------- 模式切换（拍题页顶部，不另堆大卡） ---------- */
+function setMode(next){
+  mode=next==='check'?'check':'teach';
+  var sw=$('checkSwitch');
+  if(sw)sw.querySelectorAll('[data-checkmode]').forEach(function(b){
+    var on=b.getAttribute('data-checkmode')===mode;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
+  });
+  var head=document.querySelector('#photoPage .pagehead b');
+  if(head)head.textContent=mode==='check'?'检查作业':'拍照讲题';
+  var h1=document.querySelector('#photoPage .photocard h1');
+  if(h1)h1.textContent=mode==='check'?'拍下写完的作业，逐题检查对错':'拍照讲题';
+  var cbtn=$('confirmPhotoBtn'),pbtn=$('paperBtn');
+  if(cbtn&&!busy)cbtn.textContent=mode==='check'?'检查对错':'识图';
+  if(pbtn&&!busy)pbtn.textContent=mode==='check'?'检查对错':'识图';
+  var ta=$('photoOcrText');
+  if(ta)ta.placeholder=mode==='check'
+    ?'也可以把题目和自己写的答案打在这里，再点检查对错':'题目文字';
+  var box=$('checkBox');
+  if(box)box.style.display=mode==='check'?'':'none';
+  var paperBox=$('paperBox');
+  if(paperBox)paperBox.style.display=mode==='check'?'none':'';
+  if(mode==='check')renderResult();
+}
+function mountSwitch(){
+  var card=document.querySelector('#photoPage .photocard');
+  if(!card||$('checkSwitch'))return;
+  var sw=document.createElement('div');
+  sw.className='checkswitch';sw.id='checkSwitch';
+  sw.innerHTML='<button type="button" data-checkmode="teach" class="on" aria-pressed="true">讲题'
+    +'<small>不会的题，老师讲清</small></button>'
+    +'<button type="button" data-checkmode="check" aria-pressed="false">检查作业'
+    +'<small>写完的作业，逐题对错</small></button>';
+  var h1=card.querySelector('h1');
+  if(h1)h1.insertAdjacentElement('afterend',sw);else card.insertBefore(sw,card.firstChild);
+  sw.querySelectorAll('[data-checkmode]').forEach(function(b){
+    b.onclick=function(){setMode(b.getAttribute('data-checkmode'))};
+  });
+  var box=document.createElement('div');
+  box.id='checkBox';box.style.display='none';
+  card.appendChild(box);
+  setMode(mode);
+}
+
+/* ---------- 结果渲染 ---------- */
+function msgHtml(html){
+  var box=$('checkBox');if(!box)return;
+  box.innerHTML='<div class="ckmsg" id="checkMsg">'+html+'</div>';
+  box.querySelectorAll('[data-cksave]').forEach(function(b){
+    b.onclick=function(){
+      if(window.__netAPI&&__netAPI.saveCurrent)__netAPI.saveCurrent();
+      else toast('先拍一张作业图，再存');
+    };
+  });
+  box.querySelectorAll('[data-ckretry]').forEach(function(b){
+    b.onclick=function(){runCheck()};
+  });
+}
+function failBox(text,canSave){
+  msgHtml(esc(text)
+    +'<span class="ckacts">'
+    +'<button type="button" class="primary" data-ckretry="1">再点一次检查</button>'
+    +(canSave?'<button type="button" data-cksave="1">先存进待讲题盒</button>':'')
+    +'</span>');
+}
+function renderResult(){
+  var box=$('checkBox');if(!box)return;
+  var r=lastResult();
+  if(!r){
+    msgHtml('把写完的作业拍下来（或从相册选图），点「检查对错」，每一题会对是错、错在哪一步，会逐题列出来。');
+    return;
+  }
+  var s=checkSummary(r.items);
+  var when=r.at?new Date(r.at):null;
+  var whenTxt=when?((when.getMonth()+1)+'月'+when.getDate()+'日 '
+    +(when.getHours()<10?'0':'')+when.getHours()+':'
+    +(when.getMinutes()<10?'0':'')+when.getMinutes()+' 检查 · '):'';
+  var wrongLeft=r.items.filter(function(x){
+    return x.verdict==='wrong'&&!x.collected}).length;
+  box.innerHTML='<div class="cksum">'+esc(whenTxt)+'一共 '+s.total+' 题，'
+    +'<span class="ok">对 '+s.right+' 题</span>，'
+    +'<span class="bad">错 '+s.wrong+' 题</span>'
+    +(s.unclear?'，<span class="unk">看不清 '+s.unclear+' 题</span>（先不判，重新拍清楚再检查）':'')
+    +'</div>'
+    +'<div class="ckacts">'
+    +'<button type="button" id="checkSpeakBtn">朗读检查结果</button>'
+    +'<button type="button" id="checkStopBtn">停止</button>'
+    +(wrongLeft?'<button type="button" class="primary" id="checkCollectAllBtn">错题全部收进错题本（'+wrongLeft+' 道）</button>':'')
+    +'<button type="button" id="checkClearBtn">清除这次检查</button>'
+    +'</div>'
+    +r.items.map(function(x,i){
+      var tag=x.verdict==='right'?'<span class="cktag right">✓ 对了</span>'
+        :x.verdict==='wrong'?'<span class="cktag wrong">✗ 错了</span>'
+        :'<span class="cktag unclear">看不清，先不判</span>';
+      var ans=x.verdict==='unclear'
+        ?'<span class="unkred">看不清，不猜。把这一题靠近拍清楚，再检查一次。</span>'
+        :esc(x.studentAnswer||'（没写答案）');
+      return '<div class="ckrow '+x.verdict+'" data-ckrow="'+i+'">'
+        +'<div class="ckhead"><span class="ckno">第'+esc(x.no)+'题</span>'+tag
+        +(x.errorType?'<span class="cktag err">'+esc(x.errorType)+'</span>':'')
+        +(x.collected?'<span class="cktag err">已收错题本</span>':'')
+        +'</div>'
+        +(x.question?'<div class="ckq">'+esc(x.question)+'</div>':'')
+        +'<div class="cka"><b>你写的：</b>'+ans+'</div>'
+        +(x.verdict==='wrong'&&x.hint
+          ?'<div class="ckhint">错在哪：'+esc(x.hint)+'</div>':'')
+        +(x.verdict==='wrong'
+          ?'<div class="ckrowacts">'
+            +'<button type="button" data-ckteach="'+i+'">讲这题</button>'
+            +(x.collected?''
+              :'<button type="button" data-ckcollect="'+i+'">收进错题本</button>')
+            +'</div>':'')
+        +'</div>';
+    }).join('');
+  $('checkSpeakBtn').onclick=function(){speakResult(r)};
+  $('checkStopBtn').onclick=function(){stopSpeak();toast('已停止朗读')};
+  var all=$('checkCollectAllBtn');
+  if(all)all.onclick=function(){collectAll()};
+  $('checkClearBtn').onclick=function(){
+    if(!window.confirm('清除这次检查结果？清除了就找不回来了。'))return;
+    clearResult();renderResult();toast('已清除这次检查');
+  };
+  box.querySelectorAll('[data-ckcollect]').forEach(function(b){
+    b.onclick=function(){collectOne(+b.getAttribute('data-ckcollect'))};
+  });
+  box.querySelectorAll('[data-ckteach]').forEach(function(b){
+    b.onclick=function(){teachOne(+b.getAttribute('data-ckteach'))};
+  });
+}
+
+/* ---------- 错题本 / 讲这题（都走现有真实流程） ---------- */
+function collectOne(i){
+  var r=lastResult();if(!r||!r.items[i])return false;
+  var x=r.items[i];
+  if(x.verdict!=='wrong'||x.collected)return false;
+  if(typeof window.__addMistake!=='function'){
+    toast('错题本还没准备好，这道先没收进去');return false;
+  }
+  window.__addMistake(
+    '检查作业第'+x.no+'题：'+(x.question||'（题目见作业图）')
+      +'（我写的：'+x.studentAnswer+'）',
+    '检查作业',x.errorType||'作业错题',
+    '检查作业发现错 → 点讲这题听懂 → 自己订正 → 明天复习',
+    {q:'复测：检查作业第'+x.no+'题现在会做了吗？'+(x.question||'').slice(0,80),
+     opts:['会做了','还不会'],ans:0});
+  x.collected=true;saveResult(r);renderResult();
+  toast('第'+x.no+'题已收进错题本，明天复习');
+  return true;
+}
+function collectAll(){
+  var r=lastResult();if(!r)return;
+  var idx=r.items.map(function(x,i){return i}).filter(function(i){
+    return r.items[i].verdict==='wrong'&&!r.items[i].collected});
+  if(!idx.length)return;
+  if(typeof window.__addMistake!=='function'){
+    toast('错题本还没准备好，错题先没收进去');return;
+  }
+  /* 逐道走 collectOne 会反复重渲染；这里一次收完再渲染 */
+  idx.forEach(function(i){
+    var x=r.items[i];
+    window.__addMistake(
+      '检查作业第'+x.no+'题：'+(x.question||'（题目见作业图）')
+        +'（我写的：'+x.studentAnswer+'）',
+      '检查作业',x.errorType||'作业错题',
+      '检查作业发现错 → 点讲这题听懂 → 自己订正 → 明天复习',
+      {q:'复测：检查作业第'+x.no+'题现在会做了吗？'+(x.question||'').slice(0,80),
+       opts:['会做了','还不会'],ans:0});
+    x.collected=true;
+  });
+  saveResult(r);renderResult();
+  toast(idx.length+' 道错题已收进错题本，明天复习');
+}
+function teachOne(i){
+  var r=lastResult();if(!r||!r.items[i])return;
+  var x=r.items[i];
+  var vt=$('voiceText');
+  if(!vt){toast('讲题还没准备好，稍等一下再点');return}
+  vt.value=(x.question||('第'+x.no+'题'))
+    +'\n我写的答案：'+x.studentAnswer
+    +(x.errorType?'\n检查结果：这题错了，'+x.errorType+'。':'')
+    +(x.hint?'\n错在哪：'+x.hint:'');
+  setMode('teach');
+  var btn=$('confirmVoiceBtn');
+  if(btn)btn.click();
+}
+
+/* ---------- 朗读：只读结果本身，单声，可停止 ---------- */
+function stopSpeak(){
+  try{if(window.__stopSpeak)__stopSpeak()}catch(e){}
+  try{if(window.__voiceStop)__voiceStop()}catch(e){}
+  try{if('speechSynthesis' in window)speechSynthesis.cancel()}catch(e){}
+}
+function speakResult(r){
+  var text=checkSpeakText(r);
+  stopSpeak();
+  if(window.__speakText){try{__speakText(text);toast('正在朗读检查结果');return}catch(e){}}
+  if(window.__voiceExplain){try{__voiceExplain(text);toast('正在朗读检查结果');return}catch(e){}}
+  if(!('speechSynthesis' in window)){toast('这台设备读不了，照着结果自己看一遍');return}
+  try{
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang='zh-CN';u.rate=0.95;
+    speechSynthesis.speak(u);toast('正在朗读检查结果');
+  }catch(e){toast('这台设备读不了，照着结果自己看一遍')}
+}
+
+/* ---------- 检查：复用 /tutor 接口，mode=check（本地服务器已加） ---------- */
+function config(){
+  var token='',base='';
+  try{token=localStorage.getItem('usbTutorServerToken')||''}catch(e){}
+  try{base=(localStorage.getItem('usbTutorServerBase')||'').trim()
+    .replace(/\/+$/,'')}catch(e){}
+  if(!/^https?:\/\/[^\s]+$/i.test(base))base='https://k12-kg-production.up.railway.app';
+  return{base:base,token:token};
+}
+function imageDataURI(){
+  return new Promise(function(resolve,reject){
+    var img=$('photoPreview');
+    if(!img||!img.getAttribute('src')){resolve('');return}
+    var done=function(){try{
+      var max=2200,w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+      if(!w||!h)throw new Error('图片还没加载好，等一下再点检查');
+      var k=Math.min(1,max/Math.max(w,h));
+      var c=document.createElement('canvas');
+      c.width=Math.round(w*k);c.height=Math.round(h*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      resolve(c.toDataURL('image/jpeg',0.88));
+    }catch(e){reject(e)}};
+    if(img.complete&&img.naturalWidth)done();
+    else{img.onload=done;img.onerror=function(){
+      reject(new Error('图片读取失败，换一张再检查'))}}
+  });
+}
+async function runCheck(){
+  if(busy)return;
+  var img=$('photoPreview');
+  var hasImg=!!(img&&img.getAttribute('src'));
+  var typed=(($('photoOcrText')||{}).value||'').trim();
+  if(!hasImg&&!typed){
+    msgHtml('先拍一张写完的作业，或从相册选图，再点「检查对错」。');
+    toast('先拍作业图，再检查');
+    return;
+  }
+  if(navigator.onLine===false){
+    failBox('现在没网，检查作业要联网。这次没有判对错。先把作业图存进待讲题盒，连上网再回来检查，不用重拍。',true);
+    return;
+  }
+  var cfg=config();
+  if(!cfg.token){
+    failBox('还没登录。检查作业要先登录，登录后再回来点「检查对错」。这次没有判对错。',false);
+    return;
+  }
+  busy=true;
+  var btns=[$('confirmPhotoBtn'),$('paperBtn')];
+  btns.forEach(function(b){if(b){b.disabled=true;b.textContent='正在检查…'}});
+  msgHtml('正在逐题检查，稍等一下…');
+  try{
+    var uri=hasImg?await imageDataURI():'';
+    var body={mode:'check'};
+    if(uri)body.image=uri;
+    if(typed)body.question=typed;
+    var r=await fetch(cfg.base+'/tutor',{method:'POST',
+      headers:{'Content-Type':'application/json',
+        'Authorization':'Bearer '+cfg.token},
+      body:JSON.stringify(body)});
+    var d=await r.json().catch(function(){return{}});
+    if(!r.ok)throw{status:r.status,msg:d.error||''};
+    var items=checkNormalize(d.checks);
+    if(!items.length)
+      throw{status:0,msg:'没看清这张作业里写了什么，靠近重拍、字占满画面再检查'};
+    var result={at:Date.now(),items:items};
+    saveResult(result);
+    renderResult();
+    var s=checkSummary(items);
+    toast('检查好了：对 '+s.right+' 题，错 '+s.wrong+' 题'
+      +(s.unclear?'，看不清 '+s.unclear+' 题':''));
+    var box=$('checkBox');
+    if(box)box.scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    if(e&&typeof e==='object'&&('status' in e))
+      failBox(checkErrorText(e.status,e.msg),true);
+    else if(e&&e.message&&/图片/.test(e.message))
+      failBox(e.message+'。这次没有判对错。',false);
+    else
+      failBox('连不上服务器，检查没成。这次没有判对错。图片还在，可以先存进待讲题盒，网好了再检查。',true);
+  }finally{
+    busy=false;
+    btns.forEach(function(b){if(b){b.disabled=false;
+      b.textContent=mode==='check'?'检查对错':'识图'}});
+  }
+}
+
+/* 检查模式下两个「识图」按钮改走检查；window 捕获先于断网模块，
+   断网时由本模块明示并给存题入口，不冒充检查成功。 */
+window.addEventListener('click',function(e){
+  if(mode!=='check')return;
+  if(!e.target.closest||!e.target.closest('#paperBtn,#confirmPhotoBtn'))return;
+  e.preventDefault();e.stopPropagation();
+  runCheck();
+},true);
+
+mountSwitch();
+var tries=0;
+var iv=setInterval(function(){
+  tries++;
+  if(!$('checkSwitch'))mountSwitch();
+  if($('checkSwitch')&&$('paperBtn')&&tries>3)clearInterval(iv);
+  if(tries>20)clearInterval(iv);
+},700);
+
+window.__checkAPI={mode:function(){return mode},setMode:setMode,
+  run:runCheck,result:lastResult,collectOne:collectOne,
+  speakText:checkSpeakText};
+})();
+</script>
+<!-- CHECK:END -->

@@ -1,0 +1,426 @@
+<!-- ENGLISH:START 英语跟读听写（build_english.py 注入，勿手改正式版里这段） -->
+<style>
+.engcard{display:flex;align-items:center;gap:12px;background:var(--surface,#fff);
+ border:1.5px solid var(--brand,#0C5B4C);border-radius:16px;padding:14px 16px;
+ margin:12px 0;box-shadow:var(--shadow);width:100%;text-align:left;
+ color:var(--ink,#182420);font-family:inherit;cursor:pointer;min-height:64px}
+.engcard .engic{font-size:26px;font-weight:900;color:var(--brand,#0C5B4C);flex:none}
+.engcard .engmain{flex:1;min-width:0}
+.engcard .engtitle{font-size:17px;font-weight:800}
+.engcard .engsub{display:block;font-size:13.5px;color:var(--muted,#8A948E);
+ margin-top:3px;line-height:1.5}
+.engpage .engmodes{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0}
+.engpage .engmode{text-align:left;border:1.5px solid var(--line,#E3DED2);
+ background:var(--surface,#fff);border-radius:16px;padding:16px;
+ color:var(--ink,#182420);font-family:inherit;cursor:pointer;min-height:64px}
+.engpage .engmode b{font-size:18px;display:block}
+.engpage .engmode small{display:block;font-size:13.5px;color:var(--muted,#8A948E);
+ margin-top:4px;line-height:1.5}
+.engpage .engword{font-size:42px;font-weight:900;text-align:center;
+ letter-spacing:.02em;margin:18px 0 4px;word-break:break-all}
+.engpage .engmean{text-align:center;font-size:17px;color:var(--ink2,#4A5751);margin:4px 0}
+.engpage .engsent{font-size:19px;line-height:1.7;text-align:center;margin:14px 6px;
+ word-break:break-word}
+.engpage .engprog{text-align:center;font-size:14px;font-weight:800;
+ color:var(--muted,#8A948E)}
+.engpage .engdiff{font-size:30px;font-weight:900;text-align:center;
+ letter-spacing:.06em;margin:12px 0;word-break:break-all}
+.engpage .engdiff .ok{color:#2E7D5B}
+.engpage .engdiff .bad{color:#C92A2A;text-decoration:underline}
+.engpage .englist{font-size:15.5px;line-height:2;word-break:break-word}
+.engpage input[type=text]{font-size:22px;text-align:center;letter-spacing:.05em}
+</style>
+<script>
+(function(){
+'use strict';
+if(window.__englishModule)return;window.__englishModule=true;
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
+  return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function lsGet(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function toast(m){var t=$('toast');if(!t)return;t.textContent=m;t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show')},2800)}
+
+/*ENGLISH_PURE_START*/
+function engNorm(s){return String(s||'').trim().toLowerCase()
+  .replace(/[’‘]/g,"'").replace(/\s+/g,' ')}
+function engCheck(word,input){
+  var w=engNorm(word),s=engNorm(input);
+  var letters=w.split('').map(function(c,i){return{ch:c,ok:s[i]===c}});
+  return{ok:w===s&&w.length>0,letters:letters,
+    right:letters.filter(function(x){return x.ok}).length,total:w.length};
+}
+/* 每天换一组：按日期轮换起点，同一天打开是同一组 */
+function engDaily(list,dateStr,n){
+  if(!list||!list.length)return[];
+  var p=String(dateStr||'').split('-');
+  var day=(+p[0]||2026)*372+((+p[1]||1)-1)*31+(+p[2]||1);
+  var start=((day%list.length)+list.length)%list.length;
+  var out=[],count=Math.min(n||10,list.length);
+  for(var i=0;i<count;i++)out.push(list[(start+i)%list.length]);
+  return out;
+}
+/* 老师布置的单词表：每行一个，英文在前、中文意思在后（可没有） */
+function engParseCustom(text){
+  var out=[],seen={};
+  String(text||'').split(/\n/).forEach(function(line){
+    var m=line.trim().match(/^([A-Za-z][A-Za-z'\- ]*?)(?:\s+|[,，:：、\t]+)(.*)$/);
+    var word,mean='';
+    if(m&&/[一-鿿]/.test(m[2])){word=m[1].trim();mean=m[2].trim()}
+    else{
+      var only=line.trim().match(/^[A-Za-z][A-Za-z'\-]*$/);
+      if(!only)return;word=only[0];
+    }
+    var key=engNorm(word);
+    if(!key||seen[key])return;seen[key]=1;
+    out.push({w:word,m:mean,s:''});
+  });
+  return out.slice(0,60);
+}
+/*ENGLISH_PURE_END*/
+
+var WORDS={
+'小学':[
+ ['apple','苹果','I eat an apple every day.'],['book','书','This book is interesting.'],
+ ['school','学校','I go to school by bus.'],['friend','朋友','She is my good friend.'],
+ ['happy','开心的','We are happy today.'],['water','水','Please drink some water.'],
+ ['morning','早上','Good morning, teacher.'],['family','家人','I love my family.'],
+ ['teacher','老师','Our teacher is kind.'],['student','学生','He is a new student.'],
+ ['breakfast','早餐','I have bread for breakfast.'],['library','图书馆','We read in the library.'],
+ ['weather','天气','The weather is sunny today.'],['animal','动物','The panda is a lovely animal.'],
+ ['picture','图画','Look at this picture.'],['window','窗户','Please open the window.'],
+ ['because','因为','I stay home because it rains.'],['usually','通常','I usually get up at seven.'],
+ ['homework','家庭作业','I finish my homework first.'],['delicious','美味的','The soup is delicious.'],
+ ['favorite','最喜欢的','Math is my favorite subject.'],['weekend','周末','We play football on the weekend.'],
+ ['healthy','健康的','Vegetables are healthy.'],['important','重要的','Reading is important.']],
+'初中':[
+ ['achieve','实现；达到','You can achieve your dream with hard work.'],
+ ['believe','相信','I believe you can do it.'],
+ ['challenge','挑战','This is a big challenge for me.'],
+ ['decide','决定','We decide to start now.'],
+ ['environment','环境','We should protect the environment.'],
+ ['experience','经历；经验','It was a wonderful experience.'],
+ ['improve','提高；改进','Reading can improve your English.'],
+ ['knowledge','知识','Knowledge comes from learning.'],
+ ['language','语言','English is a useful language.'],
+ ['necessary','必要的','Sleep is necessary for health.'],
+ ['opportunity','机会','Do not miss this opportunity.'],
+ ['patient','有耐心的','Be patient and try again.'],
+ ['practice','练习','Practice makes perfect.'],
+ ['prepare','准备','Prepare for the exam early.'],
+ ['progress','进步','You have made great progress.'],
+ ['protect','保护','We must protect wild animals.'],
+ ['remember','记住','Remember to bring your book.'],
+ ['responsible','有责任的','He is responsible for the class.'],
+ ['successful','成功的','She is a successful writer.'],
+ ['suggest','建议','I suggest reading aloud every day.'],
+ ['surprise','惊讶；惊喜','What a surprise to see you here!'],
+ ['through','穿过；通过','We walked through the forest.'],
+ ['together','一起','Let us work together.'],
+ ['understand','理解','I understand the question now.'],
+ ['valuable','有价值的','Time is valuable.'],
+ ['volunteer','志愿者','She works as a volunteer.'],
+ ['whether','是否','I do not know whether he will come.'],
+ ['wonderful','精彩的','We had a wonderful trip.'],
+ ['attention','注意','Pay attention to your spelling.'],
+ ['communicate','交流','We communicate in English.']],
+'高中':[
+ ['abstract','抽象的','This idea is too abstract.'],
+ ['accumulate','积累','Accumulate vocabulary day by day.'],
+ ['acknowledge','承认','He acknowledged his mistake.'],
+ ['adequate','足够的','We have adequate time to review.'],
+ ['advocate','提倡','Doctors advocate regular exercise.'],
+ ['alternative','可替代的；选择','Is there an alternative way?'],
+ ['apparent','明显的','The difference is apparent.'],
+ ['appropriate','合适的','Choose an appropriate method.'],
+ ['assess','评估','We assess the risk first.'],
+ ['atmosphere','气氛；大气','The atmosphere in class is lively.'],
+ ['candidate','候选人','Each candidate gave a speech.'],
+ ['circumstance','情况','Under no circumstance should you give up.'],
+ ['comprehensive','全面的','Make a comprehensive review plan.'],
+ ['consequence','后果','Every choice has a consequence.'],
+ ['considerable','相当大的','It takes considerable effort.'],
+ ['controversial','有争议的','This is a controversial topic.'],
+ ['demonstrate','证明；展示','The experiment demonstrates the theory.'],
+ ['distinguish','区分','Distinguish facts from opinions.'],
+ ['efficient','高效的','Find an efficient way to memorize.'],
+ ['emphasize','强调','The teacher emphasized the key point.'],
+ ['essential','必不可少的','Water is essential to life.'],
+ ['estimate','估计','Estimate the answer before calculating.'],
+ ['fundamental','基本的','Reading is a fundamental skill.'],
+ ['generate','产生','The machine generates electricity.'],
+ ['inevitable','不可避免的','Change is inevitable.'],
+ ['investigate','调查','Police investigate the case.'],
+ ['phenomenon','现象','Rain is a natural phenomenon.'],
+ ['preference','偏好','State your preference clearly.'],
+ ['significant','重要的；显著的','There is a significant difference.'],
+ ['ultimately','最终','Ultimately, effort decides the result.']]
+};
+function stageWords(stage){
+  return (WORDS[stage]||WORDS['初中']).map(function(x){
+    return{w:x[0],m:x[1],s:x[2]}});
+}
+var S=lsGet('usbTutorEnglishV1',{});
+S.unknown=S.unknown||{};S.log=S.log||{};S.custom=S.custom||[];
+function saveS(){lsSet('usbTutorEnglishV1',S)}
+function todayStr(){var d=new Date();
+  return d.getFullYear()+'-'+(d.getMonth()+1<10?'0':'')+(d.getMonth()+1)
+    +'-'+(d.getDate()<10?'0':'')+d.getDate()}
+function profile(){
+  if(window.__habitAPI&&__habitAPI.profile)return __habitAPI.profile();
+  return{stage:'初中',grade:'八年级',subject:'数学'};
+}
+function logToday(kind,n){
+  var t=todayStr();S.log[t]=S.log[t]||{};
+  S.log[t][kind]=(S.log[t][kind]||0)+(n==null?1:n);saveS();renderCard();
+}
+function unknownList(){
+  return Object.keys(S.unknown).map(function(k){
+    var u=S.unknown[k];return{w:u.w,m:u.m,s:u.s||''}});
+}
+function markUnknown(item){
+  var k=engNorm(item.w),u=S.unknown[k]||{w:item.w,m:item.m,s:item.s||'',wrong:0,ok:0};
+  u.wrong++;u.ok=0;S.unknown[k]=u;saveS();
+}
+function markKnown(item){
+  var k=engNorm(item.w);
+  if(S.unknown[k]){S.unknown[k].ok++;
+    if(S.unknown[k].ok>=2)delete S.unknown[k];saveS();}
+}
+
+/* ---------- 英文朗读：本机英文语音，慢速/正常 ---------- */
+function speakEn(text,rate){
+  try{if(window.__stopSpeak)__stopSpeak()}catch(e){}
+  if(!('speechSynthesis' in window)){
+    toast('这台设备读不了英文，换一台或请家长读');return false;
+  }
+  try{
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang='en-US';u.rate=rate||0.85;
+    var vs=speechSynthesis.getVoices()||[];
+    var en=vs.filter(function(v){return /^en/i.test(v.lang)})[0];
+    if(en)u.voice=en;
+    speechSynthesis.speak(u);return true;
+  }catch(e){toast('这台设备读不了英文，换一台或请家长读');return false}
+}
+
+/* ---------- 讲题页入口卡 ---------- */
+function renderCard(){
+  var card=$('engCard');if(!card)return;
+  var t=S.log[todayStr()]||{},unk=unknownList().length;
+  var sub=(t.dict?'今天已听写 '+t.dict+' 个词，对 '+(t.dictRight||0)+' 个'
+      :'听写单词、跟读单词和句子，一轮 10 个')
+    +(unk?' · 生词本 '+unk+' 个待攻克':'');
+  card.innerHTML='<span class="engic">Aa</span><span class="engmain">'
+    +'<span class="engtitle">英语跟读听写</span>'
+    +'<span class="engsub">'+esc(sub)+'</span></span>';
+}
+function mountCard(){
+  var paper=document.querySelector('.paper');
+  if(paper&&!$('engCard')){
+    var card=document.createElement('button');
+    card.className='engcard';card.id='engCard';card.type='button';
+    var exam=$('examCard');
+    if(exam&&exam.parentNode===paper)paper.insertBefore(card,exam.nextSibling);
+    else paper.appendChild(card);
+    card.onclick=function(){window.showPage('english-read')};
+  }
+  renderCard();
+}
+
+/* ---------- 英语页 ---------- */
+var page=document.createElement('main');
+page.id='engPage';page.className='page engpage';
+page.innerHTML='<div class="fuswrap"><button class="fusbtn ghost" id="engBack">← 返回讲题</button>'
+  +'<h2>英语跟读听写</h2><div id="engBody"></div></div>';
+document.body.appendChild(page);
+$('engBack').onclick=function(){window.showPage('lecture')};
+
+var round=null;
+function renderHome(){
+  round=null;
+  var p=profile(),unk=unknownList();
+  var t=S.log[todayStr()]||{};
+  $('engBody').innerHTML='<div class="fuscard">'
+    +'<p class="hmsg"><b>'+esc(p.grade)+' · 今天这一组 10 个词</b>'
+    +(t.dict?'（今天已听写 '+t.dict+' 个，对 '+(t.dictRight||0)+' 个）':'')+'</p>'
+    +'<div class="engmodes">'
+    +'<button class="engmode" id="engDict"><b>听写单词</b>'
+    +'<small>听读音，把单词拼出来。错的自动进生词本和错题本。</small></button>'
+    +'<button class="engmode" id="engReadWord"><b>跟读单词</b>'
+    +'<small>先听慢速，再大声跟读，最后听例句。</small></button>'
+    +'<button class="engmode" id="engReadSent"><b>跟读句子</b>'
+    +'<small>整句跟读，练语感。先慢速听，再跟上正常速度。</small></button>'
+    +(unk.length?'<button class="engmode" id="engUnk"><b>只练生词本（'+unk.length+' 个）</b>'
+      +'<small>听写对两次，就从生词本里去掉。</small></button>':'')
+    +'</div>'
+    +(unk.length?'<p class="hmsg"><b>生词本：</b></p><p class="englist">'
+      +unk.map(function(u){return esc(u.w)+' '+esc(u.m)}).join('；')+'</p>':'')
+    +'<p class="hmsg"><b>老师布置的单词表</b>（一行一个，英文后面跟中文意思）</p>'
+    +'<textarea class="fusinput" id="engCustom" placeholder="例如：\napple 苹果\nschool 学校">'
+    +esc(S.custom.map(function(c){return c.w+(c.m?' '+c.m:'')}).join('\n'))
+    +'</textarea>'
+    +'<div class="hrow"><button class="fusbtn" id="engCustomDict">用这张表听写</button>'
+    +'<button class="fusbtn ghost" id="engCustomRead">用这张表跟读</button></div>'
+    +'<div id="engMsg"></div></div>';
+  $('engDict').onclick=function(){startRound('dict',
+    engDaily(stageWords(p.stage),todayStr(),10))};
+  $('engReadWord').onclick=function(){startRound('read',
+    engDaily(stageWords(p.stage),todayStr(),10))};
+  $('engReadSent').onclick=function(){startRound('sent',
+    engDaily(stageWords(p.stage),todayStr(),10))};
+  var ub=$('engUnk');
+  if(ub)ub.onclick=function(){startRound('dict',unk.slice(0,10))};
+  function custom(mode){
+    var list=engParseCustom($('engCustom').value);
+    if(list.length<1){
+      $('engMsg').innerHTML='<p class="hmsg">先把单词表粘进来，一行一个英文单词。</p>';
+      return;
+    }
+    S.custom=list;saveS();startRound(mode,list.slice(0,20));
+  }
+  $('engCustomDict').onclick=function(){custom('dict')};
+  $('engCustomRead').onclick=function(){custom('read')};
+}
+function startRound(mode,list){
+  if(!list.length){toast('这一组没有词');return}
+  round={mode:mode,list:list,idx:0,right:0,wrong:[]};
+  renderQ();
+}
+function renderQ(){
+  var item=round.list[round.idx],body=$('engBody');
+  var prog='<p class="engprog">第 '+(round.idx+1)+' / '+round.list.length+' 个</p>';
+  if(round.mode==='dict'){
+    body.innerHTML='<div class="fuscard">'+prog
+      +'<p class="engmean">听读音，拼出这个单词</p>'
+      +'<div class="hrow" style="justify-content:center">'
+      +'<button class="fusbtn" id="engPlay">再听一遍</button>'
+      +'<button class="fusbtn ghost" id="engSlow">慢速听</button>'
+      +(item.m?'<button class="fusbtn ghost" id="engHint">看中文意思</button>':'')
+      +'</div><p class="engmean" id="engHintText"></p>'
+      +'<input class="fusinput" id="engInput" type="text" autocomplete="off" '
+      +'autocapitalize="none" placeholder="在这里拼单词">'
+      +'<div class="hrow"><button class="fusbtn" id="engCheck">对一对</button></div>'
+      +'<div id="engResult"></div></div>';
+    speakEn(item.w,0.85);
+    $('engPlay').onclick=function(){speakEn(item.w,0.85)};
+    $('engSlow').onclick=function(){speakEn(item.w,0.55)};
+    var hint=$('engHint');
+    if(hint)hint.onclick=function(){$('engHintText').textContent=item.m};
+    var inp=$('engInput');inp.focus();
+    function check(){
+      if(round.answered)return;
+      if(!engNorm(inp.value)){
+        $('engResult').innerHTML='<p class="hmsg">先拼出来再对。</p>';return}
+      round.answered=true;
+      var r=engCheck(item.w,inp.value);
+      logToday('dict');if(r.ok)logToday('dictRight');
+      if(r.ok){round.right++;markKnown(item)}
+      else{
+        round.wrong.push(item);markUnknown(item);
+        try{
+          var others=round.list.filter(function(x){return x.w!==item.w})
+            .slice(0,3).map(function(x){return x.w});
+          if(window.__addMistake)window.__addMistake(
+            '英语听写：'+item.w+'（'+item.m+'）','英语','单词拼写',
+            '听写拼错 → 进生词本，1天、3天、7天再听写',
+            {q:'听写单词「'+item.m+'」的英文拼写是？',
+             opts:[item.w].concat(others),ans:0});
+        }catch(e){}
+      }
+      try{if(window.__brain)__brain.record('英语听写',
+        '听写 '+item.w+' '+(r.ok?'对了':'拼错了'),'英语单词',r.ok)}catch(e){}
+      $('engResult').innerHTML='<div class="engdiff">'
+        +r.letters.map(function(x){
+          return '<span class="'+(x.ok?'ok':'bad')+'">'+esc(x.ch)+'</span>'}).join('')
+        +'</div><p class="hmsg" style="text-align:center">'
+        +(r.ok?'拼对了。':esc(item.w)+' '+esc(item.m)
+          +'，红字母是拼错或漏掉的，已进生词本。')
+        +'</p><div class="hrow" style="justify-content:center">'
+        +'<button class="fusbtn ghost" id="engAgain">再听读音</button>'
+        +'<button class="fusbtn" id="engNext">'
+        +(round.idx+1>=round.list.length?'看结果':'下一个')+'</button></div>';
+      $('engAgain').onclick=function(){speakEn(item.w,0.7)};
+      $('engNext').onclick=nextQ;
+    }
+    $('engCheck').onclick=check;
+    inp.addEventListener('keydown',function(e){if(e.key==='Enter')check()});
+    return;
+  }
+  /* 跟读单词 / 跟读句子：听 → 大声读 → 自己判读对没 */
+  var isSent=round.mode==='sent';
+  var main=isSent?(item.s||item.w):item.w;
+  body.innerHTML='<div class="fuscard">'+prog
+    +(isSent?'<p class="engsent">'+esc(main)+'</p>'
+      :'<p class="engword">'+esc(item.w)+'</p>'
+       +'<p class="engmean">'+esc(item.m)+'</p>'
+       +(item.s?'<p class="engsent">'+esc(item.s)+'</p>':''))
+    +'<div class="hrow" style="justify-content:center">'
+    +'<button class="fusbtn" id="engPlay">听一遍（慢速）</button>'
+    +'<button class="fusbtn ghost" id="engFast">正常速度</button>'
+    +(!isSent&&item.s?'<button class="fusbtn ghost" id="engPlaySent">听例句</button>':'')
+    +'</div>'
+    +'<p class="engmean">听完大声跟读一遍，读完点下面</p>'
+    +'<div class="hrow" style="justify-content:center">'
+    +'<button class="fusbtn" id="engOk">我读对了</button>'
+    +'<button class="fusbtn ghost" id="engNot">还不熟</button></div>'
+    +'</div>';
+  speakEn(main,0.7);
+  $('engPlay').onclick=function(){speakEn(main,0.7)};
+  $('engFast').onclick=function(){speakEn(main,1)};
+  var ps=$('engPlaySent');
+  if(ps)ps.onclick=function(){speakEn(item.s,0.85)};
+  $('engOk').onclick=function(){
+    logToday('read');round.right++;markKnown(item);nextQ()};
+  $('engNot').onclick=function(){
+    logToday('read');round.wrong.push(item);markUnknown(item);nextQ()};
+}
+function nextQ(){
+  round.answered=false;round.idx++;
+  if(round.idx>=round.list.length)renderResult();else renderQ();
+}
+function renderResult(){
+  var unk=unknownList();
+  $('engBody').innerHTML='<div class="fuscard">'
+    +'<p class="hmsg" style="font-size:20px"><b>这一轮 '+round.list.length
+    +' 个，对了 '+round.right+' 个。</b></p>'
+    +(round.wrong.length
+      ?'<p class="hmsg"><b>还不熟的：</b></p><p class="englist">'
+        +round.wrong.map(function(u){return esc(u.w)+' '+esc(u.m)}).join('；')
+        +'</p><p class="hmsg">这些已进生词本，明天再听写一遍。</p>'
+      :'<p class="hmsg">全对，这一组的词都过关了。</p>')
+    +'<div class="hrow">'
+    +(unk.length?'<button class="fusbtn" id="engGoUnk">只练生词本</button>':'')
+    +'<button class="fusbtn ghost" id="engHome">回英语首页</button></div></div>';
+  var gu=$('engGoUnk');
+  if(gu)gu.onclick=function(){startRound('dict',unk.slice(0,10))};
+  $('engHome').onclick=renderHome;
+  renderCard();
+}
+
+var prevShow=window.showPage;
+window.showPage=function(name){
+  if(name==='english-read'){
+    document.querySelectorAll('.page').forEach(function(x){
+      x.classList.toggle('active',x.id==='engPage')});
+    document.querySelectorAll('[data-nav]').forEach(function(b){
+      b.classList.toggle('on',b.dataset.nav==='lecture')});
+    window.scrollTo({top:0,behavior:'instant'});
+    try{history.replaceState(null,'','#english-read')}catch(e){}
+    renderHome();
+    return;
+  }
+  var r=prevShow?prevShow(name):undefined;
+  if(name==='lecture')mountCard();
+  return r;
+};
+mountCard();
+setInterval(mountCard,2500);
+window.__englishAPI={unknown:unknownList,
+  today:function(){return S.log[todayStr()]||{}},
+  words:stageWords};
+})();
+</script>
+<!-- ENGLISH:END -->

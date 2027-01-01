@@ -1,0 +1,124 @@
+<!-- EXPAND:START 题库大扩：路径每知识点100题（预置5+生成95）、教材每章40题（预置2+生成38） -->
+<style>
+.pathpractice{margin-top:14px;border-top:1.5px solid var(--line,#E3DED2);padding-top:12px}
+.pathpractice h4{margin:0 0 6px;font-size:18px;color:var(--brand,#0C5B4C)}
+.pathpractice .ppmeta{font-size:13.5px;color:var(--muted,#7A857F);margin-bottom:10px;line-height:1.6}
+.pathpractice .ppq{border:1px solid var(--line,#E3DED2);border-radius:14px;padding:14px;margin:10px 0;background:#fff;box-sizing:border-box}
+.pathpractice .ppstem{font-size:16.5px;line-height:1.75;font-weight:600;overflow-wrap:anywhere;white-space:pre-wrap}
+.pathpractice .pplv{display:inline-block;font-size:12px;font-weight:800;color:#0C5B4C;background:#E4EFEA;border-radius:99px;padding:2px 9px;margin-right:8px;vertical-align:2px}
+.pathpractice .ppopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:8px;margin-top:10px}
+.pathpractice .ppopts button{background:#F8F6F0;border:2px solid var(--line,#E3DED2);border-radius:12px;padding:11px 13px;text-align:left;font-size:15.5px;line-height:1.6;cursor:pointer;overflow-wrap:anywhere;font-family:inherit}
+.pathpractice .ppopts button.right{background:#E4EFEA;border-color:#0C5B4C;color:#0C5B4C;font-weight:700}
+.pathpractice .ppopts button.wrong{background:#FDECE8;border-color:#D9481F;color:#B03018;font-weight:700}
+.pathpractice .ppwhy{display:none;margin-top:10px;background:#EEF5F1;border-radius:12px;padding:12px 14px;line-height:1.8;font-size:15px;overflow-wrap:anywhere}
+.pathpractice .ppwhy.show{display:block}
+.pathpractice .ppteach{margin-top:10px;background:#182420;color:#fff;border:0;border-radius:10px;padding:9px 16px;font-size:14.5px;font-weight:700;cursor:pointer;font-family:inherit}
+.pathpractice .pppager{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.pathpractice .pppager button{border:1.5px solid var(--brand,#0C5B4C);background:#fff;color:var(--brand,#0C5B4C);border-radius:99px;padding:8px 16px;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit}
+.pathpractice .pppager button:disabled{opacity:.45;cursor:default}
+.pathpractice .pppager span{font-size:14px;color:var(--muted,#7A857F);font-weight:700}
+.tb_pager{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.tb_pager button{border:1.5px solid #0C5B4C;background:#fff;color:#0C5B4C;border-radius:99px;padding:8px 16px;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit}
+.tb_pager button:disabled{opacity:.45;cursor:default}
+.tb_pager span{font-size:14px;color:#7A857F;font-weight:700}
+</style>
+<script>
+(function(){
+"use strict";
+if(window.__qEngine)return;
+/*__QUESTION_ENGINE__*/
+window.__qEngine={generateKpQuestions:generateKpQuestions,generateChapterQuestions:generateChapterQuestions,generateQuestions:generateQuestions};
+window.__expandAPI={pathPerKp:100,pathPreset:5,pathGenerated:95,pathTotal:62800,
+  textbookPerChapter:40,textbookPreset:2,textbookGenerated:38,textbookTotal:16680};
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+// 学习路径展开面板：追加本环练习（生成95题，分页10题/页，最后10题为复测）
+function mountPractice(panel){
+  if(!panel||panel.querySelector(".pathpractice"))return;
+  var h3=panel.querySelector("h3"),meta=panel.querySelector(".expandmeta");
+  if(!h3||!meta)return;
+  var name=h3.textContent.trim();
+  var parts=meta.textContent.split("·").map(function(x){return x.trim()});
+  var stage=parts[0]||"",subject=parts[1]||"";
+  var rows=panel.querySelectorAll(".expandrow p");
+  var summary=rows.length?rows[0].textContent.trim():"";
+  var formula="";
+  panel.querySelectorAll(".expandrow").forEach(function(r){
+    var b=r.querySelector("b");
+    if(b&&b.textContent.indexOf("公式")>=0)formula=r.querySelector("p").textContent.trim();
+  });
+  var box=document.createElement("div");
+  box.className="pathpractice";
+  box.innerHTML='<h4>本环练习 · 100 题</h4><div class="ppmeta">预置 5 题在学习中心，本页生成练习 95 题（基础/中档/提高，最后 10 题复测），每页 10 题。</div><div class="ppbody"></div>';
+  var btns=panel.querySelector(".expandbtns");
+  if(btns)panel.insertBefore(box,btns);else panel.appendChild(box);
+  var questions=null,page=0,answers={};
+  function ensure(){
+    if(!questions){
+      questions=generateKpQuestions({subject:subject,stage:stage,name:name,summary:summary,formula:formula,
+        seed:stage+"|"+subject+"|"+name},95);
+    }
+    return questions;
+  }
+  function render(){
+    var qs=ensure(),per=10,pages=Math.ceil(qs.length/per);
+    if(page<0)page=0;if(page>=pages)page=pages-1;
+    var start=page*per,slice=qs.slice(start,start+per);
+    var done=Object.keys(answers).length;
+    var right=qs.filter(function(q,i){return answers[i]===q.a}).length;
+    var html='<div class="pppager"><button data-pp="prev"'+(page===0?" disabled":"")+'>上一页</button>'
+      +'<span>第 '+(page+1)+' / '+pages+' 页 · 已做 '+done+'/95 · 答对 '+right+'</span>'
+      +'<button data-pp="next"'+(page>=pages-1?" disabled":"")+'>下一页</button></div>';
+    slice.forEach(function(q,off){
+      var qi=start+off;
+      html+='<div class="ppq"><div class="ppstem"><span class="pplv">'+esc(qi>=85?"复测":q.level)+'</span>第 '+(qi+1)+' 题：'+esc(q.q)+'</div>'
+        +'<div class="ppopts">'+q.options.map(function(o,oi){
+          var cls=answers[qi]!=null?(oi===q.a?"right":oi===answers[qi]?"wrong":""):"";
+          return '<button data-ppq="'+qi+'" data-ppo="'+oi+'" class="'+cls+'"'+(answers[qi]!=null?" disabled":"")+'>'+"ABCD"[oi]+". "+esc(o)+"</button>";
+        }).join("")+'</div>'
+        +'<button type="button" class="ppteach" data-ppteach="'+qi+'">讲这题</button>'
+        +'<div class="ppwhy'+(answers[qi]!=null?" show":"")+'" id="ppWhy'+qi+'">'
+        +(answers[qi]!=null?esc((answers[qi]===q.a?"答对。":"答错，正确答案 "+"ABCD"[q.a]+"。")+q.why):"")
+        +"</div></div>";
+    });
+    html+='<div class="pppager"><button data-pp="prev"'+(page===0?" disabled":"")+'>上一页</button>'
+      +'<span>第 '+(page+1)+' / '+pages+' 页</span>'
+      +'<button data-pp="next"'+(page>=pages-1?" disabled":"")+'>下一页</button></div>';
+    box.querySelector(".ppbody").innerHTML=html;
+    box.querySelectorAll("[data-pp]").forEach(function(b){
+      b.onclick=function(){page+=b.dataset.pp==="next"?1:-1;render();box.scrollIntoView({block:"start"})};
+    });
+    box.querySelectorAll("[data-ppq]").forEach(function(b){
+      b.onclick=function(){
+        var qi=+b.dataset.ppq;
+        if(answers[qi]!=null)return;
+        answers[qi]=+b.dataset.ppo;render();
+      };
+    });
+    box.querySelectorAll("[data-ppteach]").forEach(function(b){
+      b.onclick=function(){
+        var q=ensure()[+b.dataset.ppteach];
+        var text=q.board.join("。")+"。"+q.why;
+        if(window.__voiceExplain)window.__voiceExplain(text);
+        var why=document.getElementById("ppWhy"+b.dataset.ppteach);
+        if(why){why.innerHTML="<b>讲题：</b>"+esc(q.board.join(" "));why.classList.add("show")}
+      };
+    });
+  }
+  render();
+}
+var observer=new MutationObserver(function(muts){
+  muts.forEach(function(m){
+    m.addedNodes.forEach(function(n){
+      if(n.nodeType!==1)return;
+      if(n.classList&&n.classList.contains("lineexpand"))mountPractice(n);
+      else if(n.querySelectorAll)n.querySelectorAll(".lineexpand").forEach(mountPractice);
+    });
+  });
+});
+observer.observe(document.body,{childList:true,subtree:true});
+document.querySelectorAll(".lineexpand").forEach(mountPractice);
+})();
+</script>
+<!-- EXPAND:END -->

@@ -1,0 +1,289 @@
+<!-- NET:START 断网也能学+待讲题盒（build_net.py 注入，勿手改正式版里这段） -->
+<style>
+#offlineBar.netbar{font-size:15px;line-height:1.65}
+#offlineBar.netbar .nettitle{font-size:16.5px;font-weight:900;display:block;margin-bottom:2px}
+#offlineBar.netbar .netbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#offlineBar.netbar .netbtns button{border:1.5px solid #C9A227;background:#fff;color:#6E520E;
+ border-radius:999px;padding:9px 15px;font-size:15px;font-weight:800;font-family:inherit;
+ cursor:pointer;min-height:44px}
+#offlineBar.netok{background:#E7F3EC;border-color:#A9D3BC;color:#14532D}
+#offlineBar.netok b{color:#14532D}
+#offlineBar.netok .netbtns button{border-color:#2E7D52;color:#14532D}
+.netqueue{background:var(--surface,#fff);border:1.5px solid var(--brand,#0C5B4C);
+ border-radius:16px;padding:14px 16px;margin:12px 0;box-shadow:var(--shadow);
+ box-sizing:border-box;color:var(--ink,#182420)}
+.netqueue .nqtitle{font-size:17px;font-weight:900}
+.netqueue .nqsub{display:block;font-size:13.5px;color:var(--muted,#8A948E);
+ margin-top:3px;line-height:1.55}
+.netqueue .nqrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+ border-top:1px solid var(--line,#E3DED2);padding:12px 0 4px;margin-top:12px}
+.netqueue .nqrow img{width:76px;height:58px;object-fit:cover;border-radius:10px;
+ border:1px solid var(--line,#E3DED2);flex:none;background:#F6F1E7}
+.netqueue .nqmain{flex:1;min-width:140px;word-break:break-word}
+.netqueue .nqmain b{font-size:15.5px}
+.netqueue .nqmain small{display:block;font-size:13px;color:var(--muted,#8A948E);
+ margin-top:2px;line-height:1.5}
+.netqueue .nqgo{border:0;background:var(--brand,#0C5B4C);color:#fff;border-radius:12px;
+ padding:11px 18px;font-size:15.5px;font-weight:800;font-family:inherit;cursor:pointer;
+ min-height:46px}
+.netqueue .nqdel{border:1.5px solid var(--line,#D8D2C4);background:#fff;
+ color:var(--ink2,#4A5751);border-radius:12px;padding:11px 14px;font-size:15px;
+ font-weight:700;font-family:inherit;cursor:pointer;min-height:46px}
+#netSaveBtn{border:1.5px solid var(--brand,#0C5B4C);background:#fff;
+ color:var(--brand,#0C5B4C);border-radius:12px;padding:11px 16px;font-size:15.5px;
+ font-weight:800;font-family:inherit;cursor:pointer;min-height:48px;margin-left:8px}
+</style>
+<script>
+(function(){
+'use strict';
+if(window.__netModule)return;window.__netModule=true;
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){
+  return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function lsGet(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function toast(m){var t=$('toast');if(!t)return;t.textContent=m;t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show')},3200)}
+
+/*NET_PURE_START*/
+var NET_QUEUE_MAX=5;
+var NET_OFFLINE_OK=[
+  ['habit-oral','口算练习'],['habit-dict','背诵默写'],['habit-review','错题复习'],
+  ['english-read','英语听写'],['composition','作文思路'],['exam-plan','考试计划']];
+function netStateOf(onLine,effectiveType){
+  if(onLine===false)return'offline';
+  if(effectiveType==='slow-2g'||effectiveType==='2g')return'slow';
+  return'online';
+}
+function netQueueAdd(list,item,max){
+  var q=Array.isArray(list)?list.slice():[];
+  if(!item||(!item.img&&!String(item.text||'').trim()))return{ok:false,reason:'empty',queue:q};
+  if(q.length>=(max||NET_QUEUE_MAX))return{ok:false,reason:'full',queue:q};
+  q.push(item);
+  return{ok:true,queue:q};
+}
+function netQueueRemove(list,id){
+  return (Array.isArray(list)?list:[]).filter(function(x){return x&&x.id!==id});
+}
+function netTimeLabel(ts,now){
+  var d=new Date(ts),n=new Date(now==null?Date.now():now);
+  function p(x){return (x<10?'0':'')+x}
+  var hm=p(d.getHours())+':'+p(d.getMinutes());
+  if(d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()
+     &&d.getDate()===n.getDate())return'今天 '+hm+' 存的';
+  var y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1);
+  if(d.getFullYear()===y.getFullYear()&&d.getMonth()===y.getMonth()
+     &&d.getDate()===y.getDate())return'昨天 '+hm+' 存的';
+  return (d.getMonth()+1)+'月'+d.getDate()+'日 '+hm+' 存的';
+}
+/*NET_PURE_END*/
+
+var QKEY='usbTutorNetQueueV1';
+function queue(){var q=lsGet(QKEY,[]);return Array.isArray(q)?q:[]}
+function saveQueue(q){return lsSet(QKEY,q)}
+function curState(){
+  var c=navigator.connection||{};
+  return netStateOf(navigator.onLine,c.effectiveType);
+}
+
+/* ---------- 顶部提示条：断网/网慢说清什么能用，联网提醒待讲题 ---------- */
+var lastSig='';
+function entryBtns(){
+  return '<span class="netbtns">'+NET_OFFLINE_OK.map(function(x){
+    return '<button type="button" data-netgo="'+x[0]+'">'+x[1]+'</button>';
+  }).join('')+'</span>';
+}
+function renderBar(force){
+  var bar=$('offlineBar');if(!bar)return;
+  var st=curState(),n=queue().length;
+  var sig=st+'|'+n;
+  if(!force&&sig===lastSig&&bar.innerHTML.indexOf('nettitle')>=0)return;
+  lastSig=sig;
+  bar.classList.add('netbar');
+  bar.classList.toggle('netok',st==='online'&&n>0);
+  if(st==='offline'){
+    bar.classList.add('show');
+    bar.innerHTML='<span class="nettitle">现在没网，先学不用网的</span>'
+      +'口算、背诵默写、错题复习、英语听写、作文、考试计划、教材、典型题型、实验台都能用。'
+      +'拍题讲题要联网：拍好的题点「没网先存下」，连上网再讲，不用重拍。'
+      +(n?'待讲题盒里已有 '+n+' 张。':'')
+      +entryBtns();
+  }else if(st==='slow'){
+    bar.classList.add('show');
+    bar.innerHTML='<span class="nettitle">网很慢，拍题可能要等很久</span>'
+      +'可以先练不用网的；拍好的题也能先存下，网好了再讲。'
+      +(n?'待讲题盒里已有 '+n+' 张。':'')
+      +entryBtns();
+  }else if(n>0){
+    bar.classList.add('show');
+    bar.innerHTML='<span class="nettitle">网回来了，待讲题盒里有 '+n+' 张题</span>'
+      +'点「去讲存好的题」，选一张放到拍题页，再点识图。'
+      +'<span class="netbtns"><button type="button" data-netqueue="1">去讲存好的题</button></span>';
+  }else{
+    bar.classList.remove('show');
+    bar.innerHTML='';
+  }
+  bar.querySelectorAll('[data-netgo]').forEach(function(b){
+    b.onclick=function(){if(window.showPage)window.showPage(b.getAttribute('data-netgo'))};
+  });
+  bar.querySelectorAll('[data-netqueue]').forEach(function(b){
+    b.onclick=function(){
+      if(window.showPage)window.showPage('lecture');
+      var card=$('netQueueCard');
+      if(card)card.scrollIntoView({behavior:'smooth',block:'center'});
+    };
+  });
+}
+
+/* ---------- 待讲题盒（讲题页，作文卡下方；没有存题就不出现） ---------- */
+function renderQueueCard(){
+  var card=$('netQueueCard');if(!card)return;
+  var q=queue();
+  if(!q.length){card.style.display='none';card.innerHTML='';return}
+  card.style.display='';
+  card.innerHTML='<span class="nqtitle">待讲题盒 · '+q.length+' 张</span>'
+    +'<span class="nqsub">没网时存下的题。联网后点「讲这张」，会放到拍题页，再点识图。</span>'
+    +q.map(function(it,i){
+      var main=it.img?('第 '+(i+1)+' 张题图'):('第 '+(i+1)+' 道文字题');
+      var sub=netTimeLabel(it.ts)
+        +(it.text?' · '+String(it.text).replace(/\s+/g,' ').slice(0,40):'');
+      return '<div class="nqrow">'
+        +(it.img?'<img src="'+esc(it.img)+'" alt="存下的题目图片">':'')
+        +'<span class="nqmain"><b>'+main+'</b><small>'+esc(sub)+'</small></span>'
+        +'<button type="button" class="nqgo" data-netrestore="'+esc(it.id)+'">讲这张</button>'
+        +'<button type="button" class="nqdel" data-netdel="'+esc(it.id)+'">删除</button>'
+        +'</div>';
+    }).join('');
+  card.querySelectorAll('[data-netrestore]').forEach(function(b){
+    b.onclick=function(){restore(b.getAttribute('data-netrestore'))};
+  });
+  card.querySelectorAll('[data-netdel]').forEach(function(b){
+    b.onclick=function(){
+      if(!window.confirm('删掉这张存好的题？删了就找不回来了。'))return;
+      saveQueue(netQueueRemove(queue(),b.getAttribute('data-netdel')));
+      renderQueueCard();renderBar(true);
+      toast('已删掉这张存好的题');
+    };
+  });
+}
+function mountQueueCard(){
+  var paper=document.querySelector('.paper');
+  if(paper&&!$('netQueueCard')){
+    var card=document.createElement('div');
+    card.className='netqueue';card.id='netQueueCard';
+    var comp=$('compCard');
+    if(comp&&comp.parentNode===paper)paper.insertBefore(card,comp.nextSibling);
+    else paper.appendChild(card);
+  }
+  renderQueueCard();
+}
+
+/* ---------- 存当前拍的题（压缩后存本机，最多5张） ---------- */
+function compressCurrent(maxPx,quality){
+  return new Promise(function(resolve){
+    var img=$('photoPreview');
+    if(!img||!img.getAttribute('src')||!img.naturalWidth){resolve('');return}
+    try{
+      var w=img.naturalWidth,h=img.naturalHeight;
+      var k=Math.min(1,maxPx/Math.max(w,h));
+      var c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      resolve(c.toDataURL('image/jpeg',quality));
+    }catch(e){resolve('')}
+  });
+}
+function saveCurrent(){
+  var typed=(($('photoOcrText')||{}).value||'').trim();
+  var img=$('photoPreview');
+  var hasImg=!!(img&&img.getAttribute('src'));
+  if(!hasImg&&!typed){toast('先拍一张题，或把题目文字打出来，再存');return Promise.resolve(false)}
+  if(queue().length>=NET_QUEUE_MAX){
+    toast('待讲题盒满了（最多 '+NET_QUEUE_MAX+' 张），先讲掉或删掉一张再存');
+    return Promise.resolve(false);
+  }
+  return compressCurrent(1600,0.82).then(function(uri){
+    if(hasImg&&!uri){toast('这张图还没加载好，等一下再存');return false}
+    var item={id:'nq'+Date.now()+'_'+Math.floor(Math.random()*1e6),
+      ts:Date.now(),img:uri,text:typed};
+    var r=netQueueAdd(queue(),item);
+    if(!r.ok){toast('待讲题盒满了，先讲掉或删掉一张再存');return false}
+    if(saveQueue(r.queue)){
+      renderQueueCard();renderBar(true);
+      toast('已存进待讲题盒（共 '+r.queue.length+' 张），联网后到讲题页点「讲这张」');
+      return true;
+    }
+    /* 本机存不下：压小再试一次，还不行就明说 */
+    return compressCurrent(1000,0.7).then(function(small){
+      item.img=small||uri;
+      var r2=netQueueAdd(queue(),item);
+      if(r2.ok&&saveQueue(r2.queue)){
+        renderQueueCard();renderBar(true);
+        toast('已存进待讲题盒（共 '+r2.queue.length+' 张），联网后到讲题页点「讲这张」');
+        return true;
+      }
+      toast('这台设备存不下这张图了。先删掉待讲题盒里的旧题，或连上网直接讲');
+      return false;
+    });
+  });
+}
+function restore(id){
+  var q=queue(),it=null;
+  q.forEach(function(x){if(x.id===id)it=x});
+  if(!it)return false;
+  var img=$('photoPreview'),box=$('previewBox'),ta=$('photoOcrText');
+  if(it.img&&img){img.src=it.img;if(box)box.classList.add('open')}
+  if(ta)ta.value=it.text||'';
+  saveQueue(netQueueRemove(q,id));
+  renderQueueCard();renderBar(true);
+  if(window.showPage)window.showPage('photo');
+  var m=$('paperMsg');
+  if(m)m.textContent='待讲的题已放到这里。点「识图，生成题目卡片」，再点哪题讲哪题。';
+  toast('已放到拍题页，点识图开始讲');
+  return true;
+}
+
+/* ---------- 拍题页「没网先存下」按钮 + 断网点识图自动存 ---------- */
+function mountSaveBtn(){
+  var bar=document.querySelector('.paperbar');
+  if(bar&&!$('netSaveBtn')){
+    var b=document.createElement('button');
+    b.type='button';b.id='netSaveBtn';b.textContent='没网先存下，联网再讲';
+    b.onclick=function(){saveCurrent()};
+    bar.appendChild(b);
+  }
+}
+document.addEventListener('click',function(e){
+  if(curState()!=='offline')return;
+  if(!e.target.closest||!e.target.closest('#paperBtn,#confirmPhotoBtn'))return;
+  e.preventDefault();e.stopPropagation();
+  saveCurrent();
+},true);
+
+function onNetChange(){
+  renderBar(true);
+  var st=curState(),n=queue().length;
+  if(st==='online'&&n>0)toast('网回来了，待讲题盒里有 '+n+' 张题，到讲题页点「讲这张」');
+  else if(st==='offline')toast('现在没网：先学不用网的，拍的题可以先存下');
+}
+window.addEventListener('online',onNetChange);
+window.addEventListener('offline',onNetChange);
+if(navigator.connection&&navigator.connection.addEventListener)
+  navigator.connection.addEventListener('change',function(){renderBar(true)});
+var lastState=curState();
+setInterval(function(){
+  var st=curState();
+  if(st!==lastState){lastState=st;onNetChange()}
+  else renderBar(false);
+  if(!$('netQueueCard')||!$('netSaveBtn')){mountQueueCard();mountSaveBtn()}
+},4000);
+
+mountQueueCard();
+mountSaveBtn();
+renderBar(true);
+
+window.__netAPI={state:curState,queue:queue,saveCurrent:saveCurrent,
+  restore:restore,render:function(){renderBar(true);renderQueueCard()}};
+})();
+</script>
+<!-- NET:END -->

@@ -628,7 +628,7 @@ export const SENIOR_HISTORY = {
       "kpId": "his-05",
       "type": "choice",
       "difficulty": 2,
-      "stem": "三省六部制中负责审议的是（　）",
+      "stem": "唐朝三省六部制中，负责审议封驳的是（　）",
       "options": [
         "中书省",
         "门下省",
@@ -684,7 +684,7 @@ export const SENIOR_HISTORY = {
       "kpId": "his-06",
       "type": "choice",
       "difficulty": 1,
-      "stem": "北宋加强中央集权的措施包括（　）",
+      "stem": "北宋初期加强中央集权的措施包括（　）",
       "options": [
         "实行分封制",
         "重文轻武、分割宰相权力",
@@ -1942,7 +1942,7 @@ export const SENIOR_HISTORY = {
       "kpId": "his-23",
       "type": "choice",
       "difficulty": 2,
-      "stem": "冷战开始的标志是（　）",
+      "stem": "二战后美苏冷战开始的标志是（　）",
       "options": [
         "1945年联合国成立",
         "1949年北约成立",

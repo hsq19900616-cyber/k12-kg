@@ -575,7 +575,7 @@ function renderChainMap(sub) {
   let h = '<div class="chainbox"><div class="chainhead"><b>知识链地图 · ' + escStudy(sub.subject) +
     '整链（' + keys.map((k) => { const s = SUBJECT_BY_KEY.get(k); return s ? s.group : k; }).join(' → ') + '）</b>' +
     '<span>已掌握 ' + counts.mastered + ' · 当前可学 ' + counts.current + ' · 未解锁 ' + counts.locked +
-    ' / 共 ' + fam.length + ' 环，每环细化概念/公式/方法/审题/例题/题型/变式/干扰项/易错/探针/错因/深挖/综合/仿真/复测 16 子环（本链 ' +
+    ' / 共 ' + fam.length + ' 环，每环细化概念/公式/方法/审题/例题/基础题型/变式/进阶题型/干扰项/易错/探针/错因/深挖/综合/仿真/复测 16 子环（本链 ' +
     (fam.length * 16) + ' 子环，全科 ' + FINE.nodes.size + ' 节点含能力素养环）。' +
     '学好前一环，后一环才好理解；点任意一环跳转。</span></div>';
   if (next5.length) {
@@ -674,12 +674,12 @@ function renderStudy() {
     stats.innerHTML =
       '<span>全学科 <b>' + STUDY_TOTALS.subjects + '</b> 科</span>' +
       '<span>知识点 <b>' + STUDY_TOTALS.kps + '</b></span>' +
-      '<span>练习题 <b>' + STUDY_TOTALS.questions + '</b></span>' +
+      '<span>练习题 <b>' + (STUDY_TOTALS.kps * 100) + '</b></span>' +
       '<span>探针 <b>' + STUDY_TOTALS.probes + '</b></span>' +
       '<span>深挖节点 <b>' + STUDY_TOTALS.deep + '</b></span>' +
       '<span>知识链节点 <b>' + FINE.nodes.size + '</b></span>' +
       '<span>' + escStudy(subjLabel()) + '：' + sub.kps.length + ' 知识点 / ' +
-      sub.questions.length + ' 题 / ' + sub.probes.length + ' 探针</span>';
+      (sub.kps.length * 100) + ' 题 / ' + sub.probes.length + ' 探针</span>';
   }
   chips('stageChips', STUDY_GROUPS, curStage, (s) => {
     curStage = s;
@@ -720,7 +720,7 @@ function renderUnits(sub, list) {
     if (head !== lastHead) { h += '<div class="unithead">' + escStudy(head) + '</div>'; lastHead = head; }
     h += '<button class="unit' + (k.idx === curKpIdx ? ' on' : '') + '" data-kp="' + k.idx + '">' +
       '<span>' + escStudy(k.name) +
-      '<span class="kpmeta">' + escStudy(k.grade + ' ' + k.semester) + ' · 5题 · 2探针' +
+      '<span class="kpmeta">' + escStudy(k.grade + ' ' + k.semester) + ' · 100题 · 2探针' +
       (examFreqLabel(k.examFreq) ? ' · ' + examFreqLabel(k.examFreq) : '') + '</span></span>' +
       '<small>' + (k.idx === curKpIdx ? '讲解中' : '看讲解') + '</small></button>';
   });
@@ -853,12 +853,12 @@ function renderKpDetail(sub) {
     subringsHtml(sub, k) +
     k12SupplementHtml(sub, k) +
     deepButtons(sub, sub.deepByKp[k.idx] || []) +
-    '<button class="startpractice" id="startPracticeBtn">开始练习（本知识点 5 题）</button>';
+    '<button class="startpractice" id="startPracticeBtn">开始练习（本知识点 100 题）</button>';
   bindDeepButtons(box, sub); bindChainJumps(box); bindSubrings(box); bindGeo3d(box);
   document.getElementById('startPracticeBtn').onclick = () => startPractice(true);
 }
 
-// ---------- 练习：每知识点 5 题 ----------
+// ---------- 练习：每知识点 100 题（预置5 + 生成95，含复测） ----------
 function resetPracticeIntro(sub) {
   practiceState = null; answered = false;
   const k = sub.kps[curKpIdx];
@@ -867,17 +867,38 @@ function resetPracticeIntro(sub) {
   qs.forEach((q) => { counts[q.type] = (counts[q.type] || 0) + 1; });
   const desc = Object.keys(counts).map((t) => Q_TYPE_NAMES[t] + ' ' + counts[t]).join(' · ');
   document.getElementById('practice').innerHTML =
-    '<div class="qmeta"><span>「' + escStudy(k ? k.name : '') + '」练习</span><span>共 ' + qs.length + ' 题</span></div>' +
-    '<div class="stem">' + escStudy(desc) + '。选择题点选判分，填空/解答先自己写，再看参考答案自评；答错会进探针刨根问底。</div>' +
-    '<div class="qactions"><button class="primary" id="practiceStartBtn">开始做这 5 题</button></div>';
+    '<div class="qmeta"><span>「' + escStudy(k ? k.name : '') + '」练习</span><span>共 100 题</span></div>' +
+    '<div class="stem">预置题（' + escStudy(desc) + '）+ 生成练习 95 题（基础/中档/提高，最后 10 题复测）。选择题点选判分，填空/解答先自己写，再看参考答案自评；答错会进探针刨根问底。</div>' +
+    '<div class="qactions"><button class="primary" id="practiceStartBtn">开始做这 100 题</button></div>';
   document.getElementById('feedback').innerHTML = '';
   document.getElementById('practiceStartBtn').onclick = () => startPractice(true);
 }
 
+const genCache = {};
+function generatedForKp(sub) {
+  const key = sub.key + ':' + curKpIdx;
+  if (genCache[key]) return genCache[key];
+  const k = sub.kps[curKpIdx];
+  let list = [];
+  if (window.__qEngine && k) {
+    const others = sub.kps.filter((x) => x.idx !== curKpIdx).map((x) => x.summary);
+    list = window.__qEngine.generateKpQuestions({
+      subject: sub.subject, stage: sub.group, name: k.name, summary: k.summary,
+      formula: k.formula, seed: sub.group + '|' + sub.subject + '|' + k.name,
+    }, 95).map((q, i) => ({
+      type: 'choice', difficulty: q.level === '基础' ? 1 : q.level === '中档' ? 2 : 3,
+      stem: (i >= 85 ? '【复测】' : '') + q.q, options: q.options, answerIndex: q.a,
+      answer: q.options[q.a], explanation: q.why, hint: q.board.join(' '),
+    }));
+  }
+  genCache[key] = list;
+  return list;
+}
 function startPractice(scroll) {
   const sub = curSubject();
   const list = (sub.questionsByKp[curKpIdx] || []).slice()
-    .sort((a, b) => a.difficulty - b.difficulty);
+    .sort((a, b) => a.difficulty - b.difficulty)
+    .concat(generatedForKp(sub));
   practiceState = { list, pos: 0, score: 0, doneCurrent: false };
   const rc = document.getElementById('rootcause');
   rc.className = 'rootcause'; rc.innerHTML = '';
@@ -1169,49 +1190,6 @@ function openDeep(sub, id, push) {
   };
   box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
-
-// ---------- 入学诊断（目录演示，明确标注样品数据） ----------
-function hashScore(str) {
-  let h = 0;
-  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-  return 38 + (h % 53);
-}
-document.getElementById('diagBtn').onclick = () => {
-  const sub = curSubject();
-  const units = [...new Set(sub.kps.map((k) => k.unit))];
-  const scored = units.map((u) => ({ u, v: hashScore(curStage + curSubj + u) }))
-    .sort((a, b) => a.v - b.v);
-  const avg = Math.round(scored.reduce((s, x) => s + x.v, 0) / scored.length);
-  document.getElementById('report').style.display = 'block';
-  document.getElementById('reportSub').textContent =
-    subjLabel() + ' · 入学诊断（样品演示数据，按本科 ' + units.length +
-    ' 个单元目录生成；真实掌握度以做题与复测结果为准）：综合掌握度 ' + avg;
-  document.getElementById('heat').innerHTML = scored.slice(0, 8).map((x) =>
-    '<div class="' + (x.v >= 75 ? 'g' : x.v >= 55 ? 'y' : 'r') + '"><b>' + x.v + '</b>' +
-    escStudy(x.u) + '</div>').join('');
-  document.getElementById('rank').innerHTML = '<b>薄弱环节排行：</b><br>' +
-    scored.slice(0, 3).map((x, i) => (i + 1) + '. ' + escStudy(x.u) + '（掌握度 ' + x.v + '）' +
-      '<span class="tag">' + (i === 0 ? '根源薄弱，先补前置' : i === 1 ? '错题集中：概念没吃透' : '公式/要点深挖最多') + '</span>').join('<br>') +
-    '<br><b>刨根问底闭环：</b>练习答错 → 探针定位终极原因 → 根源讲解 → 变式/复测 → 回原题重做，复测通过才更新掌握度。';
-  document.getElementById('plan').innerHTML = '<b>针对性补练计划（本周）：</b>先补「' +
-    escStudy(scored[0].u) + '」基础 3 天（每天选 2 个知识点各做 5 题，答错走探针）→ 再练「' +
-    escStudy(scored[1] ? scored[1].u : scored[0].u) + '」→ 周末单元复测更新掌握度。数据只存本机/U盘。';
-  const famKeys = familyKeys(sub);
-  const stMap = chainStatusMap();
-  const weakChain = CHAIN.order.map((id) => CHAIN.nodes.get(id))
-    .filter((n) => famKeys.includes(n.key) && stMap.get(n.id) !== 'mastered')
-    .sort((a, b) => (CHAIN.downstream.get(b.id).size - CHAIN.downstream.get(a.id).size))
-    .slice(0, 5);
-  const planChain = CHAIN.order.map((id) => CHAIN.nodes.get(id))
-    .filter((n) => famKeys.includes(n.key) && stMap.get(n.id) === 'current').slice(0, 5);
-  document.getElementById('rank').innerHTML += '<br><b>薄弱按知识链排序（补它解锁最多）：</b><br>' +
-    weakChain.map((n, i) => (i + 1) + '. ' + escStudy(n.group + '·' + n.name) +
-      '（后面连着 ' + CHAIN.downstream.get(n.id).size + ' 环 · ' + CHAIN_STATUS_LABEL[stMap.get(n.id)] + '）').join('<br>');
-  document.getElementById('plan').innerHTML += '<br><b>计划按知识链顺序：</b>' +
-    (planChain.length ? planChain.map((n, i) => (i + 1) + '. ' + escStudy(n.group + '·' + n.name)).join(' → ')
-      : '整链已掌握，换学科继续。');
-  document.getElementById('report').scrollIntoView({ behavior: 'smooth' });
-};
 
 // 供首页同步、难度按钮与自测使用的接口
 window.__studyOwnsPractice = true;

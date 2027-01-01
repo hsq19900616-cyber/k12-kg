@@ -1,0 +1,610 @@
+<!-- COMPOSITION:START 作文思路（build_composition.py 注入，勿手改正式版里这段） -->
+<style>
+.compcard{display:flex;align-items:center;gap:12px;background:var(--surface,#fff);
+ border:1.5px solid var(--brand,#0C5B4C);border-radius:16px;padding:14px 16px;
+ margin:12px 0;box-shadow:var(--shadow);width:100%;text-align:left;box-sizing:border-box;
+ color:var(--ink,#182420);font-family:inherit;cursor:pointer;min-height:64px}
+.compcard .compic{font-size:26px;font-weight:900;color:var(--brand,#0C5B4C);flex:none}
+.compcard .compmain{flex:1;min-width:0}
+.compcard .comptitle{font-size:17px;font-weight:800}
+.compcard .compsub{display:block;font-size:13.5px;color:var(--muted,#8A948E);
+ margin-top:3px;line-height:1.5;word-break:break-word}
+.comppage .compchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.comppage .compchip{border:1.5px solid var(--line,#D8D2C4);background:var(--surface,#fff);
+ color:var(--ink,#182420);border-radius:999px;padding:10px 16px;font-size:16px;
+ font-weight:700;font-family:inherit;cursor:pointer;min-height:46px;max-width:100%;
+ word-break:break-word;text-align:left}
+.comppage .compchip.on{background:var(--brand,#0C5B4C);border-color:var(--brand,#0C5B4C);color:#fff}
+.comppage .compword{border:1.5px solid var(--line,#D8D2C4);background:#F6F1E7;
+ color:var(--ink,#182420);border-radius:999px;padding:9px 14px;font-size:15.5px;
+ font-family:inherit;cursor:pointer;min-height:44px;max-width:100%;word-break:break-word}
+.comppage .compsent{display:block;width:100%;box-sizing:border-box;text-align:left;
+ border:1.5px solid var(--line,#D8D2C4);background:var(--surface,#fff);
+ color:var(--ink,#182420);border-radius:12px;padding:12px 14px;font-size:16px;
+ line-height:1.65;font-family:inherit;cursor:pointer;min-height:48px;margin:8px 0;
+ word-break:break-word}
+.comppage .compsec{border-left:4px solid var(--brand,#0C5B4C);padding:2px 0 2px 12px;margin:14px 0}
+.comppage .compsec b{font-size:17px}
+.comppage .compsec p{font-size:16px;line-height:1.75;margin:6px 0;word-break:break-word}
+.comppage .compqs{margin:6px 0;padding-left:20px;font-size:15.5px;line-height:1.8;
+ color:var(--ink2,#4A5751)}
+.comppage input[type=text]{width:100%;box-sizing:border-box;padding:13px;
+ border:1.5px solid #D8D2C4;border-radius:12px;font-size:18px;margin:6px 0;
+ font-family:inherit}
+.comppage textarea#compDraft{width:100%;box-sizing:border-box;padding:14px;
+ border:1.5px solid #D8D2C4;border-radius:12px;font-size:17px;line-height:1.85;
+ min-height:220px;margin:6px 0;font-family:inherit;resize:vertical}
+.comppage .compcount{font-size:15.5px;font-weight:800;color:var(--brand,#0C5B4C);
+ margin:8px 0;line-height:1.6}
+.comppage .compdraftrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+ border:1.5px solid var(--line,#E3DED2);border-radius:14px;padding:12px 14px;margin:10px 0}
+.comppage .compdraftmain{flex:1;min-width:160px;word-break:break-word}
+.comppage .compdraftmain b{font-size:16.5px}
+.comppage .compdraftmain small{display:block;font-size:13.5px;
+ color:var(--muted,#8A948E);margin-top:3px;line-height:1.5}
+.comppage .compmsg{font-size:16px;line-height:1.7;color:#C92A2A;margin:8px 0}
+.comppage h3{font-size:18px;margin:20px 0 6px}
+</style>
+<script>
+(function(){
+'use strict';
+if(window.__compositionModule)return;window.__compositionModule=true;
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
+  return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function lsGet(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function toast(m){var t=$('toast');if(!t)return;t.textContent=m;t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show')},2800)}
+
+/*COMPOSITION_PURE_START*/
+var COMP_STAGES=['小学','初中','高中'];
+var COMP_TYPES=['记事','写人','写景','想象','读后感','议论文'];
+function compTypesForStage(stage){
+  if(stage==='高中')return COMP_TYPES.slice();
+  return COMP_TYPES.filter(function(t){return t!=='议论文'});
+}
+function compTarget(stage){
+  return stage==='高中'?800:(stage==='初中'?600:300);
+}
+function compCount(text){
+  return String(text||'').replace(/\s+/g,'').length;
+}
+function compKeyword(title){
+  return String(title||'').replace(/[《》「」『』“”"]/g,'').trim()
+    .replace(/[。！？!?；;，,、]+$/,'');
+}
+function compInsert(text,insert,start,end){
+  text=String(text||'');insert=String(insert||'');
+  if(start==null||start<0||start>text.length)start=text.length;
+  if(end==null||end<start||end>text.length)end=start;
+  return{text:text.slice(0,start)+insert+text.slice(end),
+    cursor:start+insert.length};
+}
+var COMP_DATA={
+'记事':{
+ topics:['难忘的一件事','第一次自己做饭','那天我迟到了'],
+ words:['难忘','紧张','忐忑不安','手忙脚乱','恍然大悟','兴高采烈','小心翼翼','一气呵成','回味无穷','历历在目'],
+ sents:['那一刻，时间好像一下子慢了下来，我连自己的心跳都听得清清楚楚。',
+  '我深吸一口气，告诉自己：别慌，一步一步来。',
+  '事情过去很久了，可每当想起那天，我还是忍不住笑出来。',
+  '原来只要肯动手试一试，看起来很难的事也没有那么可怕。',
+  '手心全是汗，我却舍不得放下手里的东西。'],
+ openings:[['直接点题','有一件事，我到现在都忘不了，它就发生在……'],
+  ['先写场面','那天下午，教室里安静得只剩下笔尖划过纸面的声音，突然……'],
+  ['先写心情','说起这件事，我心里先是一紧，接着又忍不住想笑。']],
+ endings:[['写感受','这件事让我明白，遇到困难先别退，试一试才知道自己行不行。'],
+  ['回扣开头','如今再想起那一天，我还是会想起当时那颗怦怦直跳的心。']],
+ sections:[
+  ['开头：点明这件事','用两三句话告诉读者，你要写的「{T}」发生在大致什么时候、和谁有关，先把人带进那一天。',
+   ['这件事发生在什么时候、在哪里？','当时有谁在场？','你现在想起它，心里是什么感觉？']],
+  ['起因：事情怎么开始的','写清「{T}」的起因：你原本打算做什么，遇到了什么情况，才有了后面的事。',
+   ['事情的起因是什么？','你一开始是怎么想的？','有没有一个小插曲？']],
+  ['经过：一步一步写清楚','这是最重要的一段。按先后顺序写你做了什么、别人说了什么，把动作和对话写细，别一笔带过。',
+   ['你先做了什么，接着又做了什么？','最紧张或最开心的一刻，你心里在想什么？','当时谁说了一句让你印象最深的话？']],
+  ['转折：最难忘的那一刻','写出事情出现变化的地方：出了意外、想到了办法，或者结果和你想的不一样。',
+   ['事情在哪一刻变了样？','你是怎么应对的？','结果和你预想的一样吗？']],
+  ['结尾：收束并写感受','回到「{T}」这个题目，写这件事让你学会了什么，或者为什么到现在还忘不了。',
+   ['这件事让你明白了什么道理？','如果再来一次，你会怎么做？','你最想对当时的人说什么？']]]},
+'写人':{
+ topics:['我的妈妈','我的同桌','我最敬佩的人'],
+ words:['慈祥','勤劳','幽默','严厉','和蔼可亲','一丝不苟','默默无闻','乐于助人','风趣','语重心长'],
+ sents:['他笑起来的时候，眼睛眯成一条缝，整个人都显得暖和起来。',
+  '她说话不快，却句句都说到点子上，让人不得不服。',
+  '那双手粗糙得很，却总能把最难的事情做得稳稳当当。',
+  '不用他开口，光看他走路的步子，就知道他今天心情不错。',
+  '他把别人的难处记在心里，自己的事却总是往后放。'],
+ openings:[['先写印象','一提起他，我脑子里先冒出来的，是那张总是带着笑的脸。'],
+  ['先写一句话','“别怕，有我在。”这是他最常说的一句话。'],
+  ['先写小场景','每天清晨，厨房里第一个亮起的灯，总是属于她。']],
+ endings:[['写感谢','谢谢你一直陪着我，这句话我平时说不出口，就写在这里吧。'],
+  ['写愿望','我希望自己长大以后，也能成为像他一样靠得住的人。']],
+ sections:[
+  ['开头：引出这个人','用两三句话介绍「{T}」写的是谁，他和你是什么关系，你对他的第一印象是什么。',
+   ['这个人是谁？','他最让你印象深刻的是什么？','你和他平时相处得怎么样？']],
+  ['外貌和习惯：挑最有特点的写','不要从头写到脚，挑两三处最能代表他的地方写：眼神、笑声、口头禅，或者一个小习惯。',
+   ['他长什么样，哪一处最特别？','他有没有一句常说的话？','他做事有什么小习惯？']],
+  ['一件事显性格','选一件最能说明「{T}」性格的小事，写清他做了什么、说了什么，让读者自己看出他是什么样的人。',
+   ['哪件事最能看出他的性格？','当时他具体做了什么？','你在旁边是什么感受？']],
+  ['再补一个细节','再写一个小细节或另一件小事，让这个人更立体：他的另一面，或者他对别人的一次帮助。',
+   ['他还有哪一面是别人不太知道的？','有没有一个小动作你记得特别清？','他对陌生人怎么样？']],
+  ['结尾：写出你的感情','回到「{T}」，写你对他的感谢、敬佩或想念，也可以写你想向他学什么。',
+   ['你最想对他说的一句话是什么？','你想从他身上学到什么？','如果他看到这篇作文，你希望他有什么反应？']]]},
+'写景':{
+ topics:['校园的秋天','雨后的清晨','我家乡的小河'],
+ words:['金黄','清澈','芬芳','微风拂面','波光粼粼','绿树成荫','鸟语花香','云雾缭绕','生机勃勃','心旷神怡'],
+ sents:['风一吹，叶子哗啦啦地响，像有人在轻轻拍手。',
+  '水面亮得晃眼，一圈圈波纹慢慢荡开，又慢慢合拢。',
+  '空气里有一股青草和泥土混在一起的味道，闻着特别踏实。',
+  '远处的山只剩下淡淡的影子，近处的花却开得正热闹。',
+  '阳光从树叶的缝里漏下来，在地上画出一块块金色的斑点。'],
+ openings:[['总写全景','站在高处往下看，整个地方像一幅慢慢展开的画。'],
+  ['先写声音','还没走近，我先听见了水声，哗哗的，一下子把人叫醒了。'],
+  ['先写季节','秋天一到，这里就像换了一身衣裳，连空气都变了味道。']],
+ endings:[['写留恋','每次离开，我都忍不住回头再看一眼，好像要把这幅画带走。'],
+  ['写愿望','我希望它一直这样美下去，也希望我能常常回来看它。']],
+ sections:[
+  ['开头：总写这处景','用两三句话交代「{T}」写的是哪里、什么季节或什么时间，先给读者一个整体印象。',
+   ['这是哪里？','你是在什么季节、什么时间看到它的？','第一眼最吸引你的是什么？']],
+  ['按顺序写：由远到近或由上到下','选一个顺序写景物：先远后近、先上后下，或者沿着你走的路一处一处写，不要跳来跳去。',
+   ['你打算按什么顺序写？','远处有什么，近处有什么？','路上你先后看到了什么？']],
+  ['细写最美的一处','挑一处你最喜欢的景细细写：颜色、形状、声音、气味，用上眼睛、耳朵、鼻子一起感受。',
+   ['哪一处景最美？','它是什么颜色、什么形状？','你听到了什么、闻到了什么？']],
+  ['景中有变化或有人','写景物的变化（风起、雨停、光影移动），或者写人在景中的活动，让画面活起来。',
+   ['这处景会随着时间变化吗？','有人在景里做什么？','有没有小动物出现？']],
+  ['结尾：抒发感情','回到「{T}」，写这处景带给你的感受：喜欢、留恋，或者想保护它的心情。',
+   ['看完这处景，你心里是什么感觉？','你想带谁一起来看？','你希望它以后变成什么样？']]]},
+'想象':{
+ topics:['假如我有一双翅膀','二十年后的我','会说话的书包'],
+ words:['神奇','奇妙','不可思议','腾空而起','五彩缤纷','异想天开','惊喜','畅游','无拘无束','梦想成真'],
+ sents:['我轻轻一蹬脚，整个人就飘了起来，风从耳边呼呼地刮过。',
+  '眼前的世界一下子变了样，连平常最普通的街道都闪着光。',
+  '我揉了揉眼睛，不敢相信这一切是真的。',
+  '原来想象中的世界，比我以为的还要大，还要热闹。',
+  '就在我玩得最开心的时候，麻烦悄悄找上门来了。'],
+ openings:[['假如式开头','假如有一天，我真的能……那我第一件要做的事，就是……'],
+  ['梦境式开头','那天晚上，我做了一个奇怪的梦，梦里的一切都那么真实。'],
+  ['直接进入','睁开眼睛的时候，我发现自己已经不在原来的地方了。']],
+ endings:[['回到现实','醒来以后，我望着窗外笑了笑：梦想不远，只要我肯一步一步走。'],
+  ['留下愿望','虽然这只是想象，但我相信，总有一天它会变成真的。']],
+ sections:[
+  ['开头：把想象说出来','交代「{T}」的设想：假如发生了什么，你变成了什么，或者你来到了什么地方。',
+   ['你的想象是什么？','它是怎么发生的？','你第一反应是什么？']],
+  ['想象的世界是什么样','写清这个想象世界里的样子和规矩：有什么新奇的东西，和现实有什么不一样。',
+   ['这个世界里有什么现实中没有的东西？','有什么特别的规矩？','你在这里能做什么平时做不到的事？']],
+  ['经历一件有趣的事','在想象中安排一件事：你去了哪里、遇到了谁、做了什么，写得越具体越好玩。',
+   ['你最想去的地方是哪里？','你遇到了谁，他说了什么？','哪一幕最让你兴奋？']],
+  ['遇到麻烦，想办法解决','给想象加一点波折：出了什么问题，你怎么想办法，让故事有起有落。',
+   ['出了什么麻烦？','你想到了什么办法？','最后是怎么解决的？']],
+  ['结尾：回到现实写感悟','回到「{T}」，写这个想象让你对现在的生活有什么新的想法或愿望。',
+   ['这个想象让你明白了什么？','现实中你能为这个梦想做点什么？','你还想再想象一次吗，为什么？']]]},
+'读后感':{
+ topics:['我最喜欢的一本书','一个故事给我的启示','读《西游记》有感'],
+ words:['感触','启发','引人深思','受益匪浅','印象深刻','恍然大悟','坚持不懈','感同身受','回味','豁然开朗'],
+ sents:['合上书的那一刻，我坐在那里半天没有说话。',
+  '读到那一页，我的手停住了，心里像被什么轻轻撞了一下。',
+  '书里的人遇到的难处，我好像也在自己的生活里遇到过。',
+  '一句话读起来很简单，做到却要花很多力气。',
+  '这本书没有给我现成的答案，却让我开始自己想问题。'],
+ openings:[['先说书名','最近我读完了一本书，合上最后一页的时候，心里久久不能平静。'],
+  ['先写一句话','书里有一句话，我抄在了本子的第一页，天天都能看见。'],
+  ['先写感受','读这本书之前，我从没想过一个故事能让我想这么多。']],
+ endings:[['写行动','从今天起，我想试着像书里说的那样，一点一点改变自己。'],
+  ['写推荐','如果你也读过这本书，我真想和你聊聊，你最喜欢哪一部分。']],
+ sections:[
+  ['开头：引出这本书','交代「{T}」读的是什么书（或哪个故事），你为什么读它，读完最大的感受是什么。',
+   ['你读的是什么书？','你是怎么知道这本书的？','读完你最强烈的感受是什么？']],
+  ['简要概括内容','用几句话说清书里讲了什么，只说大概，不要把整个故事复述一遍。',
+   ['书里主要讲了谁的什么事？','最关键的转折在哪里？','哪一部分你最想讲给别人听？']],
+  ['最打动你的一处','挑一个人物、一件事或一句话细写：它为什么打动你，你当时想到了什么。',
+   ['哪一处让你停下来想了很久？','书里的人做了什么让你佩服或难过？','有没有一句话你想抄下来？']],
+  ['联系自己的生活','把书里的事和你自己的生活连起来：你有没有类似的经历，你以前是怎么做的。',
+   ['你遇到过和书里类似的情况吗？','你以前的做法和书里的人一样吗？','读完以后你想改掉什么？']],
+  ['结尾：表态和行动','回到「{T}」，写这本书给你的启示，以及你打算怎么做，让感想落到行动上。',
+   ['这本书教会你最重要的一件事是什么？','你打算从哪件小事开始改变？','你会把这本书推荐给谁，为什么？']]]},
+'议论文':{
+ topics:['勤奋与天赋','手机该不该进校园','慢下来，也是一种智慧'],
+ words:['毋庸置疑','由此可见','持之以恒','相辅相成','辩证','立足','长远','权衡','不可或缺','发人深省'],
+ sents:['天赋决定起点，勤奋决定能走多远。',
+  '工具本身没有对错，关键看使用它的人能不能管住自己。',
+  '快有快的效率，慢有慢的深度，两者并不矛盾。',
+  '一时的方便若以长远的损失为代价，就不值得。',
+  '真正的强大，不是没有短板，而是知道短板在哪里。'],
+ openings:[['亮明观点','我认为，决定一个人能走多远的，从来不是天赋，而是日复一日的坚持。'],
+  ['设问开头','手机到底是学习的帮手，还是注意力的敌人？我的答案是：看人怎么用。'],
+  ['引用开头','古人说“欲速则不达”，这句话放在今天，依然值得我们想一想。']],
+ endings:[['总结呼吁','愿我们都能管好自己手中的工具，让它为成长服务，而不是相反。'],
+  ['升华收束','说到底，人生的路不是比谁跑得快，而是比谁走得稳、走得远。']],
+ sections:[
+  ['开头：亮明观点','围绕「{T}」用一两句话说清你的立场，不要绕弯子，让读者一眼知道你站在哪一边。',
+   ['你的观点用一句话怎么说？','这个话题为什么值得讨论？','反对你的人可能会说什么？']],
+  ['理由一：讲道理加举例','给出第一个理由，先讲清道理，再举一个具体事例（名人、身边人或自己的经历）来支撑。',
+   ['第一个理由是什么？','有什么事例能证明它？','这个事例和你的观点怎么连起来？']],
+  ['理由二：换个角度再论证','从另一个角度给出第二个理由，可以是个人成长、集体影响或长远后果，避免和理由一重复。',
+   ['第二个理由和第一个有什么不同？','有没有数据或常识可以引用？','如果不这样做，会有什么后果？']],
+  ['让步：承认对方有道理的部分','先承认反方观点里合理的部分，再指出它的问题，这样文章更显公平、更有说服力。',
+   ['对方的说法哪里有道理？','它的漏洞或代价在哪里？','怎样做才能两全？']],
+  ['结尾：总结并升华','回到「{T}」，重申观点并往上提一层：这件事对个人、对社会意味着什么，最后发出呼吁。',
+   ['你的观点最后怎么收束？','你想呼吁读者做什么？','有没有一句有力的话可以结尾？']]]}
+};
+function compOutline(stage,type,title){
+  var kw=compKeyword(title);
+  if(!kw)return null;
+  if(compTypesForStage(stage).indexOf(type)<0)type=compTypesForStage(stage)[0];
+  var d=COMP_DATA[type];
+  var tip=stage==='小学'?'每一段写三五句话就好，先把事情写清楚，再想着把句子写漂亮。'
+    :(stage==='初中'?'注意详略：最重要的那一段多写，其他段落简洁带过，结尾要点题。'
+    :'观点和感情都要明确，语言尽量凝练，事例选最有代表性的一个写透。');
+  return{stage:stage,type:type,title:String(title||'').trim(),keyword:kw,
+    target:compTarget(stage),tip:tip,
+    sections:d.sections.map(function(s){
+      return{title:s[0],text:s[1].split('{T}').join(kw),qs:s[2].slice()};
+    })};
+}
+/*COMPOSITION_PURE_END*/
+
+var S=lsGet('usbTutorCompositionV1',{});
+S.drafts=Array.isArray(S.drafts)?S.drafts:[];
+S.title=S.title||'';S.draft=S.draft||'';S.draftId=S.draftId||null;
+function saveS(){lsSet('usbTutorCompositionV1',S)}
+function rememberedStage(){
+  var p=lsGet('usbTutorPathV1',null);
+  if(p&&COMP_STAGES.indexOf(p.stage)>=0)return p.stage;
+  var a=lsGet('usbTutorAccountV1',{}),pr=(a.profiles||[])[a.active||0];
+  /* 游客预置的初中八年级不是学生自己选的，不算已记住 */
+  if(pr&&COMP_STAGES.indexOf(pr.stage)>=0
+     &&!(a.user&&a.user.guest&&pr.stage==='初中'&&pr.grade==='八年级'))
+    return pr.stage;
+  return null;
+}
+function curStage(){
+  if(COMP_STAGES.indexOf(S.stage)>=0)return S.stage;
+  return rememberedStage()||'小学';
+}
+function curType(){
+  var allowed=compTypesForStage(curStage());
+  return allowed.indexOf(S.type)>=0?S.type:allowed[0];
+}
+function fmtDate(ts){
+  var d=new Date(ts||Date.now());
+  function p(n){return(n<10?'0':'')+n}
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())
+    +' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function sortedDrafts(){
+  return S.drafts.slice().sort(function(a,b){return(b.updated||0)-(a.updated||0)});
+}
+function syncOpened(){
+  if(!S.draftId)return;
+  for(var i=0;i<S.drafts.length;i++){
+    if(S.drafts[i].id===S.draftId){
+      S.drafts[i].text=S.draft;S.drafts[i].updated=Date.now();break;
+    }
+  }
+}
+
+/* ---------- 朗读：只读提纲本身，单声，先停旧声 ---------- */
+function stopSpeak(){
+  try{if(window.__stopSpeak)__stopSpeak()}catch(e){}
+  try{if(window.__voiceStop)__voiceStop()}catch(e){}
+  try{if('speechSynthesis' in window)speechSynthesis.cancel()}catch(e){}
+}
+function speakOutline(text){
+  stopSpeak();
+  if(window.__speakText){try{window.__speakText(text);return true}catch(e){}}
+  if(!('speechSynthesis' in window)){
+    toast('这台设备读不了，照着提纲自己读一遍也很好');return false;
+  }
+  try{
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang='zh-CN';u.rate=0.95;
+    var vs=speechSynthesis.getVoices()||[];
+    var zh=vs.filter(function(v){return /^zh/i.test(v.lang)})[0];
+    if(zh)u.voice=zh;
+    speechSynthesis.speak(u);return true;
+  }catch(e){toast('这台设备读不了，照着提纲自己读一遍也很好');return false}
+}
+
+/* ---------- 讲题页入口卡（英语卡下方） ---------- */
+function renderCard(){
+  var card=$('compCard');if(!card)return;
+  var list=sortedDrafts(),sub;
+  if(list.length){
+    sub='已存草稿 '+list.length+' 篇 · 最近《'+compKeyword(list[0].title)+'》'
+      +(S.title&&!S.draftId?' · 正在写《'+compKeyword(S.title)+'》':'');
+  }else if(S.title||S.draft){
+    sub='正在写'+(S.title?'《'+compKeyword(S.title)+'》':'一篇作文')
+      +(S.draft?'，已写 '+compCount(S.draft)+' 字':'')+'，点进来接着写';
+  }else{
+    sub='选题目、搭提纲、攒好词好句，写自己的事';
+  }
+  card.innerHTML='<span class="compic">文</span><span class="compmain">'
+    +'<span class="comptitle">作文思路</span>'
+    +'<span class="compsub">'+esc(sub)+'</span></span>';
+}
+function mountCard(){
+  var paper=document.querySelector('.paper');
+  if(paper&&!$('compCard')){
+    var card=document.createElement('button');
+    card.className='compcard';card.id='compCard';card.type='button';
+    var eng=$('engCard');
+    if(eng&&eng.parentNode===paper)paper.insertBefore(card,eng.nextSibling);
+    else paper.appendChild(card);
+    card.onclick=function(){window.showPage('composition')};
+  }
+  var eng2=$('engCard'),comp=$('compCard');
+  if(eng2&&comp&&eng2.parentNode===comp.parentNode
+     &&eng2.nextSibling!==comp){
+    eng2.parentNode.insertBefore(comp,eng2.nextSibling);
+  }
+  renderCard();
+}
+
+/* ---------- 作文页 ---------- */
+var page=document.createElement('main');
+page.id='compPage';page.className='page comppage';
+page.innerHTML='<div class="fuswrap"><button class="fusbtn ghost" id="compBack">← 返回讲题</button>'
+  +'<h2>作文思路</h2><div id="compBody"></div></div>';
+document.body.appendChild(page);
+$('compBack').onclick=function(){window.showPage('lecture')};
+
+var outline=null,pendingMsg='';
+function chipsHtml(items,current,attr){
+  return items.map(function(x){
+    return '<button type="button" class="compchip'+(x===current?' on':'')
+      +'" '+attr+'="'+esc(x)+'">'+esc(x)+'</button>';
+  }).join('');
+}
+function countText(){
+  var n=compCount(S.draft),t=compTarget(curStage());
+  return '已写 '+n+' 字 · '+curStage()+'参考约 '+t+' 字（只是参考）'
+    +(n>=t?'，字数够了，看看写清楚没有'
+      :(n>0?'，还差约 '+(t-n)+' 字':''));
+}
+function renderDraftList(){
+  var box=$('compDraftList');if(!box)return;
+  var list=sortedDrafts();
+  if(!list.length){
+    box.innerHTML='<p class="hmsg">还没有存好的草稿。写好一段，就点上面「保存这篇」存下来。</p>';
+    return;
+  }
+  box.innerHTML=list.map(function(d){
+    return '<div class="compdraftrow"><div class="compdraftmain">'
+      +'<b>《'+esc(compKeyword(d.title))+'》</b>'
+      +'<small>'+esc(d.stage||'')+' · '+esc(d.type||'')+' · '
+      +compCount(d.text)+' 字 · '+esc(fmtDate(d.updated))+'</small></div>'
+      +'<button type="button" class="fusbtn ghost" data-compopen="'+esc(d.id)+'">打开接着写</button>'
+      +'<button type="button" class="fusbtn ghost" data-compdel="'+esc(d.id)+'">删除</button>'
+      +'</div>';
+  }).join('');
+  box.querySelectorAll('[data-compopen]').forEach(function(b){
+    b.onclick=function(){openDraft(b.getAttribute('data-compopen'))};
+  });
+  box.querySelectorAll('[data-compdel]').forEach(function(b){
+    b.onclick=function(){deleteDraft(b.getAttribute('data-compdel'))};
+  });
+}
+function renderOutline(){
+  var box=$('compOutline');if(!box)return;
+  if(!outline){box.innerHTML='';return}
+  box.innerHTML='<p class="hmsg"><b>《'+esc(outline.keyword)+'》思路提纲</b>（'
+    +esc(outline.stage)+' · '+esc(outline.type)+'）</p>'
+    +'<p class="hmsg">'+esc(outline.tip)
+    +'下面是思路引导，素材要用你自己的事、自己的话，不用照抄句子。</p>'
+    +outline.sections.map(function(s,i){
+      return '<div class="compsec"><b>第'+(i+1)+'段 · '+esc(s.title)+'</b>'
+        +'<p>'+esc(s.text)+'</p>'
+        +'<p style="margin:4px 0"><b>想一想：</b></p><ul class="compqs">'
+        +s.qs.map(function(q){return '<li>'+esc(q)+'</li>'}).join('')
+        +'</ul></div>';
+    }).join('')
+    +'<div class="hrow"><button type="button" class="fusbtn" id="compRead">朗读提纲</button>'
+    +'<button type="button" class="fusbtn ghost" id="compStop">停止朗读</button></div>';
+  $('compRead').onclick=function(){
+    var text='《'+outline.keyword+'》思路提纲。'+outline.tip
+      +outline.sections.map(function(s,i){
+        return '第'+(i+1)+'段，'+s.title+'。'+s.text
+          +'想一想：'+s.qs.join('')}).join('');
+    speakOutline(text);
+  };
+  $('compStop').onclick=stopSpeak;
+}
+function insertIntoDraft(text){
+  var ta=$('compDraft');if(!ta)return;
+  var r=compInsert(ta.value,text,ta.selectionStart,ta.selectionEnd);
+  ta.value=r.text;S.draft=r.text;syncOpened();saveS();
+  var c=$('compCount');if(c)c.textContent=countText();
+  renderCard();
+  ta.focus();
+  try{ta.setSelectionRange(r.cursor,r.cursor)}catch(e){}
+  toast('已放进草稿，改成自己的话再用');
+}
+function renderPage(){
+  var stage=curStage(),type=curType(),d=COMP_DATA[type];
+  $('compBody').innerHTML='<div class="fuscard">'
+    +'<h3 style="margin-top:0">1. 选学段和作文类型</h3>'
+    +'<div class="compchips" id="compStages">'
+    +chipsHtml(COMP_STAGES,stage,'data-compstage')+'</div>'
+    +'<div class="compchips" id="compTypes">'
+    +chipsHtml(compTypesForStage(stage),type,'data-comptype')+'</div>'
+    +(stage!=='高中'
+      ?'<p class="hmsg" style="font-size:14.5px;color:var(--muted,#8A948E)">议论文到高中再练，先把记事、写人这些写扎实。</p>':'')
+    +'<h3>2. 填题目</h3>'
+    +'<input type="text" id="compTitle" placeholder="老师布置的题目，例如：难忘的一件事" value="'
+    +esc(S.title)+'">'
+    +'<p class="hmsg" style="font-size:14.5px;color:var(--muted,#8A948E)">没有布置题目，也可以从下面挑一个练：</p>'
+    +'<div class="compchips" id="compTopics">'
+    +d.topics.map(function(t){
+      return '<button type="button" class="compchip" data-comptopic="'
+        +esc(t)+'">《'+esc(compKeyword(t))+'》</button>'}).join('')
+    +'</div>'
+    +'<div class="hrow"><button type="button" class="fusbtn" id="compGen">生成思路提纲</button></div>'
+    +'<p class="compmsg" id="compMsg">'+esc(pendingMsg)+'</p>'
+    +'<div id="compOutline"></div>'
+    +'<h3>3. 好词好句（点一下放进草稿）</h3>'
+    +'<p class="hmsg" style="font-size:14.5px;color:var(--muted,#8A948E)">好词好句是借来启发思路的，放进草稿后要改成自己的话、写自己的事。</p>'
+    +'<div class="compchips" id="compWords">'
+    +d.words.map(function(w){
+      return '<button type="button" class="compword" data-compinsert="'
+        +esc(w)+'">'+esc(w)+'</button>'}).join('')
+    +'</div><div id="compSents">'
+    +d.sents.map(function(s){
+      return '<button type="button" class="compsent" data-compinsert="'
+        +esc(s)+'">'+esc(s)+'</button>'}).join('')
+    +'</div>'
+    +'<h3>开头这样开</h3><div id="compOpenings">'
+    +d.openings.map(function(o){
+      return '<button type="button" class="compsent" data-compinsert="'
+        +esc(o[1])+'"><b>'+esc(o[0])+'：</b>'+esc(o[1])+'</button>'}).join('')
+    +'</div><h3>结尾这样收</h3><div id="compEndings">'
+    +d.endings.map(function(o){
+      return '<button type="button" class="compsent" data-compinsert="'
+        +esc(o[1])+'"><b>'+esc(o[0])+'：</b>'+esc(o[1])+'</button>'}).join('')
+    +'</div>'
+    +'<h3>4. 我的草稿</h3>'
+    +'<textarea id="compDraft" placeholder="在这里自己写。先按提纲一段一段写，写完再回头改。">'
+    +esc(S.draft)+'</textarea>'
+    +'<p class="compcount" id="compCount">'+esc(countText())+'</p>'
+    +'<div class="hrow"><button type="button" class="fusbtn" id="compSave">保存这篇</button>'
+    +'<button type="button" class="fusbtn ghost" id="compNew">新写一篇</button></div>'
+    +'<p class="compmsg" id="compSaveMsg"></p>'
+    +'<h3>存好的草稿</h3><div id="compDraftList"></div>'
+    +'</div>';
+  pendingMsg='';
+  renderOutline();
+  renderDraftList();
+  $('compBody').querySelectorAll('[data-compstage]').forEach(function(b){
+    b.onclick=function(){
+      S.stage=b.getAttribute('data-compstage');
+      if(compTypesForStage(S.stage).indexOf(S.type)<0&&S.type){
+        pendingMsg='「'+S.type+'」'+S.stage+'先不练，已帮你换成记事。';
+        S.type='记事';
+      }
+      outline=null;saveS();renderPage();
+    };
+  });
+  $('compBody').querySelectorAll('[data-comptype]').forEach(function(b){
+    b.onclick=function(){
+      S.type=b.getAttribute('data-comptype');outline=null;saveS();renderPage();
+    };
+  });
+  $('compBody').querySelectorAll('[data-comptopic]').forEach(function(b){
+    b.onclick=function(){
+      S.title=b.getAttribute('data-comptopic');saveS();
+      $('compTitle').value=S.title;$('compMsg').textContent='';renderCard();
+    };
+  });
+  $('compBody').querySelectorAll('[data-compinsert]').forEach(function(b){
+    b.onclick=function(){insertIntoDraft(b.getAttribute('data-compinsert'))};
+  });
+  $('compTitle').addEventListener('input',function(){
+    S.title=this.value;saveS();renderCard();
+  });
+  $('compDraft').addEventListener('input',function(){
+    S.draft=this.value;syncOpened();saveS();
+    $('compCount').textContent=countText();renderCard();
+  });
+  $('compGen').onclick=function(){
+    var title=$('compTitle').value.trim();
+    S.title=title;saveS();
+    if(!compKeyword(title)){
+      outline=null;renderOutline();
+      $('compMsg').textContent='先填题目，再生成提纲。题目就是老师布置的那个，或者从上面挑一个。';
+      $('compTitle').focus();return;
+    }
+    $('compMsg').textContent='';
+    outline=compOutline(curStage(),curType(),title);
+    renderOutline();renderCard();
+    var box=$('compOutline');
+    if(box)box.scrollIntoView({behavior:'smooth',block:'start'});
+  };
+  $('compSave').onclick=saveDraft;
+  $('compNew').onclick=newDraft;
+}
+function saveDraft(){
+  var title=$('compTitle').value.trim(),text=$('compDraft').value;
+  var msg=$('compSaveMsg');
+  if(!compKeyword(title)){
+    msg.textContent='先填题目，再保存这篇。';$('compTitle').focus();return;
+  }
+  if(!text.trim()){
+    msg.textContent='先写几句，再保存这篇。';$('compDraft').focus();return;
+  }
+  S.title=title;S.draft=text;
+  var found=null;
+  S.drafts.forEach(function(d){if(d.id===S.draftId)found=d});
+  if(found){
+    found.title=title;found.type=curType();found.stage=curStage();
+    found.text=text;found.updated=Date.now();
+  }else{
+    found={id:'c'+Date.now()+'-'+Math.floor(Math.random()*1e6),
+      title:title,type:curType(),stage:curStage(),text:text,
+      updated:Date.now()};
+    S.drafts.push(found);S.draftId=found.id;
+  }
+  saveS();msg.textContent='';
+  toast('已保存《'+compKeyword(title)+'》，在下面「存好的草稿」里');
+  renderDraftList();renderCard();
+}
+function newDraft(){
+  if(S.draft.trim()&&!S.draftId
+     &&!window.confirm('正在写的这篇还没保存，新写一篇会清掉它。确定吗？'))return;
+  S.title='';S.draft='';S.draftId=null;outline=null;saveS();
+  renderPage();renderCard();
+  window.scrollTo({top:0,behavior:'instant'});
+}
+function openDraft(id){
+  var d=null;
+  S.drafts.forEach(function(x){if(x.id===id)d=x});
+  if(!d)return;
+  if(S.draft.trim()&&!S.draftId&&S.draft!==d.text
+     &&!window.confirm('正在写的这篇还没保存，打开存好的草稿会盖掉它。确定吗？'))return;
+  S.title=d.title;S.draft=d.text;S.draftId=d.id;
+  if(COMP_STAGES.indexOf(d.stage)>=0)S.stage=d.stage;
+  if(COMP_TYPES.indexOf(d.type)>=0)S.type=d.type;
+  outline=null;saveS();renderPage();renderCard();
+  var ta=$('compDraft');
+  if(ta)ta.scrollIntoView({behavior:'smooth',block:'center'});
+  toast('已打开《'+compKeyword(d.title)+'》，接着写吧');
+}
+function deleteDraft(id){
+  var d=null;
+  S.drafts.forEach(function(x){if(x.id===id)d=x});
+  if(!d)return;
+  if(!window.confirm('删掉《'+compKeyword(d.title)+'》这篇草稿？删了就找不回来了。'))return;
+  S.drafts=S.drafts.filter(function(x){return x.id!==id});
+  if(S.draftId===id){S.draftId=null;S.title='';S.draft='';outline=null;
+    saveS();renderPage();}
+  else{saveS();renderDraftList();}
+  renderCard();
+  toast('已删除《'+compKeyword(d.title)+'》');
+}
+
+var prevShow=window.showPage;
+window.showPage=function(name){
+  if(name==='composition'){
+    stopSpeak();
+    document.querySelectorAll('.page').forEach(function(x){
+      x.classList.toggle('active',x.id==='compPage')});
+    document.querySelectorAll('[data-nav]').forEach(function(b){
+      b.classList.toggle('on',b.dataset.nav==='lecture')});
+    window.scrollTo({top:0,behavior:'instant'});
+    try{history.replaceState(null,'','#composition')}catch(e){}
+    renderPage();
+    return;
+  }
+  stopSpeak();
+  var r=prevShow?prevShow(name):undefined;
+  if(name==='lecture')mountCard();
+  return r;
+};
+mountCard();
+setInterval(mountCard,2500);
+window.__composition={outline:compOutline,count:compCount,
+  typesForStage:compTypesForStage,target:compTarget,insert:compInsert,
+  keyword:compKeyword,data:COMP_DATA,
+  drafts:function(){return S.drafts.slice()}};
+window.__compositionAPI=window.__composition;
+})();
+</script>
+<!-- COMPOSITION:END -->

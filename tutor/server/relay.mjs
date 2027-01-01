@@ -49,7 +49,7 @@
 //   POST /models/key-pair/submit {code, providerId, apiKey, model?, url?}
 //   GET  /models/key-pair/poll?pairId=... (Bearer token) waiting|done|expired
 //   POST /tutor           (Bearer token) {question?, image?, studentAnswer?, history?,
-//                         grade?, subject?, mode?:'tutor'|'interrupt'|'deepdive', context?}
+//                         grade?, subject?, mode?:'tutor'|'interrupt'|'deepdive'|'paper'|'check', context?}
 //                         -> {recognizedQuestion, say, boardCommands, nodeRefs,
 //                             expectAnswer, done, usage, latencyMs, quotaLeft}
 //
@@ -537,7 +537,17 @@ export const TUTOR_PAPER_INSTRUCTION = `学生发来的是整张试卷（一页�
 {"questions":[{"no":"原题号如1或三、2","type":"选择/填空/计算/解答/其他","text":"题目原文完整含共同条件、选项和小问，看不清处标【看不清】","unclear":false}],"say":"拆好了，一共X题，其中Y题看不清，你先核对，选一题我们开始。","boardCommands":[],"nodeRefs":[],"unclear":false,"expectAnswer":false,"done":true}`;
 
 
-export const TUTOR_MODES = ['tutor', 'interrupt', 'deepdive', 'paper'];
+// mode=check：拍已写完的作业逐题检查对错。本轮例外只判对错、不讲题、
+// 不把整页正确答案抄出来给学生抄；错题只说错因类型和错在哪一步的
+// 订正方向。看不清标【看不清】、verdict=unclear，不猜、不判。
+export const TUTOR_CHECK_INSTRUCTION = `学生发来的是已经写完的作业（一页多题，含学生自己写的答案）。这一轮只做逐题检查，不讲解、不写板书、不把整页正确答案抄出来。
+逐题列全：按作业原题号顺序，一题一条，不漏题、不合并。每题写清：原题号、题目（完整题干，数字单位符号照抄）、学生写的答案（照抄他写的内容，包括算式过程里的关键一步）、判定 verdict（right=对了 / wrong=错了 / unclear=看不清先不判）。
+错题说清错因：errorType 只能从「计算错/概念错/审题错/漏单位/步骤漏写/书写看不清/其他」里选一个最贴切的；hint 用一两句大白话说清错在哪一步、往哪个方向订正（如「第二步进位漏了，从那一步重新算」），但 hint 里不直接写出这道题的最终正确答案数值或选项，让学生自己订正。对了的题 errorType 和 hint 都留空。
+看不清不猜：题目或学生答案有看不清、涂改到认不出之处，在对应字段原位置标【看不清】，verdict 设为 unclear，errorType 和 hint 留空，不补全、不按猜测判对错；其余看得清的题照常逐题检查，不要因为一题看不清就停下整页。学生没写答案的题 verdict 设为 unclear，studentAnswer 写【看不清】。
+say 用一句话告诉学生共检查几题、对几题、错几题、几题看不清。只输出一个JSON对象，格式：
+{"checks":[{"no":"原题号如1或三、2","question":"题目原文完整，看不清处标【看不清】","studentAnswer":"学生写的答案照抄，看不清处标【看不清】","verdict":"right或wrong或unclear","errorType":"错题的错因类型，对了或看不清留空","hint":"错题错在哪一步的订正方向，不写最终答案；对了或看不清留空"}],"say":"检查好了，一共X题，对Y题，错Z题，W题看不清。","boardCommands":[],"nodeRefs":[],"unclear":false,"expectAnswer":false,"done":true}`;
+
+export const TUTOR_MODES = ['tutor', 'interrupt', 'deepdive', 'paper', 'check'];
 
 // Speechify TTS：听澜音色（用户 2026-12-28 试听确认），免费档每月 50 万字。
 export const SPEECHIFY_VOICE_ID = 'tinglan';
@@ -650,7 +660,7 @@ export function buildTutorMessages(input = {}) {
   }
   const ctx = contextText(input.context);
   const ctxLabel = mode === 'interrupt' ? '当前讲解步骤' : mode === 'deepdive' ? '深挖对象' : '上下文';
-  const qLabel = mode === 'interrupt' ? '学生插话提问' : mode === 'deepdive' ? '学生想深挖' : mode === 'paper' ? '整卷说明' : '题目';
+  const qLabel = mode === 'interrupt' ? '学生插话提问' : mode === 'deepdive' ? '学生想深挖' : mode === 'paper' ? '整卷说明' : mode === 'check' ? '作业说明' : '题目';
   const user = [
     input.grade || input.subject ? `[${input.grade ?? ''}${input.subject ?? ''}]` : '',
     ctx ? `${ctxLabel}：${ctx}` : '',
@@ -664,7 +674,8 @@ export function buildTutorMessages(input = {}) {
     mode === 'interrupt' ? TUTOR_INTERRUPT_INSTRUCTION : '',
     mode === 'deepdive' ? TUTOR_DEEPDIVE_INSTRUCTION : '',
     mode === 'paper' ? TUTOR_PAPER_INSTRUCTION : '',
-    input.image && mode !== 'paper' ? TUTOR_IMAGE_INSTRUCTION : '',
+    mode === 'check' ? TUTOR_CHECK_INSTRUCTION : '',
+    input.image && mode !== 'paper' && mode !== 'check' ? TUTOR_IMAGE_INSTRUCTION : '',
   ].filter(Boolean);
   const system = extra.length ? `${TUTOR_SYSTEM}\n${extra.join('\n')}` : TUTOR_SYSTEM;
 
@@ -677,7 +688,7 @@ export function buildTutorMessages(input = {}) {
     {
       role: 'user',
       content: [
-        { type: 'text', text: user || (mode === 'paper' ? '请识别整张试卷，每题完整拆成逐题列表返回，不要讲解、不要给答案；看不清处标【看不清】、unclear=true，不猜。' : '请识别图中的题目：看得清就直接用2种真不同的方法一步不跳完整讲，看不清处标【看不清】、unclear=true、不猜、停下不讲。') },
+        { type: 'text', text: user || (mode === 'check' ? '请逐题检查这张写完的作业：每题列出题号、题目、学生写的答案和对/错/看不清判定；错题说清错因类型和错在哪一步，不直接写最终答案；看不清标【看不清】、verdict=unclear，不猜。' : mode === 'paper' ? '请识别整张试卷，每题完整拆成逐题列表返回，不要讲解、不要给答案；看不清处标【看不清】、unclear=true，不猜。' : '请识别图中的题目：看得清就直接用2种真不同的方法一步不跳完整讲，看不清处标【看不清】、unclear=true、不猜、停下不讲。') },
         { type: 'image_url', image_url: { url: image } },
       ],
     },
@@ -737,6 +748,23 @@ export function parseTutorJson(content) {
       text: String(q?.text ?? '').slice(0, 4000),
       unclear: !!q?.unclear || String(q?.text ?? '').includes('【看不清】'),
     })).filter((q) => q.text),
+    // 检查作业逐题结果：判定白名单；题目/学生答案含【看不清】强制
+    // unclear 不判对错；没写答案也不判。错因只留给错题。
+    checks: (Array.isArray(p.checks) ? p.checks : []).slice(0, 60).map((c, i) => {
+      const question = String(c?.question ?? c?.text ?? '').slice(0, 1200);
+      const studentAnswer = String(c?.studentAnswer ?? '').slice(0, 600);
+      let verdict = ['right', 'wrong', 'unclear'].includes(c?.verdict) ? c.verdict : 'unclear';
+      if (question.includes('【看不清】') || studentAnswer.includes('【看不清】')
+        || !studentAnswer.trim()) verdict = 'unclear';
+      return {
+        no: String(c?.no ?? (i + 1)).slice(0, 20),
+        question,
+        studentAnswer,
+        verdict,
+        errorType: verdict === 'wrong' ? String(c?.errorType ?? '其他').slice(0, 20) || '其他' : '',
+        hint: verdict === 'wrong' ? String(c?.hint ?? '').slice(0, 400) : '',
+      };
+    }).filter((c) => c.question.trim() || c.studentAnswer.trim()),
     recognizedQuestion,
     say,
     boardCommands,
@@ -754,7 +782,7 @@ async function callTutorModel(input, { router, messages } = {}) {
     // 双方法一步不跳：24 行板书 + 每行 note 语音句 + say 全量串联重复
     // 一遍，输出量数倍于旧一问一答；整卷还要每题完整抄录。额度留足，
     // 防讲到第二种方法或整卷后半被截断成无法解析的 JSON。
-    maxTokens: input.mode === 'paper' ? 6000
+    maxTokens: input.mode === 'paper' || input.mode === 'check' ? 6000
       : input.mode === 'interrupt' ? 1800
       : input.mode === 'deepdive' ? 3000
       : input.image ? 4500 : 4000,

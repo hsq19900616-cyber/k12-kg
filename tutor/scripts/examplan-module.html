@@ -1,0 +1,357 @@
+<!-- EXAMPLAN:START 考试倒计时+每日复习计划（build_examplan.py 注入，勿手改正式版里这段） -->
+<style>
+.examcard{display:flex;align-items:center;gap:12px;background:var(--surface,#fff);
+ border:1.5px solid var(--accent,#D9481F);border-radius:16px;padding:14px 16px;
+ margin:12px 0;box-shadow:var(--shadow);width:100%;text-align:left;
+ color:var(--ink,#182420);font-family:inherit;cursor:pointer;min-height:64px}
+.examcard .exdays{font-size:30px;font-weight:900;color:var(--accent,#D9481F);
+ line-height:1;flex:none;text-align:center}
+.examcard .exdays small{display:block;font-size:12px;font-weight:700;
+ color:var(--muted,#8A948E);margin-top:4px}
+.examcard .exmain{flex:1;min-width:0}
+.examcard .extitle{font-size:17px;font-weight:800}
+.examcard .exsub{font-size:13.5px;color:var(--muted,#8A948E);margin-top:3px;
+ line-height:1.5}
+.exampage .exchips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+.exampage .exchip{border:1.5px solid var(--line,#E3DED2);background:#fff;
+ color:var(--ink,#182420);border-radius:99px;padding:9px 16px;font-size:15px;
+ font-weight:700;min-height:44px;font-family:inherit;cursor:pointer}
+.exampage .exchip.on{background:var(--brand,#0C5B4C);border-color:var(--brand,#0C5B4C);color:#fff}
+.exampage .exlab{font-size:14px;font-weight:800;color:var(--muted,#8A948E);margin-top:14px}
+.exampage input[type=date]{font-size:17px;padding:12px 14px;border:1.5px solid var(--line,#E3DED2);
+ border-radius:14px;width:100%;font-family:inherit;background:#fff;color:var(--ink,#182420)}
+.extask{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line2,#EDE9DE);
+ border-radius:16px;padding:14px;margin:10px 0;background:var(--surface,#fff)}
+.extask.done{opacity:.62}
+.extask.done .extt{text-decoration:line-through}
+.extask .excheck{flex:none;width:34px;height:34px;border-radius:10px;
+ border:2px solid var(--brand,#0C5B4C);background:#fff;color:#fff;font-size:19px;
+ font-weight:900;cursor:pointer;font-family:inherit;line-height:1}
+.extask.done .excheck{background:var(--brand,#0C5B4C)}
+.extask .extt{font-size:16.5px;font-weight:800;line-height:1.45}
+.extask .extd{font-size:13.5px;color:var(--muted,#8A948E);line-height:1.55;margin-top:3px}
+.extask .exgo{margin-top:9px;border:1.5px solid var(--brand,#0C5B4C);background:#fff;
+ color:var(--brand,#0C5B4C);border-radius:99px;padding:8px 16px;font-size:14.5px;
+ font-weight:800;min-height:42px;font-family:inherit;cursor:pointer}
+.exday{border-left:3px solid var(--line,#E3DED2);padding:6px 0 6px 14px;margin:10px 0}
+.exday b{font-size:15.5px}
+.exday p{font-size:14px;color:var(--ink2,#4A5751);line-height:1.7;margin:2px 0 0}
+</style>
+<script>
+(function(){
+'use strict';
+if(window.__examPlanModule)return;window.__examPlanModule=true;
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
+  return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function lsGet(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function toast(m){var t=$('toast');if(!t)return;t.textContent=m;t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show')},2800)}
+
+/*EXAMPLAN_PURE_START*/
+function examPad(n){return (n<10?'0':'')+n}
+function examDateStr(d){return d.getFullYear()+'-'+examPad(d.getMonth()+1)+'-'+examPad(d.getDate())}
+function examParse(str){
+  var p=String(str||'').split('-');
+  if(p.length!==3)return null;
+  var d=new Date(+p[0],(+p[1]||1)-1,+p[2]||1);
+  return isNaN(d.getTime())?null:d;
+}
+function examDaysLeft(todayStr,examStr){
+  var a=examParse(todayStr),b=examParse(examStr);
+  if(!a||!b)return null;
+  return Math.round((b-a)/86400000);
+}
+function examPhase(daysLeft){
+  if(daysLeft==null)return 'unset';
+  if(daysLeft<0)return 'past';
+  if(daysLeft===0)return 'today';
+  if(daysLeft===1)return 'eve';
+  if(daysLeft<=7)return 'sprint';
+  if(daysLeft<=21)return 'focus';
+  return 'base';
+}
+var EXAM_PHASE_LABEL={base:'打基础：知识点过一遍',focus:'补薄弱：专题加错题',
+  sprint:'冲刺：套卷加错题清零',eve:'考前一天：只看错题和背诵',
+  today:'今天考试',past:'考试已过',unset:'还没设置'};
+/* 一天的任务：offset=距今天几天，daysLeft=今天距考试几天。
+   subjects 轮换，dueCount/weakNames 是真实记录（没有就不编）。 */
+function examPlanDay(offset,daysLeft,subjects,minutes,dueCount,weakNames){
+  var left=daysLeft-offset,phase=examPhase(left);
+  subjects=(subjects&&subjects.length)?subjects:['数学'];
+  weakNames=weakNames||[];
+  var subj=subjects[offset%subjects.length];
+  var subj2=subjects[(offset+1)%subjects.length];
+  var hasLang=subjects.indexOf('语文')>=0||subjects.indexOf('英语')>=0;
+  var hasMath=subjects.indexOf('数学')>=0;
+  var tasks=[];
+  function reviewTask(){
+    if(offset===0&&dueCount>0)return{title:'复习今日到期的 '+dueCount+' 道错题',
+      detail:'错题本里今天到期的先清掉，考前不再堆。',action:'review',go:'去复习错题'};
+    return{title:'复习错题本',detail:'把还没攻克的错题再做一遍，会了就攻克。',
+      action:'review',go:'去复习错题'};
+  }
+  function memTask(){
+    if(hasLang)return{title:'背诵默写一篇',detail:'古诗、课文或单词，遮挡默写一遍，红字再背。',
+      action:'dict',go:'去背诵默写'};
+    if(hasMath)return{title:'口算一轮 10 题',detail:'保持计算手感，错的进错题本。',
+      action:'oral',go:'去口算'};
+    return{title:'背一遍'+subj+'要点',detail:'把这一科的要点合上书说一遍，说不出的记下来。',
+      action:'path',go:'去学习路径'};
+  }
+  if(phase==='past')return[];
+  if(phase==='today')return[
+    {title:'今天考试，带齐文具和证件',detail:'提前到考场，先做会做的题。',action:'',go:''},
+    {title:'只翻一遍错题',detail:'不做新题，看一眼错题本里攻克过的题。',action:'review',go:'去看错题'}];
+  if(phase==='eve')return[reviewTask(),memTask(),
+    {title:'早点休息',detail:'今晚不做新题，睡好比多做一套题有用。',action:'',go:''}];
+  if(phase==='sprint'){
+    tasks.push({title:'做一套'+subj+'卷子，掐时间',
+      detail:'在典型题型页选卷子整套做，交卷看错在哪。',action:'typical',go:'去做卷子'});
+    tasks.push(reviewTask());
+    tasks.push(memTask());
+    if(subj2!==subj)tasks.push({title:subj2+'典型题型练 3 道',
+      detail:'只练常考题型，不贪多。',action:'typical',go:'去练题型'});
+  }else if(phase==='focus'){
+    var weak=weakNames.length?weakNames[offset%weakNames.length]:'';
+    tasks.push(weak
+      ?{title:'补薄弱点：'+weak,detail:'先在学习路径里把这个知识点学一遍，再做题。',
+        action:'path',go:'去学习路径'}
+      :{title:subj+'专题练习',detail:'在典型题型里挑这一科常考的题型练 3 道。',
+        action:'typical',go:'去练题型'});
+    tasks.push(reviewTask());
+    tasks.push(memTask());
+    if(subj2!==subj)tasks.push({title:'拍一道'+subj2+'作业题',
+      detail:'不会的拍下来，老师讲清再自己做一遍。',action:'photo',go:'拍作业题'});
+  }else{ /* base */
+    tasks.push({title:subj+'知识点过一遍',
+      detail:'在学习路径里顺着链学一个知识点，学完做配套题。',action:'path',go:'去学习路径'});
+    tasks.push({title:subj2+'典型题型练 3 道',detail:'练常考题型，错的收进错题本。',
+      action:'typical',go:'去练题型'});
+    tasks.push(reviewTask());
+    tasks.push(memTask());
+  }
+  var want=minutes<=20?2:(minutes<=40?3:4);
+  return tasks.slice(0,Math.max(2,Math.min(want,tasks.length)));
+}
+/*EXAMPLAN_PURE_END*/
+
+var E=lsGet('usbTutorExamV1',{});
+E.checks=E.checks||{};
+function saveE(){lsSet('usbTutorExamV1',E)}
+function todayStr(){return examDateStr(new Date())}
+function profile(){
+  if(window.__habitAPI&&__habitAPI.profile)return __habitAPI.profile();
+  return{stage:'初中',grade:'八年级',subject:'数学'};
+}
+var STAGE_SUBJECTS={'小学':['语文','数学','英语','科学','道德与法治'],
+  '初中':['语文','数学','英语','物理','化学','生物','历史','地理','道德与法治'],
+  '高中':['语文','数学','英语','物理','化学','生物','历史','地理','政治']};
+function dueCount(){
+  try{if(window.__habitAPI)return __habitAPI.dueMistakes().length}catch(e){}
+  return 0;
+}
+function weakNames(){
+  var D=(window.__brain&&__brain.D)||lsGet('usbTutorBrainV2',{});
+  var mastery=D.mastery||{};
+  return Object.keys(mastery).map(function(k){
+    var m=mastery[k];return{point:k,seen:m.seen||0,ok:m.ok||0,
+      rate:m.seen?m.ok/m.seen:1};
+  }).filter(function(x){return x.seen>=2&&x.rate<0.8})
+    .sort(function(a,b){return a.rate-b.rate}).slice(0,3)
+    .map(function(x){return x.point});
+}
+function defaultType(){
+  var g=profile().grade;
+  if(g==='九年级')return '中考';
+  if(g==='高三')return '高考';
+  return '期末考试';
+}
+var TYPES=['单元测验','期中考试','期末考试','中考','高考'];
+
+/* ---------- 讲题页倒计时卡 ---------- */
+function renderCard(){
+  var card=$('examCard');if(!card)return;
+  var days=E.date?examDaysLeft(todayStr(),E.date):null;
+  var phase=examPhase(days);
+  if(!E.date||phase==='past'){
+    card.innerHTML='<span class="exdays">?<small>天</small></span>'
+      +'<span class="exmain"><span class="extitle">考试倒计时还没设置</span>'
+      +'<span class="exsub" style="display:block">'
+      +(phase==='past'?'上次考试已过，设置下一场考试，每天照计划复习。'
+        :'设置考试日期，每天打开就知道今天复习什么。')
+      +'</span></span>';
+    return;
+  }
+  var tasks=examPlanDay(0,days,E.subjects,E.minutes||40,dueCount(),weakNames());
+  var done=(E.checks[todayStr()]||[]).length;
+  var next=tasks.filter(function(t,i){
+    return (E.checks[todayStr()]||[]).indexOf(i)<0})[0];
+  card.innerHTML='<span class="exdays">'+days+'<small>天后考试</small></span>'
+    +'<span class="exmain"><span class="extitle">'+esc(E.type||'考试')
+    +' · '+esc(EXAM_PHASE_LABEL[phase])+'</span>'
+    +'<span class="exsub" style="display:block">今天已完成 '+done+'/'+tasks.length
+    +' 项'+(next?'，下一项：'+esc(next.title):'，今天的计划全做完了')+'</span></span>';
+}
+function mountCard(){
+  var paper=document.querySelector('.paper');
+  if(paper&&!$('examCard')){
+    var card=document.createElement('button');
+    card.className='examcard';card.id='examCard';card.type='button';
+    var row=$('habitRow');
+    if(row&&row.parentNode===paper)paper.insertBefore(card,row.nextSibling);
+    else paper.appendChild(card);
+    card.onclick=function(){window.showPage('exam-plan')};
+  }
+  renderCard();
+}
+
+/* ---------- 计划页 ---------- */
+var page=document.createElement('main');
+page.id='examPlanPage';page.className='page exampage';
+page.innerHTML='<div class="fuswrap"><button class="fusbtn ghost" id="examBack">← 返回讲题</button>'
+  +'<h2>考试倒计时</h2><div id="examPlanBody"></div></div>';
+document.body.appendChild(page);
+$('examBack').onclick=function(){window.showPage('lecture')};
+
+var draft=null;
+function renderPlan(){
+  var body=$('examPlanBody');if(!body)return;
+  var p=profile();
+  if(!draft){
+    draft={type:E.type||defaultType(),date:E.date||'',
+      subjects:(E.subjects&&E.subjects.length)?E.subjects.slice()
+        :['语文','数学','英语'].filter(function(s){
+          return (STAGE_SUBJECTS[p.stage]||[]).indexOf(s)>=0}),
+      minutes:E.minutes||40};
+    if(draft.subjects.indexOf(p.subject)<0&&
+       (STAGE_SUBJECTS[p.stage]||[]).indexOf(p.subject)>=0)
+      draft.subjects.push(p.subject);
+  }
+  var days=draft.date?examDaysLeft(todayStr(),draft.date):null;
+  var phase=examPhase(days);
+  var html='<div class="fuscard">';
+  var todayHtml='';
+  if(E.date&&phase!=='past'&&draft.date===E.date){
+    html+='<p class="hmsg" style="font-size:20px"><b>'+esc(E.type)+'还有 '+days
+      +' 天</b>（'+esc(E.date)+'）· '+esc(EXAM_PHASE_LABEL[phase])+'</p>';
+  }
+  html+='<div class="exlab">考什么</div><div class="exchips">'
+    +TYPES.map(function(t){return '<button class="exchip'+(t===draft.type?' on':'')
+      +'" data-extype="'+t+'">'+t+'</button>'}).join('')+'</div>'
+    +'<div class="exlab">考试日期</div>'
+    +'<input type="date" id="examDate" value="'+esc(draft.date)+'">'
+    +'<div class="exlab">复习哪几科（点选）</div><div class="exchips">'
+    +(STAGE_SUBJECTS[p.stage]||[]).map(function(s){
+      return '<button class="exchip'+(draft.subjects.indexOf(s)>=0?' on':'')
+        +'" data-exsubj="'+esc(s)+'">'+esc(s)+'</button>'}).join('')+'</div>'
+    +'<div class="exlab">每天复习多久</div><div class="exchips">'
+    +[20,40,60].map(function(m){return '<button class="exchip'
+      +(draft.minutes===m?' on':'')+'" data-exmin="'+m+'">'+m+' 分钟</button>'}).join('')
+    +'</div>'
+    +'<button class="fusbtn" id="examSave">保存，按这个排计划</button>'
+    +(E.date?' <button class="fusbtn ghost" id="examClear">取消考试</button>':'')
+    +'<div id="examMsg"></div></div>';
+
+  if(E.date&&examPhase(examDaysLeft(todayStr(),E.date))!=='past'){
+    var d0=examDaysLeft(todayStr(),E.date);
+    var tasks=examPlanDay(0,d0,E.subjects,E.minutes||40,dueCount(),weakNames());
+    var checks=E.checks[todayStr()]||[];
+    todayHtml+='<div class="fuscard"><p class="hmsg"><b>今天做这些</b>（做完一项点一下方框）</p>'
+      +tasks.map(function(t,i){
+        var done=checks.indexOf(i)>=0;
+        return '<div class="extask'+(done?' done':'')+'">'
+          +'<button class="excheck" data-excheck="'+i+'" aria-label="完成">'
+          +(done?'✓':'')+'</button><div style="flex:1;min-width:0">'
+          +'<div class="extt">'+esc(t.title)+'</div>'
+          +'<div class="extd">'+esc(t.detail)+'</div>'
+          +(t.action?'<button class="exgo" data-exgo="'+t.action+'">'
+            +esc(t.go)+'</button>':'')
+          +'</div></div>'}).join('')
+      +'</div>';
+    /* 后面 6 天预览（不含考试日之后） */
+    var preview='';
+    for(var off=1;off<=6&&off<=d0;off++){
+      var d=new Date();d.setDate(d.getDate()+off);
+      var list=examPlanDay(off,d0,E.subjects,E.minutes||40,0,weakNames());
+      preview+='<div class="exday"><b>'+(d.getMonth()+1)+'月'+d.getDate()+'日'
+        +(off===d0?'（考试日）':' · 还剩 '+(d0-off)+' 天')+'</b><p>'
+        +list.map(function(t){return esc(t.title)}).join('；')+'</p></div>';
+    }
+    if(preview)todayHtml+='<div class="fuscard"><p class="hmsg"><b>后面几天</b></p>'
+      +preview+'</div>';
+  }
+  /* 已设置考试：今天任务排最前，设置表单靠后 */
+  body.innerHTML=todayHtml?todayHtml+html:html;
+
+  body.querySelectorAll('[data-extype]').forEach(function(b){
+    b.onclick=function(){draft.type=b.dataset.extype;renderPlan()}});
+  body.querySelectorAll('[data-exsubj]').forEach(function(b){
+    b.onclick=function(){
+      var s=b.dataset.exsubj,i=draft.subjects.indexOf(s);
+      if(i>=0)draft.subjects.splice(i,1);else draft.subjects.push(s);
+      renderPlan();
+    }});
+  body.querySelectorAll('[data-exmin]').forEach(function(b){
+    b.onclick=function(){draft.minutes=+b.dataset.exmin;renderPlan()}});
+  var dateInp=$('examDate');
+  dateInp.onchange=function(){draft.date=dateInp.value};
+  $('examSave').onclick=function(){
+    draft.date=dateInp.value;
+    var msg=$('examMsg');
+    if(!draft.date){msg.innerHTML='<p class="hmsg">先选考试日期。</p>';return}
+    var dd=examDaysLeft(todayStr(),draft.date);
+    if(dd==null||dd<0){msg.innerHTML='<p class="hmsg">日期选错了，考试日期不能是过去。</p>';return}
+    if(!draft.subjects.length){msg.innerHTML='<p class="hmsg">至少选一科。</p>';return}
+    E.type=draft.type;E.date=draft.date;E.subjects=draft.subjects.slice();
+    E.minutes=draft.minutes;saveE();
+    renderCard();renderPlan();
+    toast('已排好：'+E.type+'还有 '+dd+' 天，今天的计划在下面');
+  };
+  var clear=$('examClear');
+  if(clear)clear.onclick=function(){
+    E={checks:E.checks||{}};saveE();draft=null;renderCard();renderPlan();
+    toast('已取消考试倒计时');
+  };
+  body.querySelectorAll('[data-excheck]').forEach(function(b){
+    b.onclick=function(){
+      var i=+b.dataset.excheck,t=todayStr();
+      E.checks[t]=E.checks[t]||[];
+      var at=E.checks[t].indexOf(i);
+      if(at>=0)E.checks[t].splice(at,1);else E.checks[t].push(i);
+      saveE();renderCard();renderPlan();
+    }});
+  body.querySelectorAll('[data-exgo]').forEach(function(b){
+    b.onclick=function(){
+      var map={review:'habit-review',dict:'habit-dict',oral:'habit-oral',
+        typical:'typical',path:'path',photo:'photo'};
+      var target=map[b.dataset.exgo];
+      if(target)window.showPage(target);
+    }});
+}
+
+var prevShow=window.showPage;
+window.showPage=function(name){
+  if(name==='exam-plan'){
+    document.querySelectorAll('.page').forEach(function(x){
+      x.classList.toggle('active',x.id==='examPlanPage')});
+    document.querySelectorAll('[data-nav]').forEach(function(b){
+      b.classList.toggle('on',b.dataset.nav==='lecture')});
+    window.scrollTo({top:0,behavior:'instant'});
+    try{history.replaceState(null,'','#exam-plan')}catch(e){}
+    draft=null;renderPlan();
+    return;
+  }
+  var r=prevShow?prevShow(name):undefined;
+  if(name==='lecture')mountCard();
+  return r;
+};
+mountCard();
+setInterval(mountCard,2500);
+window.__examPlanAPI={daysLeft:function(){
+    return E.date?examDaysLeft(todayStr(),E.date):null},
+  exam:function(){return E},renderCard:renderCard};
+})();
+</script>
+<!-- EXAMPLAN:END -->
