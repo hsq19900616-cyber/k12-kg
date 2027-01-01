@@ -2,7 +2,7 @@
 // node scripts/expand/selftest_expand.mjs
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
-const HTML = path.join(ROOT, '..', 'your_files', 'U盘AI私教_正式版.html'); const PORT = 9351;
+const HTML = path.join(ROOT, '..', 'your_files', 'AI私教_正式版.html'); const PORT = 9351;
 const SHOT = path.join(ROOT, '..', 'goals', 'u-ai-mvp', 'files');
 function findChrome() { if (process.env.CHROME_BIN) return process.env.CHROME_BIN; const c = path.join(os.homedir(), '.cache', 'ms-playwright'); if (fs.existsSync(c)) for (const d of fs.readdirSync(c).sort().reverse()) for (const r of ['chrome-headless-shell-linux64/chrome-headless-shell', 'chrome-linux/chrome']) { const p = path.join(c, d, r); if (fs.existsSync(p)) return p } return 'chromium' }
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'expand-'));

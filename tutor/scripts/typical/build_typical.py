@@ -13,7 +13,7 @@ from collections import Counter
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 HERE = pathlib.Path(__file__).resolve().parent
-EXP = ROOT.parent / "your_files" / "U盘AI私教_正式版.html"
+EXP = ROOT.parent / "your_files" / "AI私教_正式版.html"
 FILES = ["yu_shu_ying.json", "wu_hua_sheng.json", "di_shi_dao.json", "math_app.json"]
 EXTRA = [ROOT / "scripts" / "typical-extra-a.json", ROOT / "scripts" / "typical-extra-b.json"]
 ADDITIONS = [ROOT / "scripts" / "expand" / "typical-add-humanities.json",
@@ -73,7 +73,7 @@ payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 snippet = template.replace("__TYPICAL_DATA__", payload).strip()
 
 html = EXP.read_text(encoding="utf-8")
-assert "U盘AI私教" in html and "</body>" in html
+assert "AI私教" in html and "</body>" in html
 pattern = re.compile(r"<!-- TYPICAL:START.*?<!-- TYPICAL:END -->", re.S)
 if pattern.search(html):
     html = pattern.sub(lambda _: snippet, html, count=1)

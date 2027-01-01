@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """把正式版单文件同步为 Tauri 桌面前端 src/index.html。
 
-正式版（~/workspace/your_files/U盘AI私教_正式版.html）是界面/功能基准：
+正式版（~/workspace/your_files/AI私教_正式版.html）是界面/功能基准：
 登录邀请码/讲题/拍照语音/逐笔板书/公式深挖/错题本/计划/家长报告/
 好友/激励/难度自适应都在里面。桌面版不另写界面，只注入桌面桥
 （src/desktop-bridge.js：数据存U盘 data/、截屏讲题、批注层、紧急停止）
@@ -14,7 +14,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else (
-    ROOT.parent / "your_files" / "U盘AI私教_正式版.html")
+    ROOT.parent / "your_files" / "AI私教_正式版.html")
 DST = ROOT / "src" / "index.html"
 
 DESKTOP_CSS = """
@@ -36,12 +36,12 @@ body.overlay-mode>*:not(#overlayBoard){display:none!important}
 """
 
 html = SRC.read_text(encoding="utf-8")
-assert "U盘AI私教" in html and "</body>" in html, f"正式版文件不对: {SRC}"
+assert "AI私教" in html and "</body>" in html, f"正式版文件不对: {SRC}"
 for marker in ["拍照", "逐笔", "错题本", "家长报告", "邀请码"]:
     assert marker in html, f"正式版缺少功能标记: {marker}"
 
-html = html.replace("<title>U盘AI私教 · 正式版</title>",
-                    "<title>U盘AI私教</title>", 1)
+html = html.replace("<title>AI私教 · 正式版</title>",
+                    "<title>AI私教</title>", 1)
 html = html.replace("</style>", DESKTOP_CSS + "</style>", 1)
 _idx = html.rfind("</body>")
 html = html[:_idx] + '<script src="desktop-bridge.js"></script>\n' + html[_idx:]

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-U盘AI私教典型题型扩题：人文类（语文44型、英语37型、历史25型、道德与法治28型）
+AI私教典型题型扩题：人文类（语文44型、英语37型、历史25型、道德与法治28型）
 每型新增7题，共938题。全部素材自编：不抄真题原文、不抄教材原文；
 古诗文只用公版名句且材料完整进题干；英语听力/阅读材料完整进题干。
 输出 typical-add-humanities.json，格式 [{subject,type,questions:[{q,options,a,why,board,level}]}]

@@ -1,6 +1,6 @@
-// 把全学科题库嵌入体验版单文件，并接入学习中心（幂等，可重复跑）。
+// 把全学科题库嵌入正式版单文件，并接入学习中心（幂等，可重复跑）。
 //
-//   node scripts/build_experience_content.mjs [体验版html路径]
+//   node scripts/build_experience_content.mjs [正式版html路径]
 //
 // 数据源：src/core/content-index.js（23 科汇总，id 已加科名前缀）。
 // 嵌入格式 CONTENT_COMPACT（元组压缩，约 1.2MB，单文件总大小控制在 2MB 内）：
@@ -10,7 +10,7 @@
 //     探针   [kpIdx, stem, options, answer, note, rootCauseHint, rootKpIdx],
 //     深挖   [origId, title, formula, definition, why, example, misconception, kpIdx|kpIdx[], refsOrigIds[]]]
 // 深挖正文 [[节点id|文字]] 在科内以 origId 引用，解码端 src/study-center.js。
-// 首次运行做结构性接入（学习中心 markup/CSS、首页学段学科联动、
+// 首次运行做结构性接入（学习中心 markup/CSS、档案学段学科联动、
 // 难度/错题钩子暴露、旧单题逻辑让位）；之后重跑只刷新标记间的数据与逻辑。
 
 import fs from 'node:fs';
@@ -22,7 +22,7 @@ import { K12KG_SUPPLEMENT } from '../src/core/k12kg-supplement.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const HTML_PATH = process.argv[2]
-  || path.join(ROOT, '..', 'your_files', 'U盘AI私教_体验版.html');
+  || path.join(ROOT, '..', 'your_files', 'AI私教_正式版.html');
 
 const report = validateContent();
 if (!report.ok) {
@@ -136,7 +136,6 @@ const studyHtml = `
   <div>
    <h3 style="margin-bottom:10px">教材目录（年级 · 单元 · 知识点）</h3>
    <div id="units"></div>
-   <button class="reportbtn" id="diagBtn">开始入学诊断测评</button>
   </div>
   <div>
    <h3 style="margin-bottom:10px">知识点讲解</h3>
@@ -147,13 +146,6 @@ const studyHtml = `
    <div class="rootcause" id="rootcause"></div>
    <div class="deepbox" id="deepBox"></div>
   </div>
- </div>
- <div id="report" style="display:none">
-  <h3 style="margin:20px 0 4px">测评报告 · 薄弱环节分析</h3>
-  <div class="sub" id="reportSub"></div>
-  <div class="heat" id="heat"></div>
-  <div class="rank" id="rank"></div>
-  <div class="plan" id="plan"></div>
  </div>
 `;
 if (html.includes('<!--STUDY_HTML_START-->')) {
@@ -177,16 +169,16 @@ if (html.includes('//STUDY_JS_START')) {
   html = html.slice(0, a) + '//STUDY_JS_START' + studyBlock + '//STUDY_JS_END\n\n' + html.slice(b);
 }
 
-// ---------- 4. 首页学段/年级/科目联动到全学科 ----------
+// ---------- 4. 档案学段/年级/科目联动到全学科 ----------
 patchOnce(
-  '<select id="homeStage"><option>小学</option><option selected>初中</option><option>高中</option></select>',
-  '<select id="homeStage"><option>小学</option><option selected>初中</option><option>高中</option><option>奥数</option></select>',
-  'homeStage 奥数', '<option>奥数</option></select>');
+  '<select id="profileStage"><option>小学</option><option selected>初中</option><option>高中</option></select>',
+  '<select id="profileStage"><option>小学</option><option selected>初中</option><option>高中</option><option>奥数</option></select>',
+  'profileStage 奥数', '<option>奥数</option>');
 patchOnce(
   '<option>奥数</option></select>',
   '<option>奥数</option><option>编程</option></select>',
-  'homeStage 编程', '<option>编程</option></select>');
-// 首页简化版已无「教材练习」入口文案时跳过（学习中心仍在，入口为继续学习/更多功能）。
+  'profileStage 编程', '<option>编程</option></select>');
+// 界面已无「教材练习」入口文案时跳过（学习中心仍在，入口为继续学习/更多功能）。
 if (html.includes('<b>教材练习</b><span>按教材单元目录练习</span>')) {
   patchOnce('<b>教材练习</b><span>按教材单元目录练习</span>',
     '<b>教材练习</b><span>全学科目录 · 每知识点 5 题 · 答错刨根问底</span>',
@@ -194,10 +186,10 @@ if (html.includes('<b>教材练习</b><span>按教材单元目录练习</span>')
 }
 
 if (!html.includes('__studyAPI.gradesOf')) {
-  const a = html.indexOf("const stageSel=document.getElementById('homeStage')");
+  const a = html.indexOf("const stageSel=document.getElementById('profileStage')");
   const b = html.indexOf('stageSel.onchange', a);
-  if (a < 0 || b < 0) throw new Error('找不到首页同步代码');
-  const sync = `const stageSel=document.getElementById('homeStage'),gradeSel=document.getElementById('homeGrade'),subjSel=document.getElementById('homeSubject');
+  if (a < 0 || b < 0) throw new Error('找不到档案同步代码');
+  const sync = `const stageSel=document.getElementById('profileStage'),gradeSel=document.getElementById('profileGrade'),subjSel=document.getElementById('profileSubject');
  function fillGrades(){
    const grades=window.__studyAPI?__studyAPI.gradesOf(stageSel.value):[];
    const curG=gradeSel.value;
@@ -208,7 +200,7 @@ if (!html.includes('__studyAPI.gradesOf')) {
    subjSel.innerHTML=subjects.map(s=>'<option>'+s+'</option>').join('');
    subjSel.value=subjects.includes(curS)?curS:(subjects[0]||'');
  }
- function syncHome(){
+ function syncProfileSelection(){
    fillGrades();
    curStage=stageSel.value;curSubj=subjSel.value;curGrade=gradeSel.value||'全部年级';curKpIdx=-1;answered=false;renderStudy();
    document.getElementById('mineStage').textContent=stageSel.value+' · '+gradeSel.value+' · '+subjSel.value;
@@ -240,4 +232,4 @@ fs.writeFileSync(HTML_PATH, html);
 console.log(`题库校验通过：${CONTENT_TOTALS.subjects} 科 / ${CONTENT_TOTALS.knowledgePoints} 知识点 / ` +
   `${CONTENT_TOTALS.questions} 题 / ${CONTENT_TOTALS.probes} 探针 / ${CONTENT_TOTALS.deepdiveNodes} 深挖`);
 console.log(`压缩数据 ${Buffer.byteLength(compactJson)} 字节 + 字符串表 ${stringTable.length} 条 ` +
-  `${Buffer.byteLength(stringsJson)} 字节；体验版 ${origBytes} -> ${Buffer.byteLength(html)} 字节 -> ${HTML_PATH}`);
+  `${Buffer.byteLength(stringsJson)} 字节；正式版 ${origBytes} -> ${Buffer.byteLength(html)} 字节 -> ${HTML_PATH}`);

@@ -1,4 +1,4 @@
-// 自有服务器中转：U盘/体验版程序 -> 本服务 -> 模型厂商。
+// 自有服务器中转：AI私教程序 -> 本服务 -> 模型厂商。免费使用，凭邀请码注册，一人一码。
 // 多模型自动切换：免费优先（Gemini -> 豆包 -> 通义 -> 百度 -> 腾讯 ->
 // Groq -> SambaNova -> 魔搭 -> OpenRouter -> NVIDIA -> Cohere -> 智谱 ->
 // Cerebras试用 -> Cloudflare -> HuggingFace -> 硅基流动），全部免费的限流/
@@ -15,10 +15,12 @@
 //                         -> {token, user:{username,stage,grade}, quota}
 //   POST /auth/login      {username, password} -> {token, user, quota}
 //   GET  /me              (Bearer token) -> {user, quota, used, quotaInfo, usage}
-//   GET  /payment/info    -> 套餐与微信/支付宝收款码配置（未配置明示占位）
-//   POST /payment/order   (Bearer token) {planId} -> 待人工确认订单（不假装支付成功）
+//   GET  /payment/info    -> 免费说明（不收费、无套餐无收款码）
+//   POST /admin/invites/generate (x-admin-token) {count,quota?,days?}
+//                         -> 批量生成一次性邀请码（一人一码，明文只回这一次）
+//   GET  /admin/invites/status (x-admin-token) -> 邀请码总数/已用/未用（不回码）
 //   POST /quota/redeem    (Bearer token) {code} -> 兑换码加额度/延到期
-//   POST /admin/grant     (x-admin-token) {username, quota, days} -> 人工收款后开通
+//   POST /admin/grant     (x-admin-token) {username, quota, days} -> 人工补额度（免费）
 //   POST /admin/order/confirm (x-admin-token) {orderId} -> 确认订单并发额度
 //   POST /pair/create     (Bearer token) -> {pairId, code, uploadPath, expiresAt, ttlSec}
 //                         通用扫码传题：电脑生成一次性配对码（默认5分钟过期），
@@ -115,7 +117,7 @@
 //                     并明示回退本地语音，不假装云端朗读）
 //   SPEECHIFY_VOICE_ID 默认 tinglan（听澜，用户已确认）
 //   SPEECHIFY_MODEL   默认 simba-3.5
-//   INVITE_CODES      注册邀请码，逗号分隔；可带额度/天数：CODE:500:90
+//   ADMIN_TOKEN        管理员口令（生成一人一码邀请码/补额度）；旧 INVITE_CODES 已作废忽略
 //                     （500轮、90天到期），不带则用 INITIAL_QUOTA/QUOTA_DAYS。
 //                     未设置时仅本地演示用 AI2026，生产必须设置自己的邀请码。
 //   INITIAL_QUOTA     每用户初始额度（轮），默认 100；每轮成功讲题扣 1，
@@ -1239,11 +1241,16 @@ function findCode(code, entries) {
   }
   return null;
 }
-export const PAYMENT_PLANS = [
-  { id: 'trial', name: '体验包', quota: 100, days: 30, priceText: '价格待老师确认' },
-  { id: 'month', name: '月卡', quota: 500, days: 30, priceText: '价格待老师确认' },
-  { id: 'term', name: '学期卡', quota: 2000, days: 180, priceText: '价格待老师确认' },
-];
+// 免费使用：无套餐、无价格、无收款。保留导出名兼容旧引用，恒为空。
+export const PAYMENT_PLANS = [];
+/** 一次性邀请码生成：AI-XXXX-XXXX-XXXX，去掉易混字符。 */
+export function generateInviteCode(randomBytes = crypto.randomBytes) {
+  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const bytes = randomBytes(12);
+  const chars = [...bytes].map((b) => alphabet[b % alphabet.length]);
+  return `AI-${chars.slice(0, 4).join('')}-${chars.slice(4, 8).join('')}-${chars.slice(8, 12).join('')}`;
+}
+export const inviteHash = (code) => hashToken(String(code ?? '').trim().toLowerCase());
 export function quotaInfo(user, now = Date.now()) {
   const expiresAt = Number(user.expiresAt) || 0;
   const daysLeft = expiresAt ? Math.ceil((expiresAt - now) / 86400000) : null;
@@ -1367,7 +1374,7 @@ export function fillKeyPageHtml() {
   return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>填 API · U盘AI私教</title>
+<title>填 API · AI私教</title>
 <style>
 body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#F6F3EC;color:#1C2A26}
 .wrap{max-width:520px;margin:0 auto;padding:22px 18px 40px}
@@ -1438,9 +1445,10 @@ function readDataJsonFile(file) {
   data.users ??= {};
   data.tokens ??= {};
   data.orders ??= {};
+  data.invites ??= {};
   if (typeof data.users !== 'object' || typeof data.tokens !== 'object'
-    || typeof data.orders !== 'object') {
-    throw new Error(`数据文件 users/tokens/orders 应为对象：${file}`);
+    || typeof data.orders !== 'object' || typeof data.invites !== 'object') {
+    throw new Error(`数据文件 users/tokens/orders/invites 应为对象：${file}`);
   }
   return data;
 }
@@ -1472,6 +1480,12 @@ function openSqlite(dataFile) {
                expires_at INTEGER NOT NULL DEFAULT 0);
              CREATE TABLE IF NOT EXISTS meta (
                key TEXT PRIMARY KEY, value TEXT NOT NULL);
+             CREATE TABLE IF NOT EXISTS invites (
+               code_hash TEXT PRIMARY KEY, quota INTEGER NOT NULL DEFAULT 0,
+               days INTEGER NOT NULL DEFAULT 0,
+               created_at INTEGER NOT NULL DEFAULT 0,
+               used_by TEXT NOT NULL DEFAULT '',
+               used_at INTEGER NOT NULL DEFAULT 0);
              CREATE TABLE IF NOT EXISTS orders (
                id TEXT PRIMARY KEY, username TEXT NOT NULL, plan_id TEXT NOT NULL,
                quota INTEGER NOT NULL DEFAULT 0, days INTEGER NOT NULL DEFAULT 0,
@@ -1501,7 +1515,7 @@ function openSqlite(dataFile) {
 }
 
 function loadSqliteData(db) {
-  const data = { users: {}, tokens: {}, orders: {} };
+  const data = { users: {}, tokens: {}, orders: {}, invites: {} };
   for (const r of db.prepare('SELECT * FROM users').all()) {
     let redeemed = [];
     try { redeemed = JSON.parse(r.redeemed_json || '[]'); } catch { redeemed = []; }
@@ -1528,6 +1542,14 @@ function loadSqliteData(db) {
       };
     }
   } catch { /* 旧库无 orders 表时 openSqlite 已建，忽略 */ }
+  try {
+    for (const r of db.prepare('SELECT * FROM invites').all()) {
+      data.invites[r.code_hash] = {
+        quota: r.quota, days: r.days, createdAt: r.created_at,
+        usedBy: r.used_by || '', usedAt: r.used_at || 0,
+      };
+    }
+  } catch { /* 旧库无 invites 表时 openSqlite 已建，忽略 */ }
   for (const r of db.prepare('SELECT * FROM tokens').all()) {
     data.tokens[r.token_hash] = {
       username: r.username, createdAt: r.created_at, expiresAt: r.expires_at,
@@ -1547,9 +1569,12 @@ function saveSqliteData(db, data) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
   const insToken = db.prepare(`INSERT INTO tokens
     (token_hash, username, created_at, expires_at) VALUES (?, ?, ?, ?)`);
+  const insInvite = db.prepare(`INSERT INTO invites
+    (code_hash, quota, days, created_at, used_by, used_at)
+    VALUES (?, ?, ?, ?, ?, ?)`);
   db.exec('BEGIN IMMEDIATE');
   try {
-    db.exec('DELETE FROM tokens; DELETE FROM orders; DELETE FROM users;');
+    db.exec('DELETE FROM tokens; DELETE FROM orders; DELETE FROM invites; DELETE FROM users;');
     for (const u of Object.values(data.users)) {
       insUser.run(u.username, u.stage ?? '', u.grade ?? '', u.passwordHash,
         Math.trunc(u.quota) || 0, Math.trunc(u.used) || 0, Math.trunc(u.createdAt) || 0,
@@ -1563,6 +1588,10 @@ function saveSqliteData(db, data) {
       insOrder.run(o.id, o.username, o.planId, Math.trunc(o.quota) || 0,
         Math.trunc(o.days) || 0, o.status ?? 'pending_manual',
         Math.trunc(o.createdAt) || 0, Math.trunc(o.confirmedAt) || 0);
+    }
+    for (const [hash, iv] of Object.entries(data.invites ?? {})) {
+      insInvite.run(hash, Math.trunc(iv.quota) || 0, Math.trunc(iv.days) || 0,
+        Math.trunc(iv.createdAt) || 0, iv.usedBy ?? '', Math.trunc(iv.usedAt) || 0);
     }
     for (const [hash, t] of Object.entries(data.tokens)) {
       insToken.run(hash, t.username, Math.trunc(t.createdAt) || 0, Math.trunc(t.expiresAt) || 0);
@@ -1614,7 +1643,7 @@ function createStore(dataFile, opts = {}) {
   if (!dataFile) {
     // 纯内存（本地演示/旧测试兼容模式）：深度检查会如实报不可持久化
     return {
-      data: { users: {}, tokens: {}, orders: {} }, save: () => {}, backend: 'memory',
+      data: { users: {}, tokens: {}, orders: {}, invites: {} }, save: () => {}, backend: 'memory',
       health: () => ({ backend: 'memory', writable: false, integrity: false }),
       close: () => {},
     };
@@ -1656,7 +1685,7 @@ function createStore(dataFile, opts = {}) {
   }
 
   // JSON 后端
-  let data = { users: {}, tokens: {}, orders: {} };
+  let data = { users: {}, tokens: {}, orders: {}, invites: {} };
   if (fs.existsSync(dataFile)) data = readDataJsonFile(dataFile);
   const save = () => {
     fs.mkdirSync(path.dirname(dataFile), { recursive: true });
@@ -1739,7 +1768,7 @@ export const normalizePairCode = (c) => String(c ?? '').toUpperCase().replace(/[
 export function uploadPageHtml() {
   return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>拍照传题 · U盘AI私教</title>
+<title>拍照传题 · AI私教</title>
 <style>
 body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#F6F3EC;color:#1C2A26}
 .wrap{max-width:560px;margin:0 auto;padding:22px 18px 40px}
@@ -1900,20 +1929,18 @@ export function createRelayServer(opts = {}) {
     ?? process.env.SPEECHIFY_VOICE_ID ?? SPEECHIFY_VOICE_ID;
   const speechifyModel = opts.speechifyModel
     ?? process.env.SPEECHIFY_MODEL ?? SPEECHIFY_MODEL;
-  const inviteEntries = parseCodedQuota(opts.inviteCodes ?? process.env.INVITE_CODES);
+  // 一人一码：只认老师批量生成的一次性邀请码。旧共用邀请码（环境变量
+  // INVITE_CODES）已作废、永不接受；opts.inviteCodes 仅作测试/本地种子，
+  // 每条也是一次性码。已用旧码注册的账号保留，登录不受影响。
+  const inviteEntries = parseCodedQuota(opts.inviteCodes ?? '');
   const inviteCodes = inviteEntries.map((e) => e.code);
   const redeemEntries = parseCodedQuota(opts.redeemCodes ?? process.env.REDEEM_CODES ?? '');
   const adminToken = opts.adminToken ?? process.env.ADMIN_TOKEN ?? '';
+  // 免费使用：不收费、无套餐、无收款码。只凭邀请码注册（一人一码）。
   const paymentInfo = {
-    plans: PAYMENT_PLANS,
-    wechatQrUrl: opts.wechatQrUrl ?? process.env.PAYMENT_WECHAT_QR_URL ?? '',
-    alipayQrUrl: opts.alipayQrUrl ?? process.env.PAYMENT_ALIPAY_QR_URL ?? '',
-    contact: opts.paymentContact ?? process.env.PAYMENT_CONTACT ?? '',
+    free: true, plans: [], configured: false,
+    notice: 'AI私教免费使用，不收费。凭老师发的邀请码注册，一人一码；额度用完联系老师补，不要向任何人付款。',
   };
-  paymentInfo.configured = Boolean(paymentInfo.wechatQrUrl || paymentInfo.alipayQrUrl);
-  paymentInfo.notice = paymentInfo.configured
-    ? '扫码付款后请联系老师确认开通；付款不会自动到账，老师确认后额度才增加。'
-    : '收款码占位：微信/支付宝收款尚未开通，请联系老师开通额度，不要向任何陌生二维码付款。';
   const envQuota = Number(process.env.INITIAL_QUOTA);
   const initialQuota = opts.initialQuota
     ?? (process.env.INITIAL_QUOTA && Number.isFinite(envQuota)
@@ -1931,6 +1958,14 @@ export function createRelayServer(opts = {}) {
   const store = createStore(opts.dataFile, {
     backend: opts.dataBackend, importJsonFile: opts.importJsonFile,
   });
+  store.data.invites ??= {};
+  for (const e of inviteEntries) {
+    const h = inviteHash(e.code);
+    if (!store.data.invites[h]) {
+      store.data.invites[h] = { quota: e.quota ?? 0, days: e.days ?? 0,
+        createdAt: Date.now(), usedBy: '', usedAt: 0 };
+    }
+  }
   const startedAt = Date.now();
   const pending = new Map(); // username -> 在途讲题数，防并发透支额度
   const pairTtlMs = opts.pairTtlMs ?? (Number(process.env.PAIR_TTL_SEC) || 300) * 1000;
@@ -2111,7 +2146,7 @@ export function createRelayServer(opts = {}) {
       modelProviders: router.status(),
       ttsConfigured: Boolean(speechifyApiKey || speechifyFetchImpl),
       ttsVoice: speechifyVoiceId,
-      demoInviteCode: inviteCodes.some((c) => c.trim().toLowerCase() === DEMO_INVITE_CODE.toLowerCase()),
+      demoInviteCode: false, oneTimeInvites: true,
       requireAuth,
       trustProxy,
     };
@@ -2220,20 +2255,29 @@ export function createRelayServer(opts = {}) {
         if (typeof password !== 'string' || password.length < 6 || password.length > 128) {
           return fail(400, '密码需为 6-128 位');
         }
-        const invite = findCode(inviteCode, inviteEntries);
-        if (!invite) return fail(403, '邀请码不正确');
         const name = username.trim();
         if (Object.keys(store.data.users).some(
           (k) => k.toLowerCase() === name.toLowerCase())) {
           return fail(409, '用户名已被注册');
         }
-        const inviteMark = hashToken(String(invite.code).toLowerCase());
-        const inviteMaxUses = Math.max(0,
-          Number(opts.inviteMaxUses ?? process.env.INVITE_MAX_USES) || 0);
-        if (inviteMaxUses > 0 && Object.values(store.data.users)
-          .filter((u) => u.inviteMark === inviteMark).length >= inviteMaxUses) {
-          return fail(403, '这个邀请码已达到使用上限，请联系老师发新码');
+        // 一人一码：优先认老师批量生成的一次性邀请码，用过即失效绑定账号。
+        store.data.invites ??= {};
+        const genHash = typeof inviteCode === 'string' && inviteCode.trim()
+          ? inviteHash(inviteCode) : '';
+        const genInvite = genHash ? store.data.invites[genHash] : null;
+        let invite = null;
+        let consumeGen = null;
+        if (genInvite) {
+          if (genInvite.usedBy) {
+            return fail(403, '这个邀请码已被使用（一人一码），请联系老师发新码');
+          }
+          invite = { code: String(inviteCode).trim(),
+            quota: genInvite.quota || null, days: genInvite.days || null };
+          consumeGen = genInvite;
+        } else {
+          return fail(403, '邀请码不正确或已作废，请填老师发的一人一码新邀请码');
         }
+        const inviteMark = hashToken(String(invite.code).toLowerCase());
         const q0 = invite.quota ?? initialQuota;
         const d0 = invite.days ?? initialDays;
         const user = {
@@ -2247,10 +2291,12 @@ export function createRelayServer(opts = {}) {
           inviteMark, lastUsedAt: 0, redeemed: [],
         };
         store.data.users[name] = user;
+        if (consumeGen) { consumeGen.usedBy = name; consumeGen.usedAt = Date.now(); }
         const token = issueToken(user);
         try { store.save(); } catch {
           delete store.data.users[name];
           delete store.data.tokens[hashToken(token)];
+          if (consumeGen) { consumeGen.usedBy = ''; consumeGen.usedAt = 0; }
           return fail(500, '服务器保存失败，请稍后再试');
         }
         return send(200, { token, user: publicUser(user), quota: user.quota, quotaInfo: quotaInfo(user) });
@@ -2293,37 +2339,9 @@ export function createRelayServer(opts = {}) {
       }
 
       if (req.method === 'POST' && pathname === '/payment/order') {
-        const user = authenticate(req);
-        if (!user) return fail(401, '请先登录');
-        const retry = rateLimited(`order:${user.username}`, 10);
-        if (retry) return fail(429, '请求过于频繁，请稍后再试', { 'Retry-After': String(retry) });
-        const { planId } = await readJson(req);
-        const plan = PAYMENT_PLANS.find((x) => x.id === planId);
-        if (!plan) return fail(400, '套餐不存在');
-        store.data.orders ??= {};
-        const pendingOrder = Object.values(store.data.orders).find((o) =>
-          o.username === user.username && o.planId === plan.id
-          && o.status === 'pending_manual');
-        if (pendingOrder) {
-          return send(200, { order: pendingOrder, payment: paymentInfo,
-            notice: '你已有待确认订单（同套餐），不用重复下单：付款后联系老师确认。' });
-        }
-        const order = {
-          id: `ord_${crypto.randomBytes(8).toString('hex')}`,
-          username: user.username, planId: plan.id, quota: plan.quota,
-          days: plan.days, status: 'pending_manual', createdAt: Date.now(), confirmedAt: 0,
-        };
-        store.data.orders[order.id] = order;
-        try { store.save(); } catch {
-          delete store.data.orders[order.id];
-          return fail(500, '服务器保存失败，请稍后再试');
-        }
-        return send(200, {
-          order, payment: paymentInfo,
-          notice: paymentInfo.configured
-            ? '订单已创建（待老师确认）：扫码付款后联系老师，确认后额度才增加。'
-            : '订单已创建（待老师确认）：收款码尚未开通，请联系老师开通，不要向陌生二维码付款。',
-        });
+        // 免费使用：没有套餐和订单，不收费。
+        return send(200, { free: true, payment: paymentInfo,
+          notice: 'AI私教免费使用，不用购买。凭邀请码注册，一人一码。' });
       }
 
       if (req.method === 'POST' && pathname === '/quota/redeem') {
@@ -2344,6 +2362,45 @@ export function createRelayServer(opts = {}) {
         user.redeemed.push(mark);
         try { store.save(); } catch { return fail(500, '服务器保存失败，请稍后再试'); }
         return send(200, { ok: true, quota: user.quota, quotaInfo: info });
+      }
+
+      if ((req.method === 'POST' && pathname === '/admin/invites/generate')
+        || (req.method === 'GET' && pathname === '/admin/invites/status')) {
+        const retry = rateLimited(`admin:${ip}`, 10);
+        if (retry) return fail(429, '请求过于频繁，请稍后再试', { 'Retry-After': String(retry) });
+        if (!adminToken) return fail(503, '服务器未配置 ADMIN_TOKEN，邀请码生成未启用');
+        const given = Buffer.from(String(req.headers['x-admin-token'] ?? ''));
+        const want = Buffer.from(adminToken);
+        if (given.length !== want.length || !crypto.timingSafeEqual(given, want)) {
+          return fail(403, '管理员令牌不正确');
+        }
+        store.data.invites ??= {};
+        if (pathname === '/admin/invites/status') {
+          const all = Object.values(store.data.invites);
+          return send(200, { total: all.length,
+            used: all.filter((x) => x.usedBy).length,
+            unused: all.filter((x) => !x.usedBy).length });
+        }
+        const body = await readJson(req);
+        const count = Math.max(1, Math.min(500, Math.floor(Number(body.count) || 0)));
+        if (!Number(body.count)) return fail(400, 'count 需为 1-500');
+        const quota = Math.max(0, Math.floor(Number(body.quota ?? 2000)) || 0);
+        const days = Math.max(0, Math.floor(Number(body.days ?? 180)) || 0);
+        const codes = [];
+        for (let i = 0; i < count; i++) {
+          let code = generateInviteCode();
+          while (store.data.invites[inviteHash(code)]) code = generateInviteCode();
+          store.data.invites[inviteHash(code)] = {
+            quota, days, createdAt: Date.now(), usedBy: '', usedAt: 0 };
+          codes.push(code);
+        }
+        try { store.save(); } catch {
+          for (const c of codes) delete store.data.invites[inviteHash(c)];
+          return fail(500, '服务器保存失败，邀请码未生成');
+        }
+        // 明文只在这一次响应里出现；服务器只存哈希。
+        return send(200, { codes, count: codes.length, quota, days,
+          notice: '一人一码，用过即失效。清单只发给对应学生，不要公开。' });
       }
 
       if (req.method === 'POST' && (pathname === '/admin/grant' || pathname === '/admin/order/confirm')) {
@@ -2871,8 +2928,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const host = process.env.HOST || undefined; // VPS 经 Caddy 时设 127.0.0.1
   const dataFile = process.env.DATA_FILE
     || path.join(path.dirname(fileURLToPath(import.meta.url)), 'data.json');
-  if (process.env.INVITE_CODES === undefined) {
-    console.warn('警告：未设置 INVITE_CODES，正在使用本地演示邀请码，生产环境必须设置 INVITE_CODES');
+  if (process.env.INVITE_CODES !== undefined) {
+    console.warn('提示：旧共用邀请码 INVITE_CODES 已作废并被忽略；新学生一律一人一码，'
+      + '用管理员口令批量生成（POST /admin/invites/generate）');
+  }
+  if (!process.env.ADMIN_TOKEN) {
+    console.warn('警告：未设置 ADMIN_TOKEN，无法生成一人一码邀请码，新学生将无法注册');
   }
   const bootProviders = buildModelProviders({});
   const bootConfigured = bootProviders.filter((pr) => pr.configured);

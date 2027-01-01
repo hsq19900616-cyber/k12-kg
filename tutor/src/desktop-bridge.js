@@ -1,4 +1,4 @@
-// U盘AI私教 · 桌面桥（Tauri 版专用，浏览器打开时自动 inert）
+// AI私教 · 桌面桥（Tauri 版专用，浏览器打开时自动 inert）
 //
 // 体验版单文件是界面/功能基准；桌面版由 scripts/sync_experience.py 把体验版
 // 同步为 src/index.html 并注入本文件。本桥负责三件事：
@@ -145,7 +145,7 @@
     document.getElementById('deskOverlay').onclick = function () {
       // 把当前板书/讲解文字发到批注层逐字书写
       var lines = [];
-      document.querySelectorAll('#boardText, .say, #say').forEach(function (el) {
+      document.querySelectorAll('#boardText, #boardStepNote').forEach(function (el) {
         var t = (el.textContent || '').trim();
         if (t) lines.push(t.slice(0, 60));
       });
@@ -167,7 +167,7 @@
     });
 
     invoke('get_data_dir').then(function (dir) {
-      say('数据存U盘 data/');
+      say('数据存本机 data/');
     }).catch(function (e) { say('数据目录不可用：' + e); });
   });
 })();

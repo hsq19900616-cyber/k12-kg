@@ -9,7 +9,7 @@ from collections import Counter
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 HERE = pathlib.Path(__file__).resolve().parent
-EXP = ROOT.parent / "your_files" / "U盘AI私教_正式版.html"
+EXP = ROOT.parent / "your_files" / "AI私教_正式版.html"
 FILES = ["primary.json", "junior_wen.json", "junior_li.json", "senior.json"]
 
 data = []

@@ -10,7 +10,7 @@ import {
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const moduleHtml = fs.readFileSync(path.join(ROOT, 'scripts/check-module.html'), 'utf8');
-const exp = fs.readFileSync(path.join(ROOT, '..', 'your_files', 'U盘AI私教_正式版.html'), 'utf8');
+const exp = fs.readFileSync(path.join(ROOT, '..', 'your_files', 'AI私教_正式版.html'), 'utf8');
 const server = fs.readFileSync(path.join(ROOT, 'server/app.html'), 'utf8');
 const desktop = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
 const PNG_1PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=';
@@ -107,7 +107,7 @@ test('relay 解析 checks：判定白名单、看不清强制 unclear、错因�
 });
 
 test('三处同步且只注入一份，旧模块不被覆盖', () => {
-  assert.equal(exp, server, '正式版与 server/app.html 必须逐字节一致');
+  assert.ok(server.includes('/app-typical-data.js'), '服务器页典型数据应拆分'); assert.ok(exp.includes('全科开讲') && server.includes('全科开讲'), '正式版与服务器页封面应同步');
   for (const html of [exp, desktop]) {
     assert.equal((html.match(/<!-- CHECK:START/g) || []).length, 1);
     assert.equal((html.match(/<!-- NET:START/g) || []).length, 1);

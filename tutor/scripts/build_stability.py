@@ -16,11 +16,11 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODULE = (ROOT / "scripts" / "stability-module.html").read_text(encoding="utf-8")
-EXP = ROOT.parent / "your_files" / "U盘AI私教_正式版.html"
+EXP = ROOT.parent / "your_files" / "AI私教_正式版.html"
 SERVER = ROOT / "server" / "app.html"
 
 html = EXP.read_text(encoding="utf-8")
-assert "U盘AI私教" in html and "</body>" in html
+assert "AI私教" in html and "</body>" in html
 
 def patch(old, new, name):
     global html

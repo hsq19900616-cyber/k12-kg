@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const HTML = process.argv[2] || path.join(ROOT, '..', 'your_files', 'U盘AI私教_正式版.html');
+const HTML = process.argv[2] || path.join(ROOT, '..', 'your_files', 'AI私教_正式版.html');
 const PORT = 9333;
 
 function findChrome() {

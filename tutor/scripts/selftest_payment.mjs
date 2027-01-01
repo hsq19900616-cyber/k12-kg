@@ -1,11 +1,11 @@
-// 支付/额度真点自测：起本地 relay + 无头 Chromium 打开体验版，
+// 支付/额度真点自测：起本地 relay + 无头 Chromium 打开正式版，
 // 注册后把 base/token 写入 localStorage，点「我的」核对额度卡/占位/兑换/订单。
 import { spawn } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRelayServer } from '../server/relay.mjs';
 const ROOT=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const HTML=process.argv[2]||path.join(ROOT,'..','your_files','U盘AI私教_体验版.html');
+const HTML=process.argv[2]||path.join(ROOT,'..','your_files','AI私教_正式版.html');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tutor-pay-ui-'));
 const relay=createRelayServer({dataFile:path.join(dir,'data.db'),inviteCodes:'INV500:500:90',redeemCodes:'REDEEM1:100:30',
   fetchImpl:async()=>({ok:true,json:async()=>({choices:[{message:{content:'{"say":"想想","boardCommands":[],"nodeRefs":[],"expectAnswer":true,"done":false}'}}]})})});

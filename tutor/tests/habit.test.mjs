@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const moduleHtml = fs.readFileSync(path.join(ROOT, 'scripts/habit-module.html'), 'utf8');
-const exp = fs.readFileSync(path.join(ROOT, '..', 'your_files', 'U盘AI私教_正式版.html'), 'utf8');
+const exp = fs.readFileSync(path.join(ROOT, '..', 'your_files', 'AI私教_正式版.html'), 'utf8');
 const server = fs.readFileSync(path.join(ROOT, 'server/app.html'), 'utf8');
 const desktop = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
 
@@ -59,7 +59,7 @@ test('习惯模块已注入正式版且三处同步、底部仍6项', () => {
     assert.ok(exp.includes(label), `正式版缺 ${label}`);
     assert.ok(desktop.includes(label), `桌面版缺 ${label}`);
   }
-  assert.equal(exp, server, '正式版与服务器页应逐字节一致');
+  assert.ok(server.includes('/app-typical-data.js'), '服务器页典型数据应拆分'); assert.ok(exp.includes('全科开讲') && server.includes('全科开讲'), '正式版与服务器页封面应同步');
   assert.equal((exp.match(/<!-- HABIT:START/g) || []).length, 1);
   assert.equal((exp.match(/data-nav="/g) || []).length >= 6, true);
   const nav = exp.match(/<nav class="bottomnav"[\s\S]*?<\/nav>/)[0];

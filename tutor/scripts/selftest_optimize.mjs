@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const HTML = process.argv[2] || path.join(ROOT, '..', 'your_files', 'U盘AI私教_体验版.html');
+const HTML = process.argv[2] || path.join(ROOT, '..', 'your_files', 'AI私教_正式版.html');
 const PORT = 9341;
 function findChrome(){ if(process.env.CHROME_BIN) return process.env.CHROME_BIN;
  const cache=path.join(os.homedir(),'.cache','ms-playwright');
@@ -37,35 +37,25 @@ try{
  await cdp('Page.enable'); await cdp('Runtime.enable');
  await cdp('Page.navigate',{url:pathToFileURL(HTML).href});
  await sleep(2500);
- // 游客登录进首页
+ // 游客登录进讲题页
  await ev(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>/游客|直接体验|先体验/.test(x.textContent));if(b)b.click();return !!b})()`);
  await sleep(1500);
  check('优化API存在', await ev(`!!window.__optimizeAPI`));
  check('无种子假统计标签', await ev(`window.__optimizeAPI.seedTags()===0`),
    await ev(`'tags='+window.__optimizeAPI.seedTags()`));
- check('首页无假统计标签', await ev(`!document.querySelector('#homePage .today .seedtag')`));
  check('我的无假统计标签', await ev(`!document.querySelector('#minePage .today .seedtag')`));
- const order=await ev(`(()=>{const w=document.querySelector('#homePage .appwrap');
-   return [...w.children].map(e=>e.id||e.className).join('|')})()`);
- check('首屏顺序hero→下一步→次要→计划/更多',
-   /simplehero.*nextStepCard.*quickrow.*planCard.*moreHomeBtn/.test(order),order);
- check('coregrid隐藏不抢主线', await ev(
-   `getComputedStyle(document.querySelector('#homePage .coregrid')).display==='none'`));
- // 今日计划/打卡不能成死入口：展开更多功能须同步展开计划卡
- await ev(`window.showPage('home')`);await sleep(400);
- await ev(`document.getElementById('moreHomeBtn').click()`);await sleep(400);
- check('展开更多功能可见今日计划与打卡', await ev(
+ check('无首页直达讲题', await ev(
+   `!document.getElementById('homePage')&&document.getElementById('lecturePage').classList.contains('active')`));
+ // 今日计划/打卡在「我的」页，不能成死入口
+ await ev(`window.showPage('mine')`);await sleep(400);
+ check('我的页可见今日计划与打卡', await ev(
    `!document.getElementById('planCard').hidden &&
     document.getElementById('checkinBtn').getBoundingClientRect().width>0`));
- await ev(`document.getElementById('moreHomeBtn').click()`);await sleep(300);
-  await ev(`window.showPage('home')`);await sleep(600);
- check('主按钮存在且全宽', await ev(`(()=>{const b=document.querySelector('#nextStepCard .nextbig');
-   return !!b&&b.getBoundingClientRect().width>250})()`));
  // 语音导览自动翻页：缩短延时，打开引导
  await ev(`window.__guideDelayMs=700;localStorage.setItem('usbTutorGuideVoice','1')`);
- await ev(`window.showPage('home')`);await sleep(500);
+ await ev(`window.showPage('mine')`);await sleep(500);
  await ev(`document.getElementById('guideEntryBtn').click()`);
- await sleep(400); check('首页语音导览入口', await ev(`!!document.getElementById('guideEntryBtn')`));
+ await sleep(400); check('我的页语音导览入口', await ev(`!!document.getElementById('guideEntryBtn')`));
  check('导览语音按钮出现', await ev(`!!document.getElementById('obVoiceBtn')`));
   const t1=await ev(`document.getElementById('obTitle').textContent`);
  await sleep(1600);

@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const EXP = path.join(ROOT, '..', 'your_files', 'U盘AI私教_正式版.html');
+const EXP = path.join(ROOT, '..', 'your_files', 'AI私教_正式版.html');
 const SHOTS = process.argv.includes('--shots');
 const PORT = 9400 + Math.floor(Math.random() * 400); let pass = 0, fail = 0;
 const check = (n, ok, x = '') => { console.log(`${ok ? '✓' : '✗'} ${n}${x ? ' ' + x : ''}`); ok ? pass++ : fail++ };

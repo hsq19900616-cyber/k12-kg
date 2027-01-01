@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""所有讲解/分析统一语音注入体验版（幂等）。
+"""所有讲解/分析统一语音注入正式版（幂等）。
 
 1) 把主讲题的 speakText/stopSpeak 暴露为 window.__speakText/__stopSpeak
    （云端听澜优先、失败回退本地，实验台原语音按钮也靠它）；
@@ -15,7 +15,7 @@ import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HERE = pathlib.Path(__file__).resolve().parent
-EXP = ROOT.parent / "your_files" / "U盘AI私教_体验版.html"
+EXP = ROOT.parent / "your_files" / "AI私教_正式版.html"
 
 html = EXP.read_text(encoding="utf-8")
 

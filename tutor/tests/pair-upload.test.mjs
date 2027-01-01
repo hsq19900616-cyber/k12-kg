@@ -12,7 +12,7 @@ async function start(opts = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tutor-pair-'));
   const srv = createRelayServer({
     apiKey: 'test-key', dataFile: path.join(dir, 'data.json'),
-    inviteCodes: ['TEST1'], initialQuota: 10, ...opts,
+    inviteCodes: ['TEST1-xiaoming','TEST1-alice01','TEST1-bob2026','TEST1-xiaohong'], initialQuota: 10, ...opts,
   });
   await new Promise((r) => srv.listen(0, r));
   const base = `http://127.0.0.1:${srv.address().port}`;
@@ -26,7 +26,7 @@ const post = (base, p, body, token) => fetch(`${base}${p}`, {
 });
 async function tokenOf(base, username) {
   const r = await post(base, '/auth/register',
-    { username, inviteCode: 'TEST1', password: 'secret123', stage: '初中', grade: '初三' });
+    { username, inviteCode: 'TEST1-' + username, password: 'secret123', stage: '初中', grade: '初三' });
   assert.equal(r.status, 200);
   return (await r.json()).token;
 }

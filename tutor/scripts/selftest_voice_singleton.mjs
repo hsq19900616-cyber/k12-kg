@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const EXP = path.join(ROOT, '..', 'your_files', 'U盘AI私教_体验版.html');
+const EXP = path.join(ROOT, '..', 'your_files', 'AI私教_正式版.html');
 const PORT = 9349; let pass=0, fail=0;
 const check=(n,ok,x='')=>{console.log(`${ok?'✓':'✗'} ${n}${x?' '+x:''}`);ok?pass++:fail++};
 function findChrome(){ if(process.env.CHROME_BIN)return process.env.CHROME_BIN;
@@ -37,7 +37,7 @@ await sleep(1600);
 await ev(`[...document.querySelectorAll('button')].find(b=>/游客体验/.test(b.textContent))?.click()`);
 await sleep(600);
 /* mock 云端 TTS + Audio 播放，记录并发 */
-await ev(`localStorage.setItem('usbTutorServerToken','test-token');
+await ev(`localStorage.removeItem('usbTutorServerToken');
   localStorage.setItem('usb-tutor-voice-engine','cloud');
   window.__ttsCalls=[];window.__plays=[];window.__pauses=0;
   const of=window.fetch.bind(window);

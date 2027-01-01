@@ -10,7 +10,7 @@ import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
-EXP = ROOT.parent / "your_files" / "U盘AI私教_正式版.html"
+EXP = ROOT.parent / "your_files" / "AI私教_正式版.html"
 
 
 def strip_module_syntax(text, name):
@@ -35,7 +35,7 @@ assert "/*__QUESTION_ENGINE__*/" in module
 module = module.replace("/*__QUESTION_ENGINE__*/", engine)
 
 html = EXP.read_text(encoding="utf-8")
-assert "U盘AI私教" in html and "</body>" in html
+assert "AI私教" in html and "</body>" in html
 
 exam = (ROOT / "scripts/exam-module.html").read_text(encoding="utf-8").strip()
 pattern = re.compile(r"<!-- EXAM:START.*?<!-- EXAM:END -->", re.S)

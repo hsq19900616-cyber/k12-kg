@@ -4,9 +4,9 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const EXP = path.join(ROOT, '..', 'your_files', 'U盘AI私教_体验版.html');
+const EXP = path.join(ROOT, '..', 'your_files', 'AI私教_正式版.html');
 const DESK = path.join(ROOT, 'src', 'index.html');
-const USB = path.join(ROOT, 'usb_layout', 'U盘AI私教.html');
+const USB = path.join(ROOT, 'usb_layout', 'AI私教.html');
 const PORT = 9347; let pass = 0, fail = 0;
 const check = (n, ok, x = '') => { console.log(`${ok ? '✓' : '✗'} ${n}${x ? ' ' + x : ''}`); ok ? pass++ : fail++; };
 function findChrome() {
@@ -81,17 +81,11 @@ check('教材解析朗读短句', await ev(`/^答[对错]/.test(window.__spoken.
 /* 典型题型 */
 await ev(`document.querySelector('[data-nav="typical"]').click()`); await sleep(600);
 await ev(`document.querySelector('.typcard').click()`); await sleep(500);
-const typ = await ev(`({bars:document.querySelectorAll('.typdetail .typvoicebar').length})`);
-check('典型讲解+3题板书语音条', typ.bars >= 4, JSON.stringify(typ));
-await ev(`document.querySelector('.typdetail [data-voice-text]').click()`); await sleep(150);
-check('典型讲解朗读', await ev(`window.__spoken.at(-1).length>20`));
-check('典型语音老师带学话术', await ev(`/你先猜/.test(window.__spoken.at(-1))&&/口诀/.test(window.__spoken.at(-1))`), await ev(`window.__spoken.at(-1)?.slice(0,60)`));
+check('典型只留3题讲题按钮无语音条长文', await ev(`document.querySelectorAll('.typq').length===3&&document.querySelectorAll('[data-board]').length===3&&!document.querySelector('.typteacher')&&!document.querySelector('.typvoicebar')`));
 await ev(`document.querySelectorAll('[data-q="0"]')[0].click()`); await sleep(300);
-check('典型解析语音', await ev(`!!document.querySelector('#typWhy0 [data-voice-text]')`));
 const before = await ev(`window.__spoken.length`);
 await ev(`document.querySelector('[data-board="0"]').click()`); await sleep(300);
-check('逐笔板书同步朗读', await ev(`window.__spoken.length>${before}&&/板书讲解/.test(window.__spoken.at(-1))`));
-check('板书语音老师串联非念板书', await ev(`/你先猜/.test(window.__spoken.at(-1))&&/因为/.test(window.__spoken.at(-1))&&/口诀/.test(window.__spoken.at(-1))`), await ev(`window.__spoken.at(-1)?.slice(0,60)`));
+check('典型讲题朗读含总结结尾', await ev(`window.__spoken.length>${before}&&/一句话记住：信号是/.test(window.__spoken.at(-1))&&/方法：/.test(window.__spoken.at(-1))&&/易错：/.test(window.__spoken.at(-1))`), await ev(`window.__spoken.at(-1)?.slice(-120)`));
 
 /* 实验台 */
 await ev(`document.querySelector('[data-nav="lab"]').click()`); await sleep(1200);
@@ -107,19 +101,15 @@ check('误差分析朗读', await ev(`/误差分析|易错点分析/.test(window
 
 /* 动态分析区：解析/薄弱/报告/错题/深挖 */
 await ev(`document.getElementById('feedback').innerHTML='<div class="why">题目解析：先找等量关系，再列方程求解。</div>';
-  document.getElementById('report').style.display='block';
-  document.getElementById('rank').innerHTML='<b>薄弱环节排行：</b>因式分解掌握度低，先补前置概念。';
   document.getElementById('deepBox').innerHTML='<h4>公式深挖</h4><p>定义与为什么成立的详细讲解文字。</p>';
   window.__voiceAllAPI.decorate();`);
 await sleep(500);
 const dyn = await ev(`({feedback:!!document.querySelector('.voicebar-all[data-for="#feedback"]'),
-  report:!!document.querySelector('.voicebar-all[data-for="#report"]'),
   deep:!!document.querySelector('.voicebar-all[data-for="#deepBox"]')})`);
-check('解析/薄弱/深挖自动语音条', dyn.feedback && dyn.report && dyn.deep, JSON.stringify(dyn));
-await ev(`document.querySelector('.voicebar-all[data-for="#report"] button').click()`); await sleep(150);
-check('薄弱分析朗读', await ev(`/薄弱/.test(window.__spoken.at(-1))`));
-check('动态区语音老师串联', await ev(`/你先猜|先问自己/.test(window.__spoken.at(-1))&&/口诀/.test(window.__spoken.at(-1))`), await ev(`window.__spoken.at(-1)?.slice(0,60)`));
-await ev(`document.querySelector('.voicebar-all[data-for="#report"] .voice-stop-all').click()`); await sleep(100);
+check('解析/深挖自动语音条', dyn.feedback && dyn.deep, JSON.stringify(dyn));
+await ev(`document.querySelector('.voicebar-all[data-for="#feedback"] button').click()`); await sleep(150);
+check('解析朗读', await ev(`/等量关系/.test(window.__spoken.at(-1))`));
+await ev(`document.querySelector('.voicebar-all[data-for="#feedback"] .voice-stop-all').click()`); await sleep(100);
 check('停止按钮', await ev(`window.__stopped>=1`));
 /* 只读讲解：界面说明/联动注释/合规注/版本标记不进语音 */
 const meta = await ev(`(()=>{const s=window.__voiceAllAPI.stripMeta;
@@ -139,7 +129,7 @@ const shot = await cdp('Page.captureScreenshot', { format: 'png' });
 fs.writeFileSync(path.join(ROOT, '..', 'your_files', 'voice_all.png'), Buffer.from(shot.result.data, 'base64'));
 
 /* 三处同步 */
-check('U盘副本与体验版一致', fs.readFileSync(EXP).equals(fs.readFileSync(USB)));
+check('U盘副本与正式版一致', fs.readFileSync(EXP).equals(fs.readFileSync(USB)));
 await goto(DESK);
 check('桌面版语音接口', await ev(`typeof window.__origSpeak==='function'&&typeof window.__voiceExplain==='function'`));
 check('无JS异常', errs.length === 0, errs.join(';').slice(0, 200));

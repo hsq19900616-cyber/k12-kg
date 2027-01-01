@@ -1,27 +1,20 @@
-<!-- PAYMENT:START 额度与支付：邀请码额度/用量/到期提醒/微信支付宝收款码占位 -->
+<!-- PAYMENT:START 免费使用：凭邀请码注册（一人一码），只显示额度/用量/到期，无套餐无收款 -->
 <style>
 #payCard{margin-top:14px}
 #payCard .paygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
-#payCard .paystat{background:#fff;border:1px solid var(--line,#E3DED2);border-radius:14px;padding:12px}
-#payCard .paystat b{display:block;font-size:22px;color:var(--brand,#0C5B4C)}
-#payCard .paywarn{background:#FBF0D9;border:1px solid #EAD9A8;color:#6E520E;border-radius:12px;padding:10px 12px;line-height:1.7;margin:10px 0}
-#payCard .payplans{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:10px 0}
-#payCard .payplan{border:1.5px solid var(--line,#E3DED2);border-radius:14px;padding:12px;background:#fff;text-align:left;cursor:pointer;font:inherit}
-#payCard .payplan.sel{border-color:var(--brand,#0C5B4C);box-shadow:0 0 0 2px rgba(12,91,76,.15)}
-#payCard .qrrow{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0}
-#payCard .qrbox{width:150px;text-align:center}
-#payCard .qrbox img{width:150px;height:150px;object-fit:contain;border:1px solid var(--line,#E3DED2);border-radius:12px;background:#fff}
-#payCard .qrph{width:150px;height:150px;border:2px dashed #C9C2B2;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#8A7F63;background:#FBF9F3;line-height:1.6;padding:10px;box-sizing:border-box}
-#payCard input{padding:11px 12px;border:1px solid var(--line,#E3DED2);border-radius:12px;font:inherit;min-width:180px}
+#payCard .paystat{border-radius:14px;padding:12px}
+#payCard .paystat b{display:block;font-size:22px;color:#ffd98a}
+#payCard .paywarn{background:rgba(255,217,138,.14);border:1px solid rgba(232,176,90,.4);
+ color:#ffe9bd;border-radius:12px;padding:10px 12px;line-height:1.7;margin:10px 0}
+#payCard .payfree{background:rgba(143,227,136,.12);border:1px solid rgba(143,227,136,.4);
+ color:#dff5d8;border-radius:12px;padding:12px 14px;line-height:1.75;margin:10px 0}
+#payCard input{padding:11px 12px;border-radius:12px;font:inherit;min-width:180px}
 #payMsg{line-height:1.75;margin-top:8px;font-weight:600}
 </style>
 <script>
 (function(){
   if(window.__payQuotaInit)return; window.__payQuotaInit=true;
-  var PLANS=[{id:'trial',name:'体验包',quota:100,days:30,priceText:'价格待老师确认'},
-             {id:'month',name:'月卡',quota:500,days:30,priceText:'价格待老师确认'},
-             {id:'term',name:'学期卡',quota:2000,days:180,priceText:'价格待老师确认'}];
-  var sel='month', info=null, me=null;
+  var me=null;
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
   function base(){var s=(localStorage.getItem('usbTutorServerBase')||'').trim().replace(/\/+$/,'');if(!/^https?:\/\/[^\s]+$/i.test(s)){s='https://k12-kg-production.up.railway.app';localStorage.setItem('usbTutorServerBase',s)}return s}
   function token(){return localStorage.getItem('usbTutorServerToken')||''}
@@ -31,21 +24,20 @@
     var el=document.getElementById('payCard');
     if(!el){
       el=document.createElement('section'); el.className='minecard'; el.id='payCard';
-      el.innerHTML='<h2 style="margin:4px 0">额度与支付</h2><div id="payBody">正在读取额度…</div>';
+      el.innerHTML='<h2 style="margin:4px 0">免费使用 · 我的额度</h2><div id="payBody">正在读取额度…</div>';
       var wrap=mine.querySelector('.appwrap')||mine; wrap.appendChild(el);
     }
     return el;
   }
   function render(){
     card(); var body=document.getElementById('payBody'); if(!body)return;
-    var b=base(), t=token();
+    var t=token();
     var qi=me&&me.quotaInfo, usage=(me&&me.usage)||(qi&&qi.usage)||{};
     var warn='';
-    if(qi&&qi.expired)warn='<div class="paywarn">⚠️ 额度已到期（'+fmtDate(qi.expiresAt)+'），真模型讲题已暂停，请联系老师续费开通。</div>';
-    else if(qi&&(qi.expiringSoon||qi.lowQuota))warn='<div class="paywarn">⏰ 到期/额度提醒：'+(qi.expiringSoon?('还有 '+qi.daysLeft+' 天到期（'+fmtDate(qi.expiresAt)+'）'):'')+(qi.expiringSoon&&qi.lowQuota?'，':'')+(qi.lowQuota?('额度只剩 '+qi.quotaLeft+' 轮'):'')+'，请提前联系老师续费。</div>';
+    if(qi&&qi.expired)warn='<div class="paywarn">额度已到期（'+fmtDate(qi.expiresAt)+'），真模型讲题已暂停。免费使用不用付款，联系老师补额度或发新邀请码。</div>';
+    else if(qi&&(qi.expiringSoon||qi.lowQuota))warn='<div class="paywarn">到期/额度提醒：'+(qi.expiringSoon?('还有 '+qi.daysLeft+' 天到期（'+fmtDate(qi.expiresAt)+'）'):'')+(qi.expiringSoon&&qi.lowQuota?'，':'')+(qi.lowQuota?('额度只剩 '+qi.quotaLeft+' 轮'):'')+'。免费使用不用付款，提前联系老师补。</div>';
     var stats;
-    if(!b)stats='<p>未填服务器地址：当前模拟讲解，不消耗额度。填服务器地址并登录后，这里显示邀请码额度、用量和到期日。</p>';
-    else if(!t)stats='<p>已填服务器地址但未登录服务器账号：登录后显示邀请码额度、用量和到期日。</p>';
+    if(!t)stats='<p>登录后这里显示邀请码额度、用量和到期日。注册凭老师发的邀请码，一人一码。</p>';
     else if(!qi)stats='<p>正在向服务器读取额度…（读不到会明示，不会编数字）</p>';
     else stats='<div class="paygrid">'
       +'<div class="paystat"><b>'+qi.quotaLeft+'</b>剩余额度（轮）</div>'
@@ -54,32 +46,19 @@
       +'<div class="paystat"><b>'+(usage.ttsCalls||0)+'</b>云端语音次数</div>'
       +'<div class="paystat"><b>'+fmtDate(qi.expiresAt)+'</b>到期日'+(qi.daysLeft!=null?('（剩 '+qi.daysLeft+' 天）'):'')+'</div>'
       +'</div>';
-    var plans=(info&&info.plans&&info.plans.length?info.plans:PLANS);
-    var planHtml='<h3>续费套餐</h3><div class="payplans">'+plans.map(function(p){
-      return '<button type="button" class="payplan'+(p.id===sel?' sel':'')+'" data-plan="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><br>'+p.quota+' 轮 · '+p.days+' 天<br>'+esc(p.priceText||'价格待老师确认')+'</button>';
-    }).join('')+'</div>';
-    var configured=!!(info&&info.configured);
-    var qr='<h3>微信 / 支付宝付款</h3><div class="qrrow">'
-      +'<div class="qrbox">'+(info&&info.wechatQrUrl?'<img alt="微信收款码" src="'+esc(info.wechatQrUrl)+'">':'<div class="qrph">微信收款码<br>占位<br>尚未开通</div>')+'<div>微信</div></div>'
-      +'<div class="qrbox">'+(info&&info.alipayQrUrl?'<img alt="支付宝收款码" src="'+esc(info.alipayQrUrl)+'">':'<div class="qrph">支付宝收款码<br>占位<br>尚未开通</div>')+'<div>支付宝</div></div>'
-      +'</div><p>'+esc(info&&info.notice?info.notice:'收款码占位：微信/支付宝收款尚未开通，请联系老师开通额度，不要向任何陌生二维码付款。')
-      +(info&&info.contact?('<br>联系老师：'+esc(info.contact)):'')+'</p>';
-    /* 未配置收款就不展示套餐/占位二维码假店面，只留真实额度与兑换码 */
-    body.innerHTML=warn+stats+(configured?planHtml+qr
-      +'<button type="button" class="bigbtn red" id="payOrderBtn">选这个套餐，联系老师开通</button>'
-      :'<p>在线付款还没开通。额度不够联系老师开通，或用老师发的兑换码在下面兑换。不要向任何陌生二维码付款。</p>')
-      +'<h3>兑换码开通</h3><p>老师发的兑换码填这里，兑换成功额度立刻增加。</p>'
-      +'<input id="redeemInput" placeholder="兑换码" autocomplete="off"> '
+    body.innerHTML='<div class="payfree">AI私教免费使用，不收费。凭老师发的邀请码注册，一人一码，用过即失效；已注册的同学直接登录。额度是防刷上限，用完联系老师补，不要向任何人付款。</div>'
+      +warn+stats
+      +'<h3>补充额度码</h3><p>老师发的补充码填这里，兑换成功额度立刻增加（免费）。</p>'
+      +'<input id="redeemInput" placeholder="补充额度码" autocomplete="off"> '
       +'<button type="button" class="bigbtn white" id="redeemBtn" style="width:auto;display:inline-block;padding:11px 18px">兑换</button>'
       +'<div id="payMsg" role="status"></div>'
       +'<button type="button" class="bigbtn white" id="payRefresh">刷新额度</button>';
-    body.querySelectorAll('[data-plan]').forEach(function(btn){btn.onclick=function(){sel=btn.dataset.plan;render()}});
     var msg=document.getElementById('payMsg');
     document.getElementById('payRefresh').onclick=function(){load(true)};
     document.getElementById('redeemBtn').onclick=async function(){
       var code=document.getElementById('redeemInput').value.trim();
-      if(!base()||!token()){msg.textContent='先填服务器地址并登录服务器账号，才能兑换。';return}
-      if(!code){msg.textContent='先填兑换码。';return}
+      if(!token()){msg.textContent='先登录服务器账号，才能兑换。';return}
+      if(!code){msg.textContent='先填补充额度码。';return}
       msg.textContent='正在兑换…';
       try{
         var r=await fetch(base()+'/quota/redeem',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},body:JSON.stringify({code:code})});
@@ -88,30 +67,15 @@
         msg.textContent='兑换成功，额度剩 '+d.quota+' 轮。'; load(false);
       }catch(e){msg.textContent='兑换没成功：'+e.message}
     };
-    var payBtn=document.getElementById('payOrderBtn');if(payBtn)payBtn.onclick=async function(){
-      if(!base()||!token()){msg.textContent='先填服务器地址并登录服务器账号，再选套餐联系老师开通。当前收款码为占位、尚未开通。';return}
-      msg.textContent='正在创建待确认订单…';
-      try{
-        var r=await fetch(base()+'/payment/order',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},body:JSON.stringify({planId:sel})});
-        var d=await r.json().catch(function(){return{}});
-        if(!r.ok)throw new Error(d.error||('服务器返回 '+r.status));
-        msg.textContent=(d.notice||'订单已创建，待老师确认。')+' 订单号：'+(d.order&&d.order.id||'');
-      }catch(e){msg.textContent='订单没创建：'+e.message+'。请直接联系老师开通。'}
-    };
   }
   async function load(manual){
     render();
-    var b=base(), t=token(); if(!b)return;
+    var b=base(), t=token(); if(!t)return;
     try{
-      var r=await fetch(b+'/payment/info'); if(r.ok)info=await r.json();
-    }catch(e){ if(manual){var m=document.getElementById('payMsg'); if(m)m.textContent='服务器连不上，额度没读到：'+e.message} }
-    if(t){
-      try{
-        var r2=await fetch(b+'/me',{headers:{'Authorization':'Bearer '+t}});
-        if(r2.ok){me=await r2.json(); try{localStorage.setItem('usbTutorQuota',JSON.stringify({left:me.quota,total:me.quotaInfo&&me.quotaInfo.totalQuota}))}catch(e){}}
-        else if(manual){var m2=document.getElementById('payMsg'); if(m2)m2.textContent='额度没读到：服务器返回 '+r2.status+'（可能登录过期）'}
-      }catch(e){ if(manual){var m3=document.getElementById('payMsg'); if(m3)m3.textContent='额度没读到：'+e.message} }
-    }
+      var r2=await fetch(b+'/me',{headers:{'Authorization':'Bearer '+t}});
+      if(r2.ok){me=await r2.json(); try{localStorage.setItem('usbTutorQuota',JSON.stringify({left:me.quota,total:me.quotaInfo&&me.quotaInfo.totalQuota}))}catch(e){}}
+      else if(manual){var m2=document.getElementById('payMsg'); if(m2)m2.textContent='额度没读到：服务器返回 '+r2.status+'（可能登录过期）'}
+    }catch(e){ if(manual){var m3=document.getElementById('payMsg'); if(m3)m3.textContent='额度没读到：'+e.message} }
     render();
   }
   function boot(){card(); render(); load(false);
