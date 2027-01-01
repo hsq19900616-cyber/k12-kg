@@ -2175,6 +2175,30 @@ export function createRelayServer(opts = {}) {
         return res.end(req.method === 'HEAD' ? undefined : (useGz ? gz : html));
       }
 
+      // 典型题型数据拆分文件（app.html 过大拆出，推送与加载都更轻）
+      if ((req.method === 'GET' || req.method === 'HEAD') && pathname === '/app-typical-data.js') {
+        const here = path.dirname(fileURLToPath(import.meta.url));
+        let js = null;
+        try { js = fs.readFileSync(path.join(here, 'app-typical-data.js')); } catch { /* missing */ }
+        if (!js) return fail(404, '题型数据未部署');
+        const etag = '"' + crypto.createHash('sha256').update(js).digest('hex').slice(0, 16) + '"';
+        if (req.headers['if-none-match'] === etag) {
+          res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-cache' });
+          return res.end();
+        }
+        const gz = zlib.gzipSync(js, { level: 9 });
+        const useGz = /\bgzip\b/.test(req.headers['accept-encoding'] ?? '');
+        res.writeHead(200, {
+          'Content-Type': 'text/javascript; charset=utf-8',
+          'Cache-Control': 'no-cache',
+          ETag: etag,
+          Vary: 'Accept-Encoding',
+          ...(useGz ? { 'Content-Encoding': 'gzip' } : {}),
+          'Content-Length': useGz ? gz.length : js.length,
+        });
+        return res.end(req.method === 'HEAD' ? undefined : (useGz ? gz : js));
+      }
+
       if (req.method === 'GET' && (pathname === '/health' || pathname === '/health/deep')) {
         const deep = pathname === '/health/deep'
           || ['1', 'true'].includes((url.searchParams.get('deep') ?? '').toLowerCase());
