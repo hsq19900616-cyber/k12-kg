@@ -32,8 +32,13 @@ def split_typical(html, script_src):
     assert payload.endswith("];"), "典型题型 DATA 结尾不对"
     payload = payload[:-1]  # 去掉分号，留 JSON 数组
     data_js = "window.__TYPICAL_DATA=" + payload + ";\n"
-    html = (html[:i] + f'<script src="{script_src}"></script>\n'
-            + "var DATA=window.__TYPICAL_DATA;" + html[j:])
+    # DATA 在已有 <script> 内部：绝不能在此插入 </script>，会提前闭合外层脚本，
+    # 其余 JS 全部以正文泄漏到页面（2027-01-02 线上 bug）。
+    # 数据脚本须插到外层 <script> 开始标签之前先加载。
+    s = html.rfind("<script", 0, i)
+    assert s > 0 and "</script>" not in html[s:i], "典型题型不在 script 内"
+    html = (html[:s] + f'<script src="{script_src}"></script>\n'
+            + html[s:i] + "var DATA=window.__TYPICAL_DATA;" + html[j:])
     return html, data_js
 
 

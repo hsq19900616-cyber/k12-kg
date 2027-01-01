@@ -93,8 +93,21 @@ const AUDIT = `(() => {
 await connect(); await cdp('Page.enable'); await cdp('Runtime.enable');
 await cdp('Emulation.setDeviceMetricsOverride',
   { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-await cdp('Page.navigate', { url: 'file://' + EXP.split(path.sep).map(encodeURIComponent).join('/') });
+// 测服务器拆分版（线上形态）：本地 http 服务 server/，含 app-typical-data.js
+import http from 'node:http';
+const srvDir = path.join(ROOT, 'server');
+const srv = http.createServer((req, res) => {
+  const f = req.url.startsWith('/app-typical-data.js') ? 'app-typical-data.js' : 'app.html';
+  res.setHeader('content-type', f.endsWith('.js') ? 'text/javascript' : 'text/html');
+  res.end(fs.readFileSync(path.join(srvDir, f)));
+});
+await new Promise(r => srv.listen(0, '127.0.0.1', r));
+await cdp('Page.navigate', { url: `http://127.0.0.1:${srv.address().port}/app` });
 await sleep(2400);
+const leak = await ev(`(()=>{const t=document.body.innerText;
+  return ['window.__typicalAPI','var DATA=window','if(!box)','mountEntries()']
+    .filter(s=>t.includes(s))})()`);
+console.log('代码泄漏检查:', leak.length ? '✗ ' + leak.join(',') : '✓ 无泄漏');
 
 const pages = [
   ['login', 'AI私教对比度_登录.png', null],
@@ -121,6 +134,24 @@ for (const [name, file, act] of pages) {
     console.log(`  ✗ ${b.ratio}:1 (需${b.need}) ${b.size}px .${b.cls} 「${b.text}」 ${b.color} on ${b.bg}`);
   await shot(file);
 }
-console.log(`\n总计不达标: ${grandBad}`);
-chrome.kill();
-process.exit(grandBad ? 1 : 0);
+// 展开知识点 + 典型详情 + 作文页（用户截图三处）
+const extras = [
+  ['path展开', 'AI私教修复_学习路径展开.png', `window.showPage('path')`, 700,
+    `document.querySelector('.linebtn')?.click();setTimeout(()=>document.querySelector('.lineexpand')?.scrollIntoView(),300)`],
+  ['typical详情', 'AI私教修复_典型详情.png', `window.showPage('typical')`, 900,
+    `document.querySelector('#typicalPage .typcard')?.click()`],
+  ['作文', 'AI私教修复_作文.png', `window.showPage('composition')`, 900, `window.scrollTo(0,0)`],
+];
+for (const [name, file, go, wait, act] of extras) {
+  await ev(go); await sleep(wait); await ev(act); await sleep(900);
+  const res = await ev(AUDIT); grandBad += res.badCount;
+  const lk = await ev(`['window.__typicalAPI','var DATA=window'].filter(s=>document.body.innerText.includes(s)).length`);
+  if (lk) { grandBad++; console.log(`  ✗ ${name} 代码泄漏`) }
+  console.log(`\n== ${name}: 文本元素 ${res.total}，对比度不达标 ${res.badCount}`);
+  for (const b of res.bad.slice(0, 14))
+    console.log(`  ✗ ${b.ratio}:1 (需${b.need}) ${b.size}px .${b.cls} 「${b.text}」 ${b.color} on ${b.bg}`);
+  await shot(file);
+}
+console.log(`\n总计不达标: ${grandBad}，泄漏: ${leak.length}`);
+chrome.kill(); srv.close();
+process.exit(grandBad || leak.length ? 1 : 0);
