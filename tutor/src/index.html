@@ -16575,7 +16575,7 @@ window.__checkAPI={mode:function(){return mode},setMode:setMode,
  --ok:#8fe388;--ok-tint:rgba(143,227,136,.14);
  --shadow:0 18px 50px rgba(0,0,0,.5);
  --cv-gold:#f0b95c;--cv-gold-bright:#ffd98a;--cv-line:rgba(232,176,90,.34);
- --cv-line-soft:rgba(232,176,90,.16);--cv-text:#f7ead2;--cv-muted:#c9ab7d;--cv-muted2:#9a7c55;
+ --cv-line-soft:rgba(232,176,90,.16);--cv-text:#f7ead2;--cv-muted:#dec49c;--cv-muted2:#c4a678;
 }
 html{background:#150d07}
 body{
@@ -16759,6 +16759,96 @@ button.cv-pill.on{background:linear-gradient(180deg,#8a5a1e,#6d4513);color:#fff3
 .cv-weak .cv-btn-gold{min-height:44px;padding:10px 22px;font-size:15px;justify-self:start}
 .cv-freenote{margin:14px 0;padding:13px 16px;border-radius:12px;line-height:1.75;font-size:15px;
  color:#ffe9bd;background:rgba(240,185,92,.12);border:1px solid var(--cv-line)}
+/* ---------- 对比度修复（2027-01-02 用户截图：白卡浅金字看不清） ----------
+   旧组件写死白/浅底 + 主题浅色字冲突：浅底面统一转深棕面、奶油字；
+   金底白字改深棕字；写死深绿/深灰字（深底上）改亮金/亮绿。 */
+.pathcard,.pathstep,.linegroup,.quickbtn,.habitrow button,
+.linebtn,.pathchip,.expandlinks button,.expandbtns button,
+.askanswer,.rsuggest,.retest .opts button,.noderefs button,.askchips button,
+#typicalPage .typcard,#typicalPage .typdetail,#typicalPage .typback,
+#typicalPage .typchips button,#typicalPage .typsearch,#typicalPage .typopts button,
+#textbookPage .tbcard,#textbookPage .tbdetail,#textbookPage .tbback,
+#textbookPage .tbchips button,#textbookPage .tbsearch,#textbookPage .tbopts button,
+#textbookPage .tbtable,.pathpractice .ppq,.pathpractice .ppopts button,
+.paperq,.fuspage,.habitpage .hopt,
+#examPage .exback,#examPage .exsubjects button,#examPage .expapers button,
+#examPage .exyears button,#examPage .excard,#examPage .exq,
+#examPage .exopts button,#examPage .exmodalcard,
+.exampage .exchip,.extask,.engpage .engmode,.comppage .compchip,
+.comppage .compsent,.checkswitch button,#checkBox .ckrow,
+#checkBox .ckacts button,#checkBox .ckrow button,#bootFallback,
+.voicebar-all button,.tbvoicebar button,.typvoicebar button,#obVoiceBtn,
+.paperbar button,.tb_pager button,.pathpractice .pppager button,
+#desktopBar button,.habitbar button,.exampage input[type=date],
+#offlineBar.netbar .netbtns button,.netqueue .nqdel,#netSaveBtn{
+ background:linear-gradient(165deg,rgba(52,34,18,.78),rgba(30,19,10,.92))!important;
+ border-color:var(--cv-line-soft)!important;color:var(--cv-text)!important}
+.linebtn small,.pathstep small,.typcard small,.tbcard small{color:var(--cv-muted)!important}
+.linebtn:active{background:rgba(90,58,24,.85)!important}
+.linedot{background:#2c1c0c!important;border-color:var(--cv-line)!important;color:#ffe9bd!important}
+.linenode.done .linedot{background:rgba(90,58,24,.9)!important;border-color:var(--cv-gold)!important;color:#ffd98a!important}
+.linenode.next .linedot{background:linear-gradient(180deg,#ffd98a,#f0a83e)!important;
+ border-color:#ffd98a!important;color:#331d05!important}
+.linebadge{background:rgba(240,185,92,.16)!important;color:#ffe9bd!important}
+.linenode.done .linebadge{background:rgba(143,227,136,.16)!important;color:#a8eda0!important}
+.linenode.next .linebadge{background:linear-gradient(180deg,#ffd98a,#f0a83e)!important;color:#331d05!important}
+.linechev{color:#ffd98a!important}
+.pathchip.on,.habitbar button.on,.habitpick .hpchip.on,.exampage .exchip.on,
+.comppage .compchip.on,.checkswitch button.on,#checkBox .ckacts button.primary,
+#typicalPage .typchips button.on,#textbookPage .tbchips button.on,
+#labRoot .lab160-chips button.on{
+ background:linear-gradient(180deg,#ffd98a,#f0a83e)!important;
+ border-color:#ffd98a!important;color:#331d05!important;font-weight:800}
+.entry.photo,.micbtn,.boardctl button,.kbtns .home,.lecturephoto,.logo,
+.voice,.reportbtn,.addrow button,.stepsbar .askbtn,.askrow button,
+.serverbtns button:first-child,.startpractice,.qactions button.primary,
+.chainwarn button,.corebtn.primary,.nextbig,.expandbtns button.primary,
+.netqueue .nqgo,.pathstep.next .stepnum,.mycode,.reportcard,
+.modelbadge.real,#deviceToast{
+ background:linear-gradient(180deg,#ffd98a,#f0a83e)!important;color:#331d05!important}
+.mycode *,.reportcard *{color:#331d05!important}
+.simnote,.guide,.uploaded,.offlinebar,.socialoffnote,.smallnote,
+.chainhere,.seedtag,.modelbadge.sim{
+ background:rgba(240,185,92,.13)!important;border-color:var(--cv-line)!important;color:#ffe9bd!important}
+.term,.rank .tag,.roottag{background:rgba(240,168,62,.18)!important;color:#ffd98a!important}
+#typicalPage .typmeta,.typmeta,#examPage .exqmeta,.paperq .pqno{color:#ffd98a!important}
+#typicalPage .typscore,#textbookPage .tbdone,#textbookPage .tbsec>h4{color:#ffd98a!important}
+#typicalPage .typopts button.right,#examPage .exopts button.right,
+.pathpractice .ppopts button.right,#examPage .exopts button.sel{
+ background:rgba(143,227,136,.16)!important;border-color:#8fe388!important;color:#c8f5c2!important}
+#examPage .exqstate.done,#examPage .exqstate.right{color:#a8eda0!important}
+#examPage .excardgrid button.done,#examPage .exopts button.sel .exletter,
+#examPage .exopts button.right .exletter{
+ background:#8fe388!important;border-color:#8fe388!important;color:#17300f!important}
+#examPage .exopts .exletter{background:#2c1c0c!important;border-color:var(--cv-line)!important;color:#ffe9bd!important}
+#examPage .extimer{color:#fff3da!important}
+#examPage .exchange,#examPage .exstop,#examPage .exmodalcancel{
+ background:rgba(46,30,16,.85)!important;border-color:var(--cv-line)!important;color:#ffe9bd!important}
+.paperq .pqtag,.paperq .pqtag.done,.pathpractice .pplv{
+ background:rgba(240,185,92,.16)!important;color:#ffe9bd!important}
+.paperq .pqacts button{background:rgba(46,30,16,.85)!important;
+ border-color:var(--cv-line)!important;color:#ffe9bd!important}
+#paperBox .papermsg,.voicebar-all .voice-msg-all{color:var(--cv-muted)!important}
+#textbookPage .tbtable th{background:rgba(240,185,92,.18)!important;color:#ffe9bd!important}
+#textbookPage .tbtable td{color:var(--cv-text)!important;border-color:var(--cv-line-soft)!important}
+#textbookPage .tbcore b{background:rgba(240,185,92,.2)!important;color:#ffe9bd!important}
+#textbookPage .tbfig figcaption{color:var(--cv-muted)!important}
+#checkBox .ckhint{background:rgba(240,168,62,.14)!important;color:#ffe9bd!important}
+.extask .excheck{background:#2c1c0c!important;border-color:var(--cv-gold)!important;color:#ffd98a!important}
+.extask .exgo{background:rgba(46,30,16,.85)!important;border-color:var(--cv-line)!important;color:#ffe9bd!important}
+.chainbridge,.pathstep.done{background:rgba(52,34,18,.78)!important;
+ border-color:var(--cv-line)!important;color:var(--cv-text)!important}
+#textbookPage .tbmeta,#typicalPage .typcard .typdone,
+#examPage .expapers .exshort,#examPage .exqstate,
+#textbookPage .tbtable td.tbfigcell{color:#ffd98a!important}
+#examPage .extimer.warn{color:#ffb84f!important}
+div[style*="color:#4A5751"],div[style*="color: #4A5751"]{color:var(--cv-muted)!important}
+#labRoot{--text:#fff3da;--dim:#dec49c;--accent:#ffd98a;--surface:#2c1c0c;
+ --border:rgba(232,176,90,.3);--amber:#ffd98a;--red:#ff9d8a;
+ --on-accent:#331d05;--bg:transparent;color:#fff3da}
+#labPage .font-song{color:#fff3da!important}
+#labRoot .lab160-chips button{background:rgba(40,26,14,.6)!important;
+ color:var(--cv-muted)!important;border:1px solid var(--cv-line-soft)!important}
 @media(max-width:900px){.cv-cards{grid-template-columns:repeat(2,1fr)}.cv-duo{grid-template-columns:1fr}}
 @media(max-width:640px){
  .cv-brand-sub{display:none}.cv-brand-name{font-size:16.5px}
