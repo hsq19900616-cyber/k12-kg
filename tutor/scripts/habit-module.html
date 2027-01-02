@@ -43,6 +43,10 @@
 .parentsum pre{white-space:pre-wrap;word-break:break-all;font-family:inherit;font-size:15.5px;
  line-height:1.8;color:var(--ink2,#4A5751);background:var(--surface2,#FAF8F2);
  border:1px solid var(--line2,#EDE9DE);border-radius:14px;padding:14px;margin-bottom:12px}
+.parentsum .psumrow{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.parentsum .psumchip{border:1.5px solid #c98a35;background:transparent;color:inherit;
+ border-radius:99px;padding:8px 20px;font-size:15px;font-weight:700;min-height:42px}
+.parentsum .psumchip.on{background:#f0b95c;border-color:#f0b95c;color:#331d05;font-weight:800}
 /* 大字护眼 */
 body.habit-eye{--bg:#E9F0E2;--surface:#F8F5EA;--surface2:#F2EEDF;--ink:#22301F;--ink2:#3E4D3A;
  font-size:19px;line-height:1.75}
@@ -170,6 +174,50 @@ function habitLastCorrectionText(list){
   var base='上次订正（'+when+(c.reason||'')+'）';
   var t=String(c.text||'').trim();
   return t?base+'：'+t:base;
+}
+function habitSumLog(log,endStr,days){
+  var sum={},i,k;
+  for(i=days-1;i>=0;i--){
+    var day=(log||{})[habitAddDays(endStr,-i)]||{};
+    for(k in day)if(typeof day[k]==='number'&&day[k]>0)
+      sum[k]=(sum[k]||0)+day[k];
+  }
+  return sum;
+}
+function habitActiveDateSet(logs){
+  var set={};
+  (logs||[]).forEach(function(log){
+    Object.keys(log||{}).forEach(function(dateStr){
+      var day=log[dateStr]||{};
+      var active=Object.keys(day).some(function(k){
+        return typeof day[k]==='number'&&day[k]>0});
+      if(active)set[dateStr]=true;
+    });
+  });
+  return set;
+}
+function habitCountActive(set,endStr,days){
+  var n=0;
+  for(var i=days-1;i>=0;i--)if((set||{})[habitAddDays(endStr,-i)])n++;
+  return n;
+}
+function habitStreak(set,todayStr){
+  set=set||{};
+  var back=set[todayStr]?0:1;
+  if(!set[habitAddDays(todayStr,-back)])return 0;
+  var n=0;
+  while(n<365&&set[habitAddDays(todayStr,-(back+n))])n++;
+  return n;
+}
+function habitCheckCounts(items){
+  var s={total:0,right:0,wrong:0,unclear:0};
+  (items||[]).forEach(function(x){
+    s.total++;
+    if(x&&x.verdict==='right')s.right++;
+    else if(x&&x.verdict==='wrong')s.wrong++;
+    else s.unclear++;
+  });
+  return s;
 }
 /*HABIT_PURE_END*/
 
@@ -740,38 +788,101 @@ function weakPoints(){
   }).filter(function(x){return x.seen>=2&&x.rate<0.8})
     .sort(function(a,b){return a.rate-b.rate}).slice(0,3);
 }
-function summaryText(){
+var sumRange='today';
+function summaryText(range){
+  var week=range==='week',days=week?7:1;
   var p=profile(),today=habitTodayStr(),now=new Date();
-  var head='【今日学习小结】'+(now.getMonth()+1)+'月'+now.getDate()+'日 · '
-    +p.grade+p.subject;
+  var startStr=habitAddDays(today,-(days-1));
+  function md(str){var q=String(str).split('-');return (+q[1])+'月'+(+q[2])+'日'}
+  var head=week
+    ?'【本周学习小结】'+md(startStr)+'–'+md(today)+' · '+p.grade+p.subject
+    :'【今日学习小结】'+md(today)+' · '+p.grade+p.subject;
+  var when=week?'这7天':'今天';
   var D=(window.__brain&&__brain.D)||lsGet('usbTutorBrainV2',{});
-  var dayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
-  var events=(D.events||[]).filter(function(e){return e.at>=dayStart});
-  var log=H.log[today]||{};
+  var sp=startStr.split('-');
+  var startTs=new Date(+sp[0],+sp[1]-1,+sp[2]).getTime();
+  var events=(D.events||[]).filter(function(e){return e&&e.at>=startTs})
+    .sort(function(a,b){return b.at-a.at});
+  var log=habitSumLog(H.log,today,days);
+  var engStore=lsGet('usbTutorEnglishV1',{});
+  var eng=habitSumLog(engStore.log,today,days);
+  var comp=lsGet('usbTutorCompositionV1',{});
+  var drafts=(Array.isArray(comp.drafts)?comp.drafts:[])
+    .filter(function(d){return d&&(d.updated||0)>=startTs})
+    .sort(function(a,b){return (b.updated||0)-(a.updated||0)});
+  var chk=lsGet('usbTutorCheckV1',null);
+  var chkIn=chk&&Array.isArray(chk.items)&&chk.items.length&&(chk.at||0)>=startTs
+    ?habitCheckCounts(chk.items):null;
+  var exam=lsGet('usbTutorExamV1',{});
+  var examChecks=0;
+  for(var i=days-1;i>=0;i--){
+    var c=(exam.checks||{})[habitAddDays(today,-i)];
+    if(Array.isArray(c))examChecks+=c.length;
+  }
   var all=mistakes(),pending=all.filter(function(m){return m.status!=='已攻克'});
   var due=dueMistakes();
-  var newMistakes=all.filter(function(m){return m.firstWrongAt===today}).length;
+  var newMistakes=all.filter(function(m){
+    return m.firstWrongAt>=startStr&&m.firstWrongAt<=today}).length;
+  var conquered=all.filter(function(m){
+    return m.status==='已攻克'&&m.lastRetestAt>=startStr
+      &&m.lastRetestAt<=today}).length;
+  var mastered=Object.keys(H.dictProg||{}).filter(function(k){
+    return H.dictProg[k]&&H.dictProg[k].mastered}).length;
   var weak=weakPoints();
-  var has=events.length||log.teach||log.oral||log.dict||log.review||log.correction||newMistakes;
-  if(!has)return head+'\n今天还没有学习记录。';
+  var has=events.length||log.teach||log.oral||log.dict||log.review
+    ||log.correction||eng.dict||eng.read||drafts.length||chkIn
+    ||examChecks||newMistakes||conquered;
   var lines=[head];
-  var learned=[];
-  events.slice(0,5).forEach(function(e){
-    if(learned.indexOf(e.text)<0)learned.push(e.text)});
-  if(learned.length)lines.push('今天学了：'+learned.join('；'));
-  var counts=[];
-  if(log.teach)counts.push('讲题 '+log.teach+' 道');
-  if(log.oral)counts.push('口算 '+log.oral+' 题，对 '+(log.oralRight||0)+' 题');
-  if(log.dict)counts.push('背诵默写 '+log.dict+' 次');
-  if(log.review)counts.push('错题复习 '+log.review+' 道，对 '+(log.reviewRight||0)+' 道');
-  if(counts.length)lines.push(counts.join('；')+'。');
-  if(log.correction)lines.push('今天订正错题 '+log.correction+' 道。');
-  lines.push('错题：今天新增 '+newMistakes+' 道，待复习 '+pending.length
-    +' 道，今日到期 '+due.length+' 道。');
+  if(!has){
+    lines.push(when+'还没有学习记录。');
+  }else{
+    var learned=[];
+    events.forEach(function(e){
+      if(e.text&&learned.indexOf(e.text)<0&&learned.length<5)
+        learned.push(e.text)});
+    if(learned.length)lines.push(when+'学了：'+learned.join('；'));
+    var counts=[];
+    if(log.teach)counts.push('讲题 '+log.teach+' 道');
+    if(log.oral)counts.push('口算 '+log.oral+' 题，对 '+(log.oralRight||0)+' 题');
+    if(log.dict)counts.push('背诵默写 '+log.dict+' 次');
+    if(eng.dict)counts.push('英语听写 '+eng.dict+' 个，对 '+(eng.dictRight||0)+' 个');
+    if(eng.read)counts.push('英语跟读 '+eng.read+' 次');
+    if(log.review)counts.push('错题复习 '+log.review+' 道，对 '+(log.reviewRight||0)+' 道');
+    if(counts.length)lines.push(counts.join('；')+'。');
+    if(log.correction)lines.push(when+'订正错题 '+log.correction+' 道。');
+    if(drafts.length)lines.push('作文草稿更新 '+drafts.length+' 篇'
+      +(drafts[0].title?'，最近《'+drafts[0].title+'》':'')+'。');
+    if(chkIn)lines.push('检查作业 1 次：共 '+chkIn.total+' 题，对 '+chkIn.right
+      +' 题，错 '+chkIn.wrong+' 题'
+      +(chkIn.unclear?'，看不清 '+chkIn.unclear+' 题':'')+'。');
+    if(examChecks)lines.push('考试复习计划已打勾 '+examChecks+' 项。');
+  }
+  var dateSet=habitActiveDateSet([H.log,engStore.log]);
+  drafts.forEach(function(d){dateSet[habitTodayStr(new Date(d.updated))]=true});
+  if(chkIn)dateSet[habitTodayStr(new Date(chk.at))]=true;
+  var streak=habitStreak(dateSet,today);
+  if(week){
+    var active=habitCountActive(dateSet,today,7);
+    if(active)lines.push('这7天有 '+active+' 天在学'
+      +(streak>=2?'，已连学 '+streak+' 天':'')+'。');
+  }else if(streak>=2){
+    lines.push('已连学 '+streak+' 天。');
+  }
+  if(mastered)lines.push('古诗文已背熟 '+mastered+' 篇。');
+  lines.push('错题：'+when+'新增 '+newMistakes+' 道'
+    +(conquered?'，攻克 '+conquered+' 道':'')
+    +'，待复习 '+pending.length+' 道，今日到期 '+due.length+' 道。');
   lines.push('薄弱点：'+(weak.length
     ?weak.map(function(w){return w.point+'（'+w.ok+'/'+w.seen+'）'}).join('、')
     :'暂无明显薄弱点')+'。');
+  var examDays=exam.date
+    ?Math.round((new Date(exam.date+'T00:00:00')
+      -new Date(today+'T00:00:00'))/86400000):null;
+  if(examDays!=null&&examDays>=0)
+    lines.push('距离'+(exam.type||'考试')+'还有 '+examDays+' 天。');
   lines.push('下一步：'+(due.length?'先把今日到期的 '+due.length+' 道错题复习完。'
+    :examDays!=null&&examDays>=0&&examDays<=7
+      ?'照考试复习计划走，今天的任务先打勾做完。'
     :weak.length?'补一补「'+weak[0].point+'」，再拍一道作业题。'
     :'拍一道作业题，或做一轮口算保持手感。'));
   return lines.join('\n');
@@ -790,21 +901,33 @@ function copyText(txt,done){
 }
 function renderSummary(){
   var pre=$('parentSumText');if(!pre)return;
-  var txt=summaryText();
+  var txt=summaryText(sumRange);
   if(pre.textContent!==txt)pre.textContent=txt;
+  var card=$('parentSumCard');
+  if(card)card.querySelectorAll('[data-psum]').forEach(function(b){
+    var on=b.getAttribute('data-psum')===sumRange;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
+  });
 }
 function mountSummary(){
   var mine=$('minePage');if(!mine||$('parentSumCard'))return;
   var card=document.createElement('section');
   card.className='parentsum';card.id='parentSumCard';
-  card.innerHTML='<h3>今日小结</h3><pre id="parentSumText"></pre>'
+  card.innerHTML='<h3>家长小结</h3>'
+    +'<div class="psumrow">'
+    +'<button type="button" class="psumchip on" data-psum="today" aria-pressed="true">今日小结</button>'
+    +'<button type="button" class="psumchip" data-psum="week" aria-pressed="false">本周小结</button>'
+    +'</div><pre id="parentSumText"></pre>'
     +'<button class="bigbtn red" id="parentSumCopy" style="margin-top:0">复制小结，发微信给家长</button>';
   var anchor=mine.querySelector('.minesec');
   if(anchor)anchor.parentNode.insertBefore(card,anchor);
   else mine.appendChild(card);
+  card.querySelectorAll('[data-psum]').forEach(function(b){
+    b.onclick=function(){sumRange=b.getAttribute('data-psum');renderSummary()};
+  });
   $('parentSumCopy').onclick=function(){
     var btn=this;
-    copyText(summaryText(),function(ok){
+    copyText(summaryText(sumRange),function(ok){
       btn.textContent=ok?'已复制，去微信粘贴发送':'复制没成功，长按上面的文字复制';
       toast(ok?'小结已复制，去微信粘贴':'复制没成功，长按小结文字复制');
       setTimeout(function(){btn.textContent='复制小结，发微信给家长'},3000);

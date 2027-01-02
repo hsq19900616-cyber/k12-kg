@@ -77,7 +77,7 @@ test('上次订正文案：有文本带文本，空文本只显示错因，没�
 test('界面结构：订正区/错因点选/家长小结订正数都在，不假装判对错', () => {
   for (const s of ['先订正，再过关', 'data-hrreason', 'hrCorrText',
     '订正完了，我会做了', '订正已记下，下次复习对照',
-    '今天订正错题', "logToday('correction')", 'corrections']) {
+    "when+'订正错题 '", "logToday('correction')", 'corrections']) {
     assert.ok(mod.includes(s), '缺少 ' + s);
   }
   assert.ok(!mod.includes('订正正确'), '不能假装判订正对错');
