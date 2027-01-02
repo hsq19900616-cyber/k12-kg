@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+"""把优化模块注入正式版，再同步桌面版与U盘版（幂等）。"""
+import pathlib, re, shutil, subprocess, sys
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+EXP = ROOT.parent / "your_files" / "AI私教_正式版.html"
+USB = ROOT / "usb_layout" / "AI私教.html"
+mod = (ROOT / "scripts" / "optimize-module.html").read_text(encoding="utf-8")
+html = EXP.read_text(encoding="utf-8")
+html = re.sub(r"<!-- OPTIMIZE:START.*?<!-- OPTIMIZE:END -->\n?", "", html, flags=re.S)
+assert "</body>" in html
+html = html.replace("</body>", mod + "</body>", 1)
+EXP.write_text(html, encoding="utf-8")
+subprocess.run([sys.executable, str(ROOT / "scripts" / "sync_experience.py")], check=True)
+shutil.copyfile(EXP, USB)
+print(f"优化模块已注入并同步三处，正式版 {EXP.stat().st_size} 字节")

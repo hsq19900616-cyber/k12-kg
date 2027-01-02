@@ -144,6 +144,7 @@ await ev(`showPage('lecture')`); await sleep(300);
 
 /* 背诵默写 */
 await ev(`document.getElementById('habitDictBtn').click()`); await sleep(400);
+await ev(`document.querySelector('[data-dictstage="小学"]').click()`); await sleep(300);
 await ev(`document.querySelector('[data-dictpreset="0"]').click()`); await sleep(300);
 await ev(`document.getElementById('dictMask').click()`); await sleep(300);
 check('遮挡默写有遮挡字', await ev(

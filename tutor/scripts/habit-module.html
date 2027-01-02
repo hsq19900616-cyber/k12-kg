@@ -21,6 +21,10 @@
 .habitrow button .due{color:var(--accent,#D9481F)}
 @media(max-width:560px){.habitrow{grid-template-columns:repeat(2,minmax(0,1fr))}
  .habitbar .hbnow{font-size:17px;width:100%}}
+.habitpage .hprow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.habitpage .hpchip{border:1.5px solid var(--line,#E3DED2);background:transparent;color:inherit;
+ border-radius:99px;padding:8px 18px;font-size:15px;font-weight:700;min-height:42px}
+.habitpage .hpchip.on{background:var(--brand,#0C5B4C);border-color:var(--brand,#0C5B4C);color:#fff}
 .habitpage .hq{font-size:30px;font-weight:800;text-align:center;margin:22px 0 8px;letter-spacing:.02em}
 .habitpage .hsub{text-align:center;color:var(--muted,#8A948E);font-size:14px;margin-bottom:14px}
 .habitpage .hrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
@@ -120,10 +124,27 @@ function habitDictScore(target,input){
   for(var i=0;i<n;i++)if(t[i]===s[i])right++;
   return{score:Math.round(right/t.length*100),right:right,total:t.length};
 }
+function habitPoemClauses(text){
+  return String(text||'').split(/[，。、；：？！\n]/)
+    .map(function(s){return s.trim()}).filter(function(s){return s.length>=2});
+}
+function habitNextClause(text,rand){
+  rand=rand||Math.random;
+  var cs=habitPoemClauses(text);
+  if(cs.length<2)return null;
+  var i=Math.floor(rand()*(cs.length-1));
+  return{prompt:cs[i],answer:cs[i+1],index:i,total:cs.length};
+}
+function habitDictProgress(prev,score,todayStr){
+  prev=prev||{};
+  var best=Math.max(prev.best||0,score||0);
+  return{best:best,times:(prev.times||0)+1,last:todayStr||'',
+    mastered:best>=95};
+}
 /*HABIT_PURE_END*/
 
 var H=lsGet('usbTutorHabitV1',{});
-H.eye=!!H.eye;H.dict=H.dict||[];H.log=H.log||{};
+H.eye=!!H.eye;H.dict=H.dict||[];H.log=H.log||{};H.dictProg=H.dictProg||{};
 function saveH(){lsSet('usbTutorHabitV1',H)}
 function logToday(kind,n){
   var t=habitTodayStr();H.log[t]=H.log[t]||{};
@@ -427,25 +448,72 @@ function renderOralQ(){
 
 /* ---------- 背诵默写 ---------- */
 var PRESET_DICT=[
-  {title:'静夜思 · 李白',text:'床前明月光，疑是地上霜。举头望明月，低头思故乡。'},
-  {title:'春晓 · 孟浩然',text:'春眠不觉晓，处处闻啼鸟。夜来风雨声，花落知多少。'},
-  {title:'登鹳雀楼 · 王之涣',text:'白日依山尽，黄河入海流。欲穷千里目，更上一层楼。'},
-  {title:'咏鹅 · 骆宾王',text:'鹅，鹅，鹅，曲项向天歌。白毛浮绿水，红掌拨清波。'},
-  {title:'悯农 · 李绅',text:'锄禾日当午，汗滴禾下土。谁知盘中餐，粒粒皆辛苦。'}
+  {stage:'小学',title:'静夜思 · 李白',text:'床前明月光，疑是地上霜。举头望明月，低头思故乡。'},
+  {stage:'小学',title:'春晓 · 孟浩然',text:'春眠不觉晓，处处闻啼鸟。夜来风雨声，花落知多少。'},
+  {stage:'小学',title:'登鹳雀楼 · 王之涣',text:'白日依山尽，黄河入海流。欲穷千里目，更上一层楼。'},
+  {stage:'小学',title:'咏鹅 · 骆宾王',text:'鹅，鹅，鹅，曲项向天歌。白毛浮绿水，红掌拨清波。'},
+  {stage:'小学',title:'悯农（其二）· 李绅',text:'锄禾日当午，汗滴禾下土。谁知盘中餐，粒粒皆辛苦。'},
+  {stage:'小学',title:'望庐山瀑布 · 李白',text:'日照香炉生紫烟，遥看瀑布挂前川。飞流直下三千尺，疑是银河落九天。'},
+  {stage:'小学',title:'绝句 · 杜甫',text:'两个黄鹂鸣翠柳，一行白鹭上青天。窗含西岭千秋雪，门泊东吴万里船。'},
+  {stage:'小学',title:'江南 · 汉乐府',text:'江南可采莲，莲叶何田田。鱼戏莲叶间。鱼戏莲叶东，鱼戏莲叶西，鱼戏莲叶南，鱼戏莲叶北。'},
+  {stage:'小学',title:'池上 · 白居易',text:'小娃撑小艇，偷采白莲回。不解藏踪迹，浮萍一道开。'},
+  {stage:'小学',title:'村居 · 高鼎',text:'草长莺飞二月天，拂堤杨柳醉春烟。儿童散学归来早，忙趁东风放纸鸢。'},
+  {stage:'小学',title:'晓出净慈寺送林子方 · 杨万里',text:'毕竟西湖六月中，风光不与四时同。接天莲叶无穷碧，映日荷花别样红。'},
+  {stage:'小学',title:'题西林壁 · 苏轼',text:'横看成岭侧成峰，远近高低各不同。不识庐山真面目，只缘身在此山中。'},
+  {stage:'初中',title:'观沧海 · 曹操',text:'东临碣石，以观沧海。水何澹澹，山岛竦峙。树木丛生，百草丰茂。秋风萧瑟，洪波涌起。日月之行，若出其中。星汉灿烂，若出其里。幸甚至哉，歌以咏志。'},
+  {stage:'初中',title:'次北固山下 · 王湾',text:'客路青山外，行舟绿水前。潮平两岸阔，风正一帆悬。海日生残夜，江春入旧年。乡书何处达？归雁洛阳边。'},
+  {stage:'初中',title:'天净沙·秋思 · 马致远',text:'枯藤老树昏鸦，小桥流水人家，古道西风瘦马。夕阳西下，断肠人在天涯。'},
+  {stage:'初中',title:'闻王昌龄左迁龙标遥有此寄 · 李白',text:'杨花落尽子规啼，闻道龙标过五溪。我寄愁心与明月，随君直到夜郎西。'},
+  {stage:'初中',title:'夜雨寄北 · 李商隐',text:'君问归期未有期，巴山夜雨涨秋池。何当共剪西窗烛，却话巴山夜雨时。'},
+  {stage:'初中',title:'泊秦淮 · 杜牧',text:'烟笼寒水月笼沙，夜泊秦淮近酒家。商女不知亡国恨，隔江犹唱后庭花。'},
+  {stage:'初中',title:'贾生 · 李商隐',text:'宣室求贤访逐臣，贾生才调更无伦。可怜夜半虚前席，不问苍生问鬼神。'},
+  {stage:'初中',title:'过松源晨炊漆公店（其五）· 杨万里',text:'莫言下岭便无难，赚得行人错喜欢。正入万山圈子里，一山放过一山拦。'},
+  {stage:'初中',title:'约客 · 赵师秀',text:'黄梅时节家家雨，青草池塘处处蛙。有约不来过夜半，闲敲棋子落灯花。'},
+  {stage:'初中',title:'论语十二章（选句）',text:'学而时习之，不亦说乎？有朋自远方来，不亦乐乎？人不知而不愠，不亦君子乎？温故而知新，可以为师矣。学而不思则罔，思而不学则殆。'},
+  {stage:'初中',title:'陋室铭 · 刘禹锡',text:'山不在高，有仙则名。水不在深，有龙则灵。斯是陋室，惟吾德馨。苔痕上阶绿，草色入帘青。谈笑有鸿儒，往来无白丁。可以调素琴，阅金经。无丝竹之乱耳，无案牍之劳形。南阳诸葛庐，西蜀子云亭。孔子云：何陋之有？'},
+  {stage:'初中',title:'爱莲说（节选）· 周敦颐',text:'予独爱莲之出淤泥而不染，濯清涟而不妖，中通外直，不蔓不枝，香远益清，亭亭净植，可远观而不可亵玩焉。'},
+  {stage:'初中',title:'送杜少府之任蜀州 · 王勃',text:'城阙辅三秦，风烟望五津。与君离别意，同是宦游人。海内存知己，天涯若比邻。无为在歧路，儿女共沾巾。'},
+  {stage:'初中',title:'望岳 · 杜甫',text:'岱宗夫如何？齐鲁青未了。造化钟神秀，阴阳割昏晓。荡胸生曾云，决眦入归鸟。会当凌绝顶，一览众山小。'},
+  {stage:'高中',title:'短歌行（节选）· 曹操',text:'对酒当歌，人生几何？譬如朝露，去日苦多。慨当以慷，忧思难忘。何以解忧？唯有杜康。青青子衿，悠悠我心。但为君故，沉吟至今。'},
+  {stage:'高中',title:'归园田居（其一）· 陶渊明',text:'少无适俗韵，性本爱丘山。误落尘网中，一去三十年。羁鸟恋旧林，池鱼思故渊。开荒南野际，守拙归园田。方宅十余亩，草屋八九间。榆柳荫后檐，桃李罗堂前。暧暧远人村，依依墟里烟。狗吠深巷中，鸡鸣桑树颠。户庭无尘杂，虚室有余闲。久在樊笼里，复得返自然。'},
+  {stage:'高中',title:'登高 · 杜甫',text:'风急天高猿啸哀，渚清沙白鸟飞回。无边落木萧萧下，不尽长江滚滚来。万里悲秋常作客，百年多病独登台。艰难苦恨繁霜鬓，潦倒新停浊酒杯。'},
+  {stage:'高中',title:'念奴娇·赤壁怀古 · 苏轼',text:'大江东去，浪淘尽，千古风流人物。故垒西边，人道是，三国周郎赤壁。乱石穿空，惊涛拍岸，卷起千堆雪。江山如画，一时多少豪杰。遥想公瑾当年，小乔初嫁了，雄姿英发。羽扇纶巾，谈笑间，樯橹灰飞烟灭。故国神游，多情应笑我，早生华发。人生如梦，一尊还酹江月。'},
+  {stage:'高中',title:'虞美人 · 李煜',text:'春花秋月何时了？往事知多少。小楼昨夜又东风，故国不堪回首月明中。雕栏玉砌应犹在，只是朱颜改。问君能有几多愁？恰似一江春水向东流。'},
+  {stage:'高中',title:'锦瑟 · 李商隐',text:'锦瑟无端五十弦，一弦一柱思华年。庄生晓梦迷蝴蝶，望帝春心托杜鹃。沧海月明珠有泪，蓝田日暖玉生烟。此情可待成追忆，只是当时已惘然。'},
+  {stage:'高中',title:'劝学（节选）· 荀子',text:'君子曰：学不可以已。青，取之于蓝，而青于蓝；冰，水为之，而寒于水。木直中绳，輮以为轮，其曲中规。虽有槁暴，不复挺者，輮使之然也。故木受绳则直，金就砺则利，君子博学而日参省乎己，则知明而行无过矣。'},
+  {stage:'高中',title:'师说（节选）· 韩愈',text:'古之学者必有师。师者，所以传道受业解惑也。人非生而知之者，孰能无惑？惑而不从师，其为惑也，终不解矣。生乎吾前，其闻道也固先乎吾，吾从而师之；生乎吾后，其闻道也亦先乎吾，吾从而师之。吾师道也，夫庸知其年之先后生于吾乎？是故无贵无贱，无长无少，道之所存，师之所存也。'},
+  {stage:'高中',title:'赤壁赋（节选）· 苏轼',text:'壬戌之秋，七月既望，苏子与客泛舟游于赤壁之下。清风徐来，水波不兴。举酒属客，诵明月之诗，歌窈窕之章。少焉，月出于东山之上，徘徊于斗牛之间。白露横江，水光接天。纵一苇之所如，凌万顷之茫然。浩浩乎如冯虚御风，而不知其所止；飘飘乎如遗世独立，羽化而登仙。'},
+  {stage:'高中',title:'琵琶行（节选）· 白居易',text:'浔阳江头夜送客，枫叶荻花秋瑟瑟。主人下马客在船，举酒欲饮无管弦。醉不成欢惨将别，别时茫茫江浸月。忽闻水上琵琶声，主人忘归客不发。寻声暗问弹者谁？琵琶声停欲语迟。移船相近邀相见，添酒回灯重开宴。千呼万唤始出来，犹抱琵琶半遮面。'}
 ];
 var dictCur=null;
+var dictStage=null;
 function renderDictHome(){
   var body=$('habitDictPageBody');if(!body)return;
+  if(!dictStage||STAGES.indexOf(dictStage)<0)dictStage=profile().stage;
+  var list=PRESET_DICT.map(function(d,i){return{d:d,i:i}})
+    .filter(function(x){return x.d.stage===dictStage});
+  var mastered=PRESET_DICT.filter(function(d){
+    var pr=H.dictProg[d.title];return pr&&pr.mastered}).length;
+  var tabs=STAGES.map(function(st){
+    return '<button class="hpchip'+(st===dictStage?' on':'')
+      +'" data-dictstage="'+st+'">'+st+'</button>'}).join('');
+  var items=list.map(function(x){
+    var pr=H.dictProg[x.d.title];
+    var badge=pr?(pr.mastered?' · 已背熟':' · 最高 '+pr.best+' 分'):'';
+    return '<button class="hopt" data-dictpreset="'+x.i+'">'
+      +esc(x.d.title)+badge+'</button>'}).join('');
   var mine=H.dict.map(function(d,i){
     return '<button class="hopt" data-dictmine="'+i+'">'+esc(d.title)+'</button>'}).join('');
-  body.innerHTML='<div class="fuscard"><p class="hmsg"><b>选一篇背诵</b></p>'
-    +PRESET_DICT.map(function(d,i){
-      return '<button class="hopt" data-dictpreset="'+i+'">'+esc(d.title)+'</button>'}).join('')
+  body.innerHTML='<div class="fuscard"><p class="hmsg"><b>选一篇背诵</b>'
+    +'（已背熟 '+mastered+' / '+PRESET_DICT.length+' 篇）</p>'
+    +'<div class="hprow">'+tabs+'</div>'+items
     +(mine?'<p class="hmsg"><b>我存的</b></p>'+mine:'')
     +'<p class="hmsg"><b>自己加一篇</b>（课文、单词表都可以）</p>'
     +'<input class="fusinput" id="dictTitle" placeholder="名字，比如：七年级英语单词表">'
     +'<textarea class="fusinput" id="dictText" placeholder="把要背的内容粘贴进来"></textarea>'
     +'<button class="fusbtn" id="dictSave">存下来背</button><div id="dictMsg"></div></div>';
+  body.querySelectorAll('[data-dictstage]').forEach(function(b){
+    b.onclick=function(){dictStage=b.dataset.dictstage;renderDictHome()}});
   body.querySelectorAll('[data-dictpreset]').forEach(function(b){
     b.onclick=function(){openDict(PRESET_DICT[+b.dataset.dictpreset])}});
   body.querySelectorAll('[data-dictmine]').forEach(function(b){
@@ -466,20 +534,23 @@ function maskedText(text){
   }).join('');
 }
 function openDict(d){
-  dictCur=d;
+  dictCur=d;dictNextLogged=false;
   var body=$('habitDictPageBody');if(!body)return;
   body.innerHTML='<div class="fuscard"><p class="hmsg"><b>'+esc(d.title)+'</b></p>'
     +'<div class="htext" id="dictShow">'+esc(d.text)+'</div>'
     +'<div class="hrow"><button class="fusbtn" id="dictMask">遮挡默写</button>'
     +'<button class="fusbtn ghost" id="dictListen">听写（听老师读）</button>'
+    +'<button class="fusbtn ghost" id="dictNext">上下句默写</button>'
     +'<button class="fusbtn ghost" id="dictBack">换一篇</button></div>'
     +'<div id="dictWork"></div></div>';
   $('dictBack').onclick=renderDictHome;
   $('dictMask').onclick=function(){dictWork('mask')};
   $('dictListen').onclick=function(){dictWork('listen')};
+  $('dictNext').onclick=function(){dictWork('next')};
 }
 function dictWork(mode){
   var d=dictCur,work=$('dictWork'),show=$('dictShow');
+  if(mode==='next'){dictNextWork();return}
   if(mode==='mask')show.textContent=maskedText(d.text);
   else show.textContent='听老师读，写下来。';
   work.innerHTML=(mode==='listen'
@@ -505,6 +576,8 @@ function dictWork(mode){
       return '<span class="'+(s[i]===c?'ok':'bad')+'">'+esc(c)+'</span>'}).join('');
     show.innerHTML=diff;
     logToday('dict');if(r.score>=90)logToday('dictRight');
+    H.dictProg[d.title]=habitDictProgress(H.dictProg[d.title],r.score,habitTodayStr());
+    saveH();
     try{if(window.__brain)__brain.record('背诵默写',
       '默写「'+d.title+'」对了 '+r.right+'/'+r.total+' 字','背诵默写',r.score>=90)}catch(e){}
     $('dictResult').innerHTML='<p class="hmsg">对了 '+r.right+' / '+r.total+' 字（'
@@ -514,6 +587,39 @@ function dictWork(mode){
     $('dictAgain').onclick=function(){openDict(d)};
     renderSummary();
   };
+}
+
+
+var dictNextLogged=false;
+function dictNextWork(){
+  var d=dictCur,work=$('dictWork'),show=$('dictShow');
+  var q=habitNextClause(d.text);
+  if(!q){show.textContent=d.text;
+    work.innerHTML='<p class="hmsg">这篇太短，上下句默写用不了，改用遮挡默写。</p>';return}
+  show.textContent='上句：'+q.prompt+'，';
+  work.innerHTML='<input class="fusinput" id="dictNextInput" placeholder="写出下一句">'
+    +'<div class="hrow"><button class="fusbtn" id="dictNextCheck">对一对</button>'
+    +'<button class="fusbtn ghost" id="dictNextNew">换一句</button></div>'
+    +'<div id="dictNextResult"></div>';
+  $('dictNextNew').onclick=dictNextWork;
+  function check(){
+    var v=$('dictNextInput').value;
+    if(!habitNormText(v)){
+      $('dictNextResult').innerHTML='<p class="hmsg">先写下一句再对。</p>';return}
+    var ok=habitNormText(v)===habitNormText(q.answer);
+    if(!dictNextLogged){logToday('dict');dictNextLogged=true}
+    if(ok)logToday('dictRight');
+    show.textContent=q.prompt+'，'+q.answer+'。';
+    $('dictNextResult').innerHTML='<p class="hmsg">'
+      +(ok?'对了，就是这一句。':'不对。下一句是：<b>'+esc(q.answer)+'</b>，看着读两遍再换一句。')
+      +'</p><div class="hrow"><button class="fusbtn" id="dictNextAgain">再来一句</button></div>';
+    $('dictNextAgain').onclick=dictNextWork;
+    renderSummary();
+  }
+  $('dictNextCheck').onclick=check;
+  $('dictNextInput').addEventListener('keydown',function(e){
+    if(e.key==='Enter')check()});
+  try{$('dictNextInput').focus()}catch(e){}
 }
 
 /* ---------- 5. 家长小结（真实记录，可复制发微信） ---------- */

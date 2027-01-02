@@ -125,26 +125,26 @@ const IDIOMS2 = [
 // 文言实词库 [词|原句|释义|干扰1,干扰2,干扰3]
 const WENYAN2 = [
   '走|兔走触株|跑|走路,离开,行走', '去|去国怀乡|离开|前往,除去,过去', '顾|三顾茅庐|拜访|照顾,回头看,只是',
-  '谢|长跪而谢之|道歉|感谢,推辞,凋谢', '兵|收天下之兵|兵器|士兵,军队,战争', '池|池非不深也|护城河|水池,池塘,游泳池',
+  '谢|长跪而谢之|道歉|推辞,凋谢,谢幕', '兵|收天下之兵|兵器|士兵,军队,战争', '池|池非不深也|护城河|水池,池塘,游泳池',
   '汤|媵人持汤沃灌|热水|菜汤,药汤,汤圆', '涕|临表涕零|眼泪|鼻涕,哭泣,汗水', '妻子|率妻子邑人来此绝境|妻子和儿女|配偶,妻子一人,儿女',
   '交通|阡陌交通|交错相通|运输往来,交通工具,交往', '无论|乃不知有汉，无论魏晋|更不用说|不管,不论什么,没有讨论',
-  '绝境|来此绝境|与世隔绝的地方|没有出路的境地,危险境地,尽头', '鲜|芳草鲜美|鲜艳|新鲜,少,美味',
+  '绝境|来此绝境|与世隔绝的地方|没有出路的境地,危险境地,尽头', '鲜|芳草鲜美|鲜艳|少,美味,鲜花',
   '属|有良田美池桑竹之属|类|属于,嘱托,亲属', '寻|寻病终|不久|寻找,探寻,寻常', '规|欣然规往|计划|规矩,圆规,规劝',
   '向|眈眈相向|对着|方向,向往,从前', '股|两股战战|大腿|股票,股份,一股', '假|乃悟前狼假寐|假装|假期,假的,借',
   '盖|盖以诱敌|原来是|盖子,覆盖,大概', '止|止增笑耳|只|停止,阻止,到此为止', '安|安求其能千里也|怎么|安全,安定,哪里',
-  '策|策之不以其道|鞭打|策略,策动,书策', '食|食之不能尽其材|喂养|食物,吃,粮食', '临|临溪而渔|靠近|来到,面对,临时',
+  '策|策之不以其道|鞭打|策略,策动,书策', '食|食之不能尽其材|喂养|食物,粮食,食堂', '临|临溪而渔|靠近|临时,光临,临摹',
   '意|醉翁之意不在酒|情趣|意思,意料,故意', '秀|佳木秀而繁阴|茂盛|秀丽,优秀,秀气', '环|环滁皆山也|环绕|圆环,环节,循环',
-  '名|名之者谁|命名|名字,有名,名气', '居|居庙堂之高|处在|居住,住所,居然', '微|微斯人，吾谁与归|没有|微小,稍微,衰微',
+  '名|名之者谁|命名|名字,有名,名气', '居|居庙堂之高|处在|住所,居然,居民', '微|微斯人，吾谁与归|没有|微小,稍微,衰微',
   '穷|欲穷其林|走到尽头|贫穷,穷困,极', '异|渔人甚异之|对……感到惊奇|不同,奇怪,另外', '复|复前行，欲穷其林|又|恢复,重复,回答',
-  '舍|便舍船，从口入|离开|宿舍,舍弃,施舍', '极|初极狭，才通人|尽头|极其,极端,顶点', '豁|豁然开朗|开阔|豁免,豁口,豁达',
+  '舍|便舍船，从口入|离开|宿舍,舍弃,施舍', '极|初极狭，才通人|非常|尽头,极端,顶点', '豁|豁然开朗|开阔|豁免,豁口,豁达',
   '俨|屋舍俨然|整齐|俨然好像,庄严,俨然一副', '缘|缘溪行，忘路之远近|沿着|缘分,原因,边缘',
   '逢|忽逢桃花林|遇见|逢年过节,逢迎,逢场作戏', '夹|夹岸数百步|两边|夹住,夹子,夹杂', '英|落英缤纷|花|英雄,英明,英俊',
   '要|便要还家|同“邀”，邀请|重要,需要,将要', '咸|村中闻有此人，咸来问讯|全都|咸味,咸菜,咸阳', '云|自云先世避秦时乱|说|云彩,云朵,云雾',
-  '率|率妻子邑人来此绝境|带领|率领,效率,率先', '遂|遂与外人间隔|于是|遂心,未遂,遂愿', '世|问今是何世|朝代|世界,世上,世人',
+  '率|率妻子邑人来此绝境|带领|效率,率先,概率', '遂|遂与外人间隔|于是|遂心,未遂,遂愿', '世|问今是何世|朝代|世界,世上,世人',
   '延|余人各复延至其家|邀请|延长,延迟,延误', '辞|停数日，辞去|告别|辞职,辞退,辞典', '语|此中人语云|告诉|语言,语文,词语',
   '道|不足为外人道也|说|道路,道理,知道', '既|既出，得其船|已经|既然,既而,既往', '扶|便扶向路|沿着|扶助,扶手,扶持',
   '志|处处志之|做标记|志向,志气,杂志', '诣|诣太守，说如此|拜访|造诣,诣见,学诣', '津|后遂无问津者|渡口|津贴,津津有味,天津',
-  '果|未果，寻病终|实现|果实,水果,果然', '罔|学而不思则罔|迷惑|罔顾,欺罔,罔然', '殆|思而不学则殆|危险|殆尽,危殆,殆然',
+  '果|未果，寻病终|实现|果实,水果,果然', '罔|学而不思则罔|迷惑|罔顾,欺罔,罔然', '殆|思而不学则殆|疑惑|危险,殆尽,危殆',
   '好|知之者不如好之者|喜爱|好处,好人,好像', '斯|逝者如斯夫|这|斯文,斯人,斯时', '舍|昼夜不舍|停息|宿舍,舍弃,离开',
   '择|择其善者而从之|选择|择优,抉择,择日', '笃|博学而笃志|坚定|笃信,笃行,笃厚', '愠|人不知而不愠|生气|愠怒,愠色,愠然',
   '省|吾日三省吾身|反省|省份,节省,省会', '陋|斯是陋室|简陋|陋习,丑陋,陋巷', '馨|惟吾德馨|香气|温馨,馨香,清馨',
@@ -408,12 +408,17 @@ const VERSE = [
 ].map((s) => s.split('|'));
 // 说明方法素材
 const EXPLAIN = {
-  number: [ // [事物, 量1名, 单位1, 量2名, 单位2]
-    ['这座大桥', '全长', '米', '桥面宽', '米'], ['这棵古树', '树高', '米', '树围', '厘米'],
-    ['这头大象', '体长', '米', '体重', '千克'], ['这座塔', '塔高', '米', '占地', '平方米'],
-    ['这条隧道', '全长', '米', '宽', '米'], ['这架飞机', '翼展', '米', '载客', '人'],
-    ['这艘轮船', '船长', '米', '载重', '吨'], ['这座水库', '库容', '万立方米', '坝高', '米'],
-    ['这只恐龙化石', '体长', '米', '高', '米'], ['这座体育馆', '占地', '平方米', '可容纳', '人'],
+  number: [ // [事物, 量1名, 单位1, 量2名, 单位2, 量1现实区间, 量2现实区间]
+    ['这座大桥', '全长', '米', '桥面宽', '米', [200, 3000], [12, 40]],
+    ['这棵古树', '树高', '米', '树围', '厘米', [8, 35], [150, 900]],
+    ['这头大象', '体长', '米', '体重', '千克', [5, 7], [3000, 6000]],
+    ['这座塔', '塔高', '米', '占地', '平方米', [30, 320], [200, 8000]],
+    ['这条隧道', '全长', '米', '宽', '米', [300, 8000], [7, 16]],
+    ['这架飞机', '翼展', '米', '载客', '人', [30, 80], [120, 550]],
+    ['这艘轮船', '船长', '米', '载重', '吨', [80, 400], [5000, 200000]],
+    ['这座水库', '库容', '万立方米', '坝高', '米', [500, 90000], [30, 180]],
+    ['这只恐龙化石', '体长', '米', '高', '米', [6, 30], [3, 12]],
+    ['这座体育馆', '占地', '平方米', '可容纳', '人', [8000, 90000], [3000, 80000]],
   ],
   compare: [ // [A, B, 维度, 结论词]
     ['鲸', '大象', '体型', '大得多'], ['太阳', '地球', '体积', '大得多'], ['飞机', '火车', '速度', '快得多'],
@@ -474,18 +479,18 @@ const CONNECT = [
 const MEASURE = [
   ['鱼', '条', ['只', '头', '匹']], ['马', '匹', ['条', '只', '头']], ['牛', '头', ['匹', '条', '只']],
   ['书', '本', ['张', '条', '把']], ['纸', '张', ['本', '条', '块']], ['伞', '把', ['张', '条', '本']],
-  ['花', '朵', ['棵', '条', '张']], ['树', '棵', ['朵', '条', '张']], ['桥', '座', ['条', '张', '把']],
+  ['花', '朵', ['匹', '条', '张']], ['树', '棵', ['朵', '条', '张']], ['桥', '座', ['条', '张', '把']],
   ['山', '座', ['条', '张', '棵']], ['河', '条', ['座', '张', '把']], ['路', '条', ['座', '张', '把']],
-  ['歌', '首', ['条', '张', '本']], ['诗', '首', ['条', '张', '本']], ['画', '幅', ['张', '条', '本']],
-  ['衣服', '件', ['条', '张', '双']], ['鞋', '双', ['件', '条', '张']], ['袜子', '双', ['件', '条', '只']],
-  ['眼睛', '双', ['只', '条', '个']], ['手', '双', ['只', '条', '个']], ['鸟', '只', ['条', '匹', '头']],
-  ['猫', '只', ['条', '匹', '头']], ['狗', '只', ['条', '匹', '头']], ['羊', '只', ['条', '匹', '头']],
-  ['猪', '头', ['匹', '条', '只']], ['大象', '头', ['匹', '条', '只']], ['飞机', '架', ['辆', '艘', '台']],
-  ['汽车', '辆', ['架', '艘', '台']], ['轮船', '艘', ['辆', '架', '台']], ['电脑', '台', ['辆', '架', '艘']],
-  ['电视', '台', ['辆', '架', '艘']], ['椅子', '把', ['张', '条', '本']], ['桌子', '张', ['把', '条', '本']],
-  ['床', '张', ['把', '条', '本']], ['门', '扇', ['张', '把', '条']], ['窗户', '扇', ['张', '把', '条']],
-  ['井', '口', ['个', '条', '张']], ['钟', '座', ['个', '条', '张']], ['塔', '座', ['个', '条', '张']],
-  ['星星', '颗', ['个', '条', '张']], ['珍珠', '颗', ['个', '条', '张']], ['心', '颗', ['个', '条', '张']],
+  ['歌', '首', ['条', '张', '本']], ['诗', '首', ['条', '张', '本']], ['画', '幅', ['座', '条', '本']],
+  ['衣服', '件', ['条', '张', '双']], ['鞋', '双', ['件', '条', '张']], ['袜子', '双', ['件', '条', '张']],
+  ['眼睛', '双', ['匹', '条', '座']], ['手', '双', ['匹', '条', '座']], ['鸟', '只', ['条', '匹', '头']],
+  ['猫', '只', ['条', '匹', '头']], ['狗', '只', ['座', '匹', '头']], ['羊', '只', ['条', '匹', '头']],
+  ['猪', '头', ['匹', '条', '座']], ['大象', '头', ['匹', '条', '只']], ['飞机', '架', ['辆', '艘', '台']],
+  ['汽车', '辆', ['架', '艘', '座']], ['轮船', '艘', ['辆', '架', '台']], ['电脑', '台', ['辆', '架', '艘']],
+  ['电视', '台', ['辆', '架', '艘']], ['椅子', '把', ['座', '条', '本']], ['桌子', '张', ['把', '条', '本']],
+  ['床', '张', ['把', '条', '本']], ['门', '扇', ['座', '把', '条']], ['窗户', '扇', ['座', '把', '条']],
+  ['井', '口', ['座', '条', '张']], ['钟', '座', ['匹', '条', '张']], ['塔', '座', ['匹', '条', '张']],
+  ['星星', '颗', ['座', '条', '张']], ['珍珠', '颗', ['座', '条', '张']], ['心', '颗', ['座', '条', '张']],
 ];
 // 阅读短文事件 [活动, 地点池, 物品, 单位, 收获/道理]
 const READ_EVENT = [
@@ -821,8 +826,9 @@ const CHINESE_GENS2 = [
     const it = pick(rng, SYNONYM);
     const p = pick(rng, PERSONS);
     const sent = it[2].replace('{P}', p);
-    return txtQ(scene(rng, CN_ACT) + '选词填空：「' + sent + '」横线处应填（　）', it[3],
-      [it[3] === it[0] ? it[1] : it[0], it[0] + '和' + it[1] + '都可以', it[0] + '和' + it[1] + '都不可以'],
+    const otherWords = sampleBy(rng, SYNONYM, 2, (x) => x[0], it[0]).map((x) => x[0]);
+    return txtQ(scene(rng, CN_ACT) + '选词填空：「' + sent + '」横线处最恰当的一项是（　）', it[3],
+      [it[3] === it[0] ? it[1] : it[0]].concat(otherWords),
       it[4] + '，所以应填「' + it[3] + '」。',
       B('读句意找语境', '比较两词区别', '代入验证', '选「' + it[3] + '」'));
   },
@@ -866,25 +872,27 @@ const CHINESE_GENS2 = [
     const head = scene(rng, CN_ACT);
     const form = ri(rng, 0, 3);
     if (form === 0) {
-      const it = pick(rng, POETRY_FACT);
+      const factPool = isPri(ctx) ? POETRY_FACT.slice(0, 18) : POETRY_FACT; // 小学只用诗仙诗圣/四大名著等常识
+      const it = pick(rng, factPool);
       return txtQ(head + it[0] + '（　）', it[1], it[2].split(','),
         it[0] + '，答案是' + it[1] + '。',
         B('回忆文学常识', '注意作者与作品对应', '排除混淆项', '选' + it[1]));
     }
-    const it = pick(rng, VERSE);
+    const versePool = isPri(ctx) ? VERSE.slice(0, 30) : VERSE; // 小学只用小学常见诗句
+    const it = pick(rng, versePool);
     if (form === 1) {
-      const wrongs = sampleBy(rng, VERSE, 3, (x) => x[1], it[1]).map((x) => x[1]);
+      const wrongs = sampleBy(rng, versePool, 3, (x) => x[1], it[1]).map((x) => x[1]);
       return txtQ(head + '补写诗句：「' + it[0] + '，____。」横线处应填（　）', it[1], wrongs,
         '这是' + it[2] + '的诗句：「' + it[0] + '，' + it[1] + '。」',
         B('回忆原诗', '注意对仗与意境', '代入读通', '选「' + it[1] + '」'));
     }
     if (form === 2) {
-      const wrongs = sampleBy(rng, VERSE, 3, (x) => x[0], it[0]).map((x) => x[0]);
+      const wrongs = sampleBy(rng, versePool, 3, (x) => x[0], it[0]).map((x) => x[0]);
       return txtQ(head + '补写诗句：「____，' + it[1] + '。」横线处应填（　）', it[0], wrongs,
         '这是' + it[2] + '的诗句：「' + it[0] + '，' + it[1] + '。」',
         B('回忆原诗', '注意对仗与意境', '代入读通', '选「' + it[0] + '」'));
     }
-    const wrongs = sampleBy(rng, VERSE, 3, (x) => x[2], it[2]).map((x) => x[2]);
+    const wrongs = sampleBy(rng, versePool, 3, (x) => x[2], it[2]).map((x) => x[2]);
     return txtQ(head + '诗句「' + it[0] + '，' + it[1] + '」的作者是（　）', it[2], wrongs,
       '「' + it[0] + '，' + it[1] + '」出自' + it[2] + '的作品。',
       B('回忆诗句出处', '对照作者', '排除混淆项', '选' + it[2]));
@@ -899,7 +907,7 @@ const CHINESE_GENS2 = [
       let sent = '';
       if (kind === '举例论证') sent = it[0] + '。例如，' + it[1] + '。';
       else if (kind === '道理论证') sent = it[0] + '。正如古人所说：“' + it[2] + '。”';
-      else sent = it[0] + '。' + it[1] + '；相反，' + it[3] + '。';
+      else sent = it[0] + '。相反，' + it[3] + '。'; // 对比句不带事例，避免举例论证同时成立
       return txtQ(head + '议论文片段：「' + sent + '」运用的论证方法是（　）', kind,
         ['举例论证', '道理论证', '对比论证', '比喻论证'].filter((x) => x !== kind),
         '该片段用' + (kind === '举例论证' ? '具体事例' : kind === '道理论证' ? '名言道理' : '正反对比') + '证明观点，属于' + kind + '。',
@@ -909,7 +917,7 @@ const CHINESE_GENS2 = [
     let sent = '';
     if (kind === '列数字') {
       const it = pick(rng, EXPLAIN.number);
-      sent = it[0] + it[1] + '约' + ri(rng, 3, 900) + it[2] + '，' + it[3] + '约' + ri(rng, 2, 500) + it[4] + '。';
+      sent = it[0] + it[1] + '约' + ri(rng, it[5][0], it[5][1]) + it[2] + '，' + it[3] + '约' + ri(rng, it[6][0], it[6][1]) + it[4] + '。';
     } else if (kind === '作比较') {
       const it = pick(rng, EXPLAIN.compare);
       sent = '与' + it[1] + '相比，' + it[0] + '的' + it[2] + it[3] + '。';
@@ -961,9 +969,10 @@ const CHINESE_GENS2 = [
   // 14 量词搭配组合
   (rng, lv, ctx) => {
     const head = scene(rng, CN_ACT);
-    const nums = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+    const nums = ['一', '两', '三', '四', '五', '六', '七', '八', '九', '十'];
     if (rng() < 0.5) {
-      const it = pick(rng, MEASURE);
+      const buyable = MEASURE.filter((x) => ['鱼','书','纸','伞','花','歌','诗','画','衣服','鞋','袜子','鸟','猫','狗','羊','猪','飞机','汽车','轮船','电脑','电视','椅子','桌子','床','门','窗户','钟','珍珠'].includes(x[0]));
+      const it = pick(rng, buyable);
       const p = pick(rng, PERSONS);
       return txtQ(head + p + '买了' + pick(rng, nums) + '__' + it[0] + '。横线处应填的量词是（　）', it[1], it[2],
         it[0] + '的量词是「' + it[1] + '」，说「一' + it[1] + it[0] + '」。',
@@ -981,7 +990,7 @@ const CHINESE_GENS2 = [
 // 词库分学段 [英文:中文]，自编紧凑数组
 const WORDS_PRI = 'apple:苹果,banana:香蕉,orange:橙子,pear:梨子,grape:葡萄,watermelon:西瓜,strawberry:草莓,peach:桃子,cat:猫,dog:狗,bird:鸟,fish:鱼,rabbit:兔子,monkey:猴子,elephant:大象,tiger:老虎,panda:熊猫,bear:熊,lion:狮子,duck:鸭子,pig:猪,cow:奶牛,horse:马,sheep:绵羊,chicken:鸡,book:书,pen:钢笔,pencil:铅笔,ruler:尺子,bag:书包,desk:书桌,chair:椅子,door:门,window:窗户,school:学校,teacher:老师,student:学生,friend:朋友,family:家庭,father:父亲,mother:母亲,brother:兄弟,sister:姐妹,water:水,milk:牛奶,bread:面包,rice:米饭,egg:鸡蛋,cake:蛋糕,tea:茶,juice:果汁,sun:太阳,moon:月亮,star:星星,rain:雨,snow:雪,wind:风,cloud:云,tree:树,flower:花,grass:草,river:河,mountain:山,sea:大海,red:红色,blue:蓝色,green:绿色,yellow:黄色,black:黑色,white:白色,big:大的,small:小的,long:长的,short:短的,happy:快乐的,sad:难过的,hot:热的,cold:冷的,good:好的,new:新的,old:旧的,young:年轻的,tall:高的'.split(',').map((s) => s.split(':'));
 const WORDS_JUN = 'library:图书馆,morning:早上,weather:天气,beautiful:美丽的,important:重要的,different:不同的,careful:小心的,quickly:快速地,usually:通常,always:总是,never:从不,environment:环境,experience:经历,knowledge:知识,development:发展,government:政府,education:教育,information:信息,opportunity:机会,responsibility:责任,communication:交流,decide:决定,improve:提高,prepare:准备,practice:练习,remember:记住,forget:忘记,believe:相信,hope:希望,wish:祝愿,problem:难题,question:问题,answer:答案,subject:科目,science:科学,history:历史,geography:地理,music:音乐,sport:运动,health:健康,hospital:医院,station:车站,airport:机场,restaurant:餐馆,market:市场,village:村庄,city:城市,country:国家,world:世界,people:人们,children:孩子们,woman:妇女,man:男人,journey:旅行,holiday:假期,birthday:生日,present:礼物,story:故事,picture:图画,letter:信件,message:消息,language:语言,culture:文化,tradition:传统,festival:节日,custom:风俗,habit:习惯,exercise:锻炼,advice:建议,suggestion:提议,success:成功,failure:失败,danger:危险,safety:安全,traffic:交通,pollution:污染,population:人口,industry:工业,agriculture:农业,technology:技术,computer:电脑,internet:互联网,telephone:电话,television:电视,newspaper:报纸,magazine:杂志,dictionary:字典,notebook:笔记本,homework:家庭作业,classroom:教室,playground:操场,laboratory:实验室'.split(',').map((s) => s.split(':'));
-const WORDS_SEN = 'ability:能力,achievement:成就,advantage:优势,adventure:冒险,ambition:雄心,analysis:分析,ancestor:祖先,ancient:古代的,announce:宣布,anxiety:焦虑,approach:途径,apparent:明显的,application:申请,appreciate:欣赏,appropriate:适当的,argument:争论,arrange:安排,article:文章,aspect:方面,assess:评估,assign:分配,assist:帮助,associate:联系,assume:假设,attempt:尝试,attitude:态度,attract:吸引,audience:观众,authority:权威,available:可获得的,average:平均的,aware:意识到的,balance:平衡,barrier:障碍,benefit:益处,blame:责备,brief:简短的,calculate:计算,campaign:运动,candidate:候选人,capacity:容量,challenge:挑战,characteristic:特点,circumstance:情况,claim:声称,classify:分类,collapse:倒塌,colleague:同事,collect:收集,combine:结合,command:命令,comment:评论,commercial:商业的,compare:比较,compete:竞争,complain:抱怨,complex:复杂的,concentrate:集中,concept:概念,conclude:得出结论,condition:条件,conduct:行为,confident:自信的,confirm:确认,conflict:冲突,conscious:有意识的,consequence:后果,consider:考虑,consist:组成,constant:持续的,construct:建造,consult:咨询,consume:消费,contact:联系,contain:包含,contemporary:当代的,contribute:贡献,convenient:方便的,convince:说服,courage:勇气,create:创造,creature:生物,crisis:危机,criticism:批评,curious:好奇的,current:当前的,customer:顾客,damage:损害,debate:辩论,decade:十年,declare:宣布,decline:下降,decorate:装饰,decrease:减少,defeat:击败,defend:保卫,define:定义,definite:明确的,deliver:递送,demand:要求,democracy:民主,demonstrate:证明,department:部门,depend:依靠,describe:描述,deserve:值得,design:设计,desire:渴望,destroy:破坏,determine:测定,device:设备,devote:致力于,differ:有区别,difficulty:困难,direction:方向,disappear:消失,discipline:纪律,discount:折扣,discover:发现,discuss:讨论,disease:疾病,distance:距离,distinct:独特的,distribute:分配,diverse:多样的,document:文件,domestic:国内的,economy:经济,efficient:高效的,effort:努力,election:选举,element:元素,eliminate:消除,emphasis:强调,employ:雇用,enable:使能够,encourage:鼓励,energy:能量,enhance:增强,enormous:巨大的,ensure:确保,entire:整个的,equip:装备,essential:必不可少的,establish:建立,estimate:估计,evidence:证据,examine:检查,exception:例外,exchange:交换,exist:存在,expand:扩大,expect:期望,expense:费用,experiment:实验,explain:解释,explore:探索,export:出口,expose:暴露,express:表达,extend:延伸,extent:程度,factor:因素,faith:信心,familiar:熟悉的,feature:特点,finance:金融,flexible:灵活的,focus:焦点,formal:正式的,former:以前的,fortune:财富,foundation:基础,frequent:频繁的,function:功能,fund:资金,gain:获得,generate:产生,genuine:真正的,goal:目标,gradual:逐渐的,grateful:感激的,guarantee:保证,guidance:指导,hesitate:犹豫,highlight:突出,identity:身份,ignore:忽视,illustrate:说明,image:形象,imagine:想象,impact:影响,imply:暗示,import:进口,impress:给人印象,incident:事件,include:包括,income:收入,increase:增加,independent:独立的,indicate:表明,individual:个人的,influence:影响,inform:通知,ingredient:成分,initial:最初的,initiative:主动性,injury:伤害,innocent:无辜的,inquire:询问,insert:插入,insist:坚持,inspire:激励,install:安装,instance:例子,instrument:仪器,intelligence:智力,intend:打算,interact:互动,interpret:解释,interrupt:打断,introduce:介绍,invent:发明,investigate:调查,involve:涉及,issue:议题,item:物品,judge:判断'.split(',').map((s) => s.split(':'));
+const WORDS_SEN = 'ability:能力,achievement:成就,advantage:优势,adventure:冒险,ambition:雄心,analysis:分析,ancestor:祖先,ancient:古代的,announce:宣布,anxiety:焦虑,approach:途径,apparent:明显的,application:申请,appreciate:欣赏,appropriate:适当的,argument:争论,arrange:安排,article:文章,aspect:方面,assess:评估,assign:分配,assist:帮助,associate:联系,assume:假设,attempt:尝试,attitude:态度,attract:吸引,audience:观众,authority:权威,available:可获得的,average:平均的,aware:意识到的,balance:平衡,barrier:障碍,benefit:益处,blame:责备,brief:简短的,calculate:计算,campaign:战役,candidate:候选人,capacity:容量,challenge:挑战,characteristic:特点,circumstance:情况,claim:声称,classify:分类,collapse:倒塌,colleague:同事,collect:收集,combine:结合,command:命令,comment:评论,commercial:商业的,compare:比较,compete:竞争,complain:抱怨,complex:复杂的,concentrate:集中,concept:概念,conclude:得出结论,condition:条件,conduct:行为,confident:自信的,confirm:确认,conflict:冲突,conscious:有意识的,consequence:后果,consider:考虑,consist:组成,constant:持续的,construct:建造,consult:咨询,consume:消费,contact:联系,contain:包含,contemporary:当代的,contribute:贡献,convenient:方便的,convince:说服,courage:勇气,create:创造,creature:生物,crisis:危机,criticism:批评,curious:好奇的,current:当前的,customer:顾客,damage:损害,debate:辩论,decade:十年,declare:宣布,decline:下降,decorate:装饰,decrease:减少,defeat:击败,defend:保卫,define:定义,definite:明确的,deliver:递送,demand:要求,democracy:民主,demonstrate:证明,department:部门,depend:依靠,describe:描述,deserve:值得,design:设计,desire:渴望,destroy:破坏,determine:测定,device:设备,devote:致力于,differ:有区别,difficulty:困难,direction:方向,disappear:消失,discipline:纪律,discount:折扣,discover:发现,discuss:讨论,disease:疾病,distance:距离,distinct:独特的,distribute:分配,diverse:多样的,document:文件,domestic:国内的,economy:经济,efficient:高效的,effort:努力,election:选举,element:元素,eliminate:消除,emphasis:强调,employ:雇用,enable:使能够,encourage:鼓励,energy:能量,enhance:增强,enormous:巨大的,ensure:确保,entire:整个的,equip:装备,essential:必不可少的,establish:建立,estimate:估计,evidence:证据,examine:检查,exception:例外,exchange:交换,exist:存在,expand:扩大,expect:期望,expense:费用,experiment:实验,explain:解释,explore:探索,export:出口,expose:暴露,express:表达,extend:延伸,extent:程度,factor:因素,faith:信心,familiar:熟悉的,feature:特点,finance:金融,flexible:灵活的,focus:焦点,formal:正式的,former:以前的,fortune:财富,foundation:基础,frequent:频繁的,function:功能,fund:资金,gain:获得,generate:产生,genuine:真正的,goal:目标,gradual:逐渐的,grateful:感激的,guarantee:保证,guidance:指导,hesitate:犹豫,highlight:突出,identity:身份,ignore:忽视,illustrate:说明,image:形象,imagine:想象,impact:影响,imply:暗示,import:进口,impress:给人印象,incident:事件,include:包括,income:收入,increase:增加,independent:独立的,indicate:表明,individual:个人的,influence:影响,inform:通知,ingredient:成分,initial:最初的,initiative:主动性,injury:伤害,innocent:无辜的,inquire:询问,insert:插入,insist:坚持,inspire:激励,install:安装,instance:例子,instrument:仪器,intelligence:智力,intend:打算,interact:互动,interpret:解释,interrupt:打断,introduce:介绍,invent:发明,investigate:调查,involve:涉及,issue:议题,item:物品,judge:判断'.split(',').map((s) => s.split(':'));
 // 动词库 [原形, 第三人称单数, 过去式, 现在分词, 过去分词, 宾语]
 const VERBS = [
   ['read', 'reads', 'read', 'reading', 'read', 'a book'], ['write', 'writes', 'wrote', 'writing', 'written', 'a letter'],
@@ -1121,7 +1130,7 @@ const ENGLISH_GENS2 = [
         '"' + it[0] + '" 意为' + it[1] + '。',
         B('回忆词义', '结合拼写与语境', '排除相近词', '选' + it[1]));
     }
-    const wrongs = sampleBy(rng, pool, 3, (x) => x[0], it[0]).map((x) => x[0]);
+    const wrongs = sampleBy(rng, pool, 3, (x) => x[1], it[1]).map((x) => x[0]);
     return txtQ(head + '「' + it[1] + '」的英文是（　）', it[0], wrongs,
       '「' + it[1] + '」的英文是 ' + it[0] + '。',
       B('回忆词义', '注意拼写', '排除相近词', '选 ' + it[0]));
@@ -1134,7 +1143,12 @@ const ENGLISH_GENS2 = [
     const subj = is3 ? pick(rng, SUBJ_3SG) : pick(rng, SUBJ_PL.concat(['I', 'You']));
     const tenses = pri ? ['present', 'past', 'continuous', 'future'] : ['present', 'past', 'continuous', 'future', 'perfect'];
     const tense = pick(rng, tenses);
-    const place = pick(rng, ['at school', 'at home', 'in the park', 'in the library', 'in the classroom', 'on the playground', 'at the museum', 'in the garden']);
+    const place = /football|bike/.test(v[5]) ? pick(rng, ['on the playground', 'in the park'])
+      : /TV|dinner|clothes|the room|the window|the door/.test(v[5]) ? 'at home'
+      : /trees|flowers/.test(v[5]) ? pick(rng, ['in the garden', 'in the park'])
+      : /car/.test(v[5]) ? 'on the road'
+      : /museum/.test(v[5]) ? 'at the museum'
+      : pick(rng, ['at school', 'at home', 'in the library', 'in the classroom']);
     let sent = '', ans = '', why = '';
     if (tense === 'present') {
       const marker = pick(rng, ['every day', 'usually', 'often', 'every morning', 'every week']);
@@ -1164,7 +1178,9 @@ const ENGLISH_GENS2 = [
       sent = subj + ' __ ' + v[5] + ' ' + place + ' ' + marker + '.';
       why = marker + ' 与现在完成时连用，结构为 have/has + 过去分词，主语决定用 ' + have + '。';
     }
-    const wrongs = [v[0], v[1], v[2], v[3], 'will ' + v[0], (is3 ? 'has ' : 'have ') + v[4], (subj === 'I' ? 'am ' : is3 ? 'is ' : 'are ') + v[3]].filter((x) => x !== ans);
+    // 现在完成时题不放一般过去式（already/just 下也可接受，会双解）
+    const wrongs = [v[0], v[1], v[2], v[3], 'will ' + v[0], (is3 ? 'has ' : 'have ') + v[4], (subj === 'I' ? 'am ' : is3 ? 'is ' : 'are ') + v[3]]
+      .filter((x) => x !== ans && !(tense === 'perfect' && x === v[2]));
     return txtQ(scene(rng, EN_ACT) + '选词填空：' + sent, ans, sample(rng, [...new Set(wrongs)], 3),
       why, B('看时间标志', '判断时态', '看主语定形式', '选 ' + ans));
   },
@@ -1205,7 +1221,7 @@ const ENGLISH_GENS2 = [
       why = 'Neither...nor... 连接主语时谓语与靠近它的主语一致，靠近的是 ' + pair[1] + '，用 ' + ans + '。';
     }
     const wrongPool = ['is', 'are', 'am', 'be', 'has', 'have'].filter((x) => x !== ans);
-    const verbWrong = form === 2 ? [pick(rng, VERBS)[0], 'is ' + pick(rng, VERBS)[3]].filter((x) => x !== ans) : [];
+    const verbWrong = []; // 另一动词原形也能填入（draw/collect a picture），不用作干扰
     return txtQ(scene(rng, EN_ACT) + '选词填空：' + sent, ans, sample(rng, [...new Set(wrongPool.concat(verbWrong))], 3),
       why, B('找主语', '判断单复数', '谓语与主语一致', '选 ' + ans));
   },
@@ -1230,13 +1246,13 @@ const ENGLISH_GENS2 = [
       why = t[2] + '，所以填 ' + ans + '。';
     } else if (form === 1) {
       const t = pick(rng, [
-        ['on', 'the desk', '在桌面上用 on'], ['under', 'the tree', '在树下用 under'], ['behind', 'the door', '在门后用 behind'],
-        ['in', 'the box', '在盒子里用 in'], ['near', 'the window', '在窗户附近用 near'], ['between', 'the two chairs', '在两把椅子之间用 between'],
-        ['in front of', 'the blackboard', '在黑板前面用 in front of'], ['next to', 'the library', '在图书馆旁边用 next to'],
+        ['on', 'the desk', '在桌面上用 on', '在桌面上'], ['under', 'the tree', '在树下用 under', '在树下'], ['behind', 'the door', '在门后用 behind', '在门后'],
+        ['in', 'the box', '在盒子里用 in', '在盒子里'], ['near', 'the window', '在窗户附近用 near', '在窗户附近'], ['between', 'the two chairs', '在两把椅子之间用 between', '在两把椅子之间'],
+        ['in front of', 'the blackboard', '在黑板前面用 in front of', '在黑板前面'], ['next to', 'the library', '在图书馆旁边用 next to', '在图书馆旁边'],
       ]);
       const thing = pick(rng, ['The book', 'The cat', 'The ball', 'The bag', 'The key', 'The picture']);
       ans = t[0];
-      sent = thing + ' is __ ' + t[1] + '.';
+      sent = thing + ' is __ ' + t[1] + '.（' + t[3] + '）'; // 无图考方位介词必须给中文方位，否则多解
       why = t[2] + '。';
     } else {
       const t = pick(rng, [
@@ -1261,7 +1277,7 @@ const ENGLISH_GENS2 = [
   },
   // 5 比较级/最高级组合
   (rng, lv, ctx) => {
-    const personAdj = ['tall', 'short', 'small', 'fast', 'slow', 'happy', 'busy', 'young', 'old', 'strong', 'careful', 'beautiful', 'important', 'popular', 'good', 'bad', 'early', 'late', 'heavy', 'light', 'quiet', 'noisy', 'friendly', 'healthy', 'thin', 'fat', 'rich', 'poor'];
+    const personAdj = ['tall', 'short', 'small', 'fast', 'slow', 'happy', 'busy', 'young', 'old', 'strong', 'careful', 'beautiful', 'popular', 'good', 'bad', 'heavy', 'quiet', 'friendly', 'healthy', 'thin', 'fat', 'rich', 'poor'];
     const adj = pick(rng, ADJS.filter((x) => personAdj.includes(x[0])));
     const two = sample(rng, EN_NAMES, 2);
     const form = ri(rng, 0, 2);
@@ -1334,14 +1350,14 @@ const ENGLISH_GENS2 = [
     const form = ri(rng, 0, 3);
     let sent = '', ans = '', why = '';
     if (form === 0) {
-      const role = pick(rng, ['teacher', 'doctor', 'singer', 'writer', 'scientist']);
-      const act = pick(rng, ['is talking to my father', 'helped me yesterday', 'lives next door', 'teaches us English', 'won the prize']);
+      const pair = pick(rng, [['teacher', 'teaches us English'], ['doctor', 'helped me yesterday'], ['singer', 'won the prize'], ['writer', 'lives next door'], ['scientist', 'is talking to my father']]);
+      const role = pair[0], act = pair[1];
       ans = 'who';
       sent = 'The ' + role + ' __ ' + act + ' is ' + person + "'s uncle.";
       why = '先行词是人 ' + role + '，且在从句中作主语，用 who。';
     } else if (form === 1) {
-      const thing = pick(rng, ['book', 'film', 'story', 'picture', 'song']);
-      const act = pick(rng, ['I bought yesterday', 'we saw last night', 'she wrote last year', 'he drew this morning', 'they sang at the party']);
+      const pair = pick(rng, [['book', 'I bought yesterday'], ['film', 'we saw last night'], ['story', 'she wrote last year'], ['picture', 'he drew this morning'], ['song', 'they sang at the party']]);
+      const thing = pair[0], act = pair[1];
       ans = 'that';
       sent = 'The ' + thing + ' __ ' + act + ' is very interesting.';
       why = '先行词是物 ' + thing + '，在从句中作宾语，用 that（或 which）。';
@@ -1363,7 +1379,7 @@ const ENGLISH_GENS2 = [
       sent = 'I wonder __ ' + t[1] + '.';
       why = '表示“是否”用 whether/if 引导宾语从句。';
     }
-    const wrongs = sample(rng, ['who', 'which', 'that', 'whose', 'where', 'when', 'why', 'how', 'what', 'whether'].filter((x) => x !== ans && !(ans === 'that' && x === 'which')), 3);
+    const wrongs = sample(rng, ['who', 'which', 'that', 'whose', 'where', 'when', 'why', 'how', 'what', 'whether', 'if'].filter((x) => x !== ans && !(ans === 'that' && x === 'which') && !((ans === 'whether' || ans === 'if') && (x === 'whether' || x === 'if'))), 3);
     return txtQ(scene(rng, EN_ACT) + '选词填空：' + sent, ans, wrongs,
       why, B('找先行词或句意', '判断指人还是指物', '注意从句语序', '选 ' + ans));
   },
@@ -1392,7 +1408,9 @@ const ENGLISH_GENS2 = [
   (rng, lv, ctx) => {
     const it = pick(rng, CLOZE);
     const person = pick(rng, EN_NAMES);
-    const sent = it[0].replace('{P}', person).replace('{n}', ri(rng, 3, 30)).replace(/\bHe\b/g, person).replace(/\bShe\b/g, person);
+    const female = ['Lucy', 'Anna', 'Emma', 'Lily', 'Mary', 'Kate', 'Amy', 'Sara'].includes(person);
+    const sent = it[0].replace('{P}', person).replace('{n}', ri(rng, 3, 30)).replace(/\bHe\b/g, person).replace(/\bShe\b/g, person)
+      .replace(/\bhis\b/g, female ? 'her' : 'his').replace(/\bher\b/g, female ? 'her' : 'his');
     return txtQ(scene(rng, EN_ACT) + '完形填空：' + sent, it[1], it[2],
       it[3] + '，所以填 ' + it[1] + '。',
       B('读前后句找线索', it[3], '排除不合语境的', '选 ' + it[1]));
@@ -1405,22 +1423,27 @@ const ENGLISH_GENS2 = [
       ['goes shopping', 'supermarket', 'notebooks', 'buy'], ['visits the zoo', 'zoo', 'animals', 'see'],
       ['goes to the park', 'park', 'flowers', 'plant'], ['goes to the museum', 'museum', 'pictures', 'see'],
     ]);
-    const start = ri(rng, 7, 10), dur = ri(rng, 1, 4), price = pick(rng, [3, 5, 8, 10, 12, 15, 20]), num = ri(rng, 2, 8);
+    const start = ri(rng, 7, 10), dur = ri(rng, 2, 4), price = pick(rng, [3, 5, 8, 10, 12, 15, 20]), num = ri(rng, 2, 8);
     const day = pick(rng, ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
     const weather = pick(rng, ['sunny', 'cloudy', 'cool', 'warm', 'windy']);
-    const friends = ri(rng, 1, 6);
+    const friends = ri(rng, 2, 6);
     const passage = 'On ' + day + ', it is ' + weather + '. ' + person + ' ' + act[0] + ' with ' + friends + ' friends at ' + start + " o'clock. " + person + ' stays there for ' + dur + ' hours. '
-      + person + ' ' + act[3] + 's ' + num + ' ' + act[2] + '. Each one costs ' + price + ' yuan.';
+      + person + ' ' + act[3] + 's ' + num + ' ' + act[2] + '.' + (act[3] === 'buy' ? ' Each one costs ' + price + ' yuan.' : '');
     const form = ri(rng, 0, 3);
     if (form === 0) {
       return numQ(rng, 'Text: ' + passage + ' How long does ' + person + ' stay there? (　)', dur, [dur + 1, dur - 1, start],
         '短文说 stays there for ' + dur + ' hours。',
         B('找时间信息', '定位 for ' + dur + ' hours', '核对单位', '回原文验证'), ' hours');
     }
-    if (form === 1) {
+    if (form === 1 && act[3] === 'buy') {
       return numQ(rng, 'Text: ' + passage + ' How much does ' + person + ' pay in all? (　)', price * num, [price * num + price, price + num, price * num - price],
         '每个 ' + price + ' 元，共 ' + num + ' 个，总价 ' + price + '×' + num + '=' + (price * num) + ' 元。',
         B('找单价 ' + price, '找数量 ' + num, '相乘得 ' + (price * num), '回原文核对'), ' yuan');
+    }
+    if (form === 1) {
+      return numQ(rng, 'Text: ' + passage + ' How many ' + act[2] + ' does ' + person + ' ' + act[3] + '? (　)', num, [num + 1, num - 1, friends],
+        '短文说 ' + act[3] + 's ' + num + ' ' + act[2] + '。',
+        B('找数量信息', '定位 ' + num + ' ' + act[2], '核对动词', '回原文验证'));
     }
     if (form === 2) {
       return numQ(rng, 'Text: ' + passage + ' When does ' + person + ' leave? (　)', start + dur, [start, start + dur + 1, dur],
@@ -1442,8 +1465,13 @@ const ENGLISH_GENS2 = [
       if (thingAdj[it[0]]) sent = 'The ' + thingAdj[it[0]] + ' is very ' + it[0] + ' for ' + person + '.';
       else sent = person + ' is a ' + it[0] + ' ' + pick(rng, ['student', 'boy', 'girl', 'person']) + ' in our class.';
     }
-    else if (it[2] === 'verb') sent = person + ' will ' + it[0] + ' ' + pick(rng, ['the work', 'the game', 'the book', 'the task']) + ' ' + pick(rng, ['tomorrow', 'next week', 'this evening', 'soon']) + '.';
-    else sent = person + ' got a ' + it[0] + ' from ' + pick(rng, ['his friend', 'her mother', 'the teacher', 'his sister']) + ' ' + pick(rng, ['yesterday', 'last week', 'on his birthday', 'last Sunday']) + '.';
+    else if (it[2] === 'verb') {
+      const objMap = { begin: 'the lesson', finish: 'the work', help: 'the old man', answer: 'the question', buy: 'a new book', choose: 'the red one', need: 'more time', get: 'a letter', show: 'the photos', hate: 'getting up early', enjoy: 'reading stories' };
+      sent = person + ' will ' + it[0] + ' ' + (objMap[it[0]] || 'the work') + ' ' + pick(rng, ['tomorrow', 'next week', 'this evening', 'soon']) + '.';
+    } else if (it[0] === 'shop') sent = 'There is a ' + it[0] + ' near ' + person + "'s school.";
+    else if (it[0] === 'movie') sent = person + ' watched a ' + it[0] + ' last night.';
+    else if (it[0] === 'kid') sent = 'The ' + it[0] + ' is playing in the park.';
+    else sent = person + ' got a ' + it[0] + ' from the teacher yesterday.';
     const wrongs = sampleBy(rng, EN_SYN, 3, (x) => x[1], it[1]).map((x) => x[1]);
     return txtQ(scene(rng, EN_ACT) + '句子 “' + sent + '” 中 "' + it[0] + '" 的同义词是（　）', it[1], wrongs,
       '"' + it[0] + '" 与 "' + it[1] + '" 意思相近，可以互相替换。',
@@ -1491,7 +1519,7 @@ const ENGLISH_GENS2 = [
     }
     const nouns = [['teach', 'teacher'], ['drive', 'driver'], ['write', 'writer'], ['sing', 'singer'], ['dance', 'dancer'], ['farm', 'farmer'], ['work', 'worker'], ['play', 'player'], ['read', 'reader'], ['visit', 'visitor'], ['act', 'actor'], ['invent', 'inventor']];
     const it = pick(rng, nouns);
-    return txtQ(head + '选词填空：' + person + ' wants to be a __ in the future.（' + it[0] + '）', it[1],
+    return txtQ(head + '选词填空：' + person + ' wants to be ' + (/^[aeiou]/.test(it[1]) ? 'an' : 'a') + ' __ in the future.（' + it[0] + '）', it[1],
       [...new Set([it[0] + 'er', it[0] + 'or', it[0], it[0] + 'ist', it[0] + 'ian'])].filter((x) => x !== it[1]).slice(0, 3),
       it[0] + ' 的名词形式（表示人）是 ' + it[1] + '。',
       B('看句意需要名词', '动词加后缀变名词', '注意拼写', '选 ' + it[1]));
@@ -1531,7 +1559,7 @@ const ENGLISH_GENS2 = [
         ['our', 'We', 'classroom'], ['their', 'They', 'school'],
       ]);
       const wrongs = sample(rng, ['my', 'your', 'his', 'her', 'our', 'their', 'mine', 'yours'].filter((x) => x !== t[0]), 3);
-      return txtQ(head + '选词填空：' + t[1] + ' have a ' + t[2] + '. This is __ ' + t[2] + '.', t[0], wrongs,
+      return txtQ(head + '选词填空：' + t[1] + ' ' + (['He', 'She'].includes(t[1]) ? 'has' : 'have') + ' a ' + t[2] + '. This is __ ' + t[2] + '.', t[0], wrongs,
         '物主代词与主语 ' + t[1] + ' 对应，用 ' + t[0] + '。',
         B('找主语', '对应物主代词', '排除错误形式', '选 ' + t[0]));
     }
@@ -1573,12 +1601,12 @@ const HISTORY_FACTS2 = [
   '北宋的建立者是|赵匡胤|赵光义,赵构,柴荣|中国古代', '北宋主持变法的是|王安石|司马光,范仲淹,欧阳修|中国古代',
   '发明活字印刷术的是|毕昇|蔡伦,沈括,郭守敬|中国古代', '指南针应用于航海是在|北宋|唐朝,汉朝,明朝|中国古代',
   '导致北宋灭亡的事件是|靖康之变|安史之乱,黄巢起义,土木堡之变|中国古代',
-  '南宋抗金名将是|岳飞|韩世忠,文天祥,陆秀夫|中国古代', '统一蒙古各部的是|成吉思汗|忽必烈,窝阔台,蒙哥|中国古代',
+  '南宋抗金名将、写下《满江红》的是|岳飞|韩世忠,文天祥,陆秀夫|中国古代', '统一蒙古各部的是|成吉思汗|忽必烈,窝阔台,蒙哥|中国古代',
   '元朝的建立者是|忽必烈|成吉思汗,窝阔台,铁木真|中国古代', '元朝在地方实行的制度是|行省制度|郡县制,分封制,三省六部制|中国古代',
   '明朝的建立者是|朱元璋|朱棣,朱瞻基,朱由检|中国古代', '郑和下西洋开始于|1405年|1400年,1410年,1420年|中国古代',
-  '郑和下西洋最远到达|非洲东海岸|美洲,欧洲,大洋洲|中国古代', '明朝抗倭名将是|戚继光|俞大猷,郑成功,袁崇焕|中国古代',
+  '郑和下西洋最远到达|非洲东海岸|美洲,欧洲,大洋洲|中国古代', '明朝抗倭名将、创立鸳鸯阵的是|戚继光|俞大猷,郑成功,袁崇焕|中国古代',
   '《本草纲目》的作者是|李时珍|孙思邈,华佗,张仲景|中国古代', '《天工开物》的作者是|宋应星|徐光启,沈括,李时珍|中国古代',
-  '清朝设立军机处的是|雍正帝|康熙帝,乾隆帝,顺治帝|中国古代', '收复台湾的清朝将领是|施琅|郑成功,郑经,姚启圣|中国古代',
+  '清朝设立军机处的是|雍正帝|康熙帝,乾隆帝,顺治帝|中国古代', '1683年率清军收复台湾的将领是|施琅|郑成功,郑经,姚启圣|中国古代',
   '虎门销烟的领导者是|林则徐|关天培,邓廷桢,魏源|中国古代', '鸦片战争爆发的年份是|1840年|1839年,1842年,1856年|中国近代',
   '《南京条约》签订于|1842年|1840年,1858年,1895年|中国近代', '第二次鸦片战争中火烧圆明园的是|英法联军|八国联军,日军,俄军|中国近代',
   '洋务运动的口号是|自强、求富|变法图强,民主科学,驱除鞑虏|中国近代', '太平天国运动的领袖是|洪秀全|洪仁玕,杨秀清,石达开|中国近代',
@@ -1741,7 +1769,8 @@ const ACHIEVEMENT = [
 const HISTORY_GENS2 = [
   // 1 史实库问答（问法变体×情境）
   (rng, lv, ctx) => {
-    const it = pick(rng, HISTORY_FACTS2);
+    const factPool = isPri(ctx) ? HISTORY_FACTS2.filter((x) => x[3] === '中国古代') : HISTORY_FACTS2;
+    const it = pick(rng, factPool);
     const head = scene(rng, HIS_ACT);
     const form = ri(rng, 0, 3);
     if (form === 0) {
@@ -1757,7 +1786,7 @@ const HISTORY_GENS2 = [
         B('逐项核对史实', '注意主体与时间', '排除错误表述', '选正确说法'));
     }
     if (form === 2) {
-      const others = sampleBy(rng, HISTORY_FACTS2, 3, (x) => x[0], it[0]);
+      const others = sampleBy(rng, HISTORY_FACTS2, 3, (x) => x[1], it[1]);
       const items = [it[0] + '？——' + it[1]].concat(others.map((x) => x[0] + '？——' + it[1]));
       return letterQ(rng, head + '下列问答对应正确的一项是：', items, 0,
         '只有「' + it[0] + '」的答案是' + it[1] + '。',
@@ -1900,13 +1929,13 @@ const HISTORY_GENS2 = [
     }
     if (form === 2) {
       const year = ri(rng, it[1], it[2]);
-      const wrongs = sampleBy(rng, DYNASTY, 3, (x) => x[0], it[0]).map((x) => x[0]);
+      const wrongs = sampleBy(rng, DYNASTY.filter((x) => x[0] !== it[0] && !(year >= x[1] && year <= x[2])), 3, (x) => x[0]).map((x) => x[0]);
       return txtQ(head + fmtYear(year) + '处于我国的（　）', it[0], wrongs,
         it[0] + '存在于' + fmtYear(it[1]) + '至' + fmtYear(it[2]) + '，' + fmtYear(year) + '在其范围内。',
         B('回忆朝代起止年', '定位年份', '排除其他朝代', '选' + it[0]));
     }
     const duration = (it[1] < 0 && it[2] > 0) ? (it[2] - it[1] - 1) : (it[2] - it[1]);
-    return numQ(rng, head + it[0] + '从' + fmtYear(it[1]) + '到' + fmtYear(it[2]) + '，共存在约多少年？（　）',
+    return numQ(rng, head + '年表第 ' + ri(rng, 1, 999) + ' 条：' + it[0] + '从' + fmtYear(it[1]) + '到' + fmtYear(it[2]) + '，共存在约多少年？（　）',
       duration, [duration + 10, duration - 10, duration + 100],
       fmtYear(it[2]) + '减' + fmtYear(it[1]) + (it[1] < 0 && it[2] > 0 ? '，注意没有公元0年，' : '，') + '共约' + duration + '年。',
       B('找起止年份', '相减计算', '得' + duration + '年', '核对朝代'), '年');
@@ -2211,7 +2240,11 @@ const CULTURE_MATCH = [
 const POLITICS_GENS2 = [
   // 1 概念库问答（问法变体×情境）
   (rng, lv, ctx) => {
-    const it = pick(rng, POLITICS_CONCEPTS2);
+    // 学段分流：小学只道德/保护/价值观/民族文化，高中只制度/法治/经济/外交/国情/权利义务
+    const conceptPool = isPri(ctx) ? POLITICS_CONCEPTS2.filter((x) => ['道德品质', '未成年人保护', '核心价值观', '民族文化'].includes(x[3]))
+      : stageOf(ctx) === '高中' ? POLITICS_CONCEPTS2.filter((x) => ['国家制度', '宪法法治', '经济', '外交', '国情', '权利义务'].includes(x[3]))
+      : POLITICS_CONCEPTS2;
+    const it = pick(rng, conceptPool);
     const head = scene(rng, POL_ACT);
     const form = ri(rng, 0, 3);
     if (form === 0) {
@@ -2227,7 +2260,7 @@ const POLITICS_GENS2 = [
         B('逐项核对概念', '注意关键词', '排除错误表述', '选正确说法'));
     }
     if (form === 2) {
-      const others = sampleBy(rng, POLITICS_CONCEPTS2, 3, (x) => x[0], it[0]);
+      const others = sampleBy(rng, conceptPool, 3, (x) => x[1], it[1]);
       const items = [it[0] + '？——' + it[1]].concat(others.map((x) => x[0] + '？——' + it[1]));
       return letterQ(rng, head + '下列问答对应正确的一项是：', items, 0,
         '只有「' + it[0] + '」的答案是' + it[1] + '。',
@@ -2239,17 +2272,18 @@ const POLITICS_GENS2 = [
   },
   // 2 情境判断组合（主体×行为×权利义务/规则）
   (rng, lv, ctx) => {
-    const it = pick(rng, BEHAVIOR);
+    const behaviorPool = isPri(ctx) ? BEHAVIOR.filter((x) => !/选举|纳税|服兵役|监督权|人大/.test(x[0] + x[1])) : BEHAVIOR;
+    const it = pick(rng, behaviorPool);
     const p = pick(rng, PERSONS);
     const behavior = it[0].replace('{P}', p);
     const head = scene(rng, POL_ACT);
     if (rng() < 0.5) {
-      const wrongs = sampleBy(rng, BEHAVIOR, 3, (x) => x[1], it[1]).map((x) => x[1]);
+      const wrongs = sampleBy(rng, behaviorPool, 3, (x) => x[1], it[1]).map((x) => x[1]);
       return txtQ(head + behavior + '。这一行为属于（　）', it[1], wrongs,
         it[2] + '，所以这一行为属于' + it[1] + '。',
         B('看行为内容', '联系权利义务与规则', '排除无关类别', '判断为' + it[1]));
     }
-    const others = sampleBy(rng, BEHAVIOR, 3, (x) => x[1], it[1]);
+    const others = sampleBy(rng, behaviorPool, 3, (x) => x[1], it[1]);
     const items = [behavior].concat(others.map((x) => x[0].replace('{P}', pick(rng, PERSONS))));
     return letterQ(rng, head + '下列行为中属于「' + it[1] + '」的一项是：', items, 0,
       it[2] + '，该行为属于' + it[1] + '。',
@@ -2291,15 +2325,15 @@ const POLITICS_GENS2 = [
   (rng, lv, ctx) => {
     const indicators = [
       ['居民人均可支配收入', '元', 20000, 45000, 30], ['城市绿化覆盖率', '%', 30, 48, 15],
-      ['公共图书馆藏书量', '万册', 50, 300, 30], ['新能源汽车保有量', '万辆', 100, 2000, 30],
-      ['粮食总产量', '万吨', 60000, 70000, 5], ['森林覆盖率', '%', 20, 25, 10],
+      ['公共图书馆藏书量', '万册', 50, 300, 30], ['新能源汽车保有量', '万辆', 1, 80, 30],
+      ['粮食总产量', '万吨', 5, 80, 5], ['森林覆盖率', '%', 20, 25, 10],
       ['人均公园绿地面积', '平方米', 10, 18, 20], ['互联网普及率', '%', 60, 79, 10],
     ];
     const it = pick(rng, indicators);
     const y1 = ri(rng, 2018, 2022), y2 = y1 + ri(rng, 1, 3);
     const v1 = ri(rng, it[2], it[3]);
     const growth = ri(rng, 1, it[4]);
-    const v2 = Math.min(it[1] === '%' ? 95 : Infinity, Math.round(v1 * (1 + growth / 100)));
+    const v2 = Math.max(v1 + 1, Math.min(it[1] === '%' ? 95 : Infinity, Math.round(v1 * (1 + growth / 100))));
     const head = scene(rng, POL_ACT) + '某地' + it[0] + '：' + y1 + '年为' + v1 + it[1] + '，' + y2 + '年为' + v2 + it[1] + '。';
     const form = ri(rng, 0, 2);
     if (form === 0) {
@@ -2362,15 +2396,17 @@ const POLITICS_GENS2 = [
   },
   // 7 国家机构/制度匹配组合
   (rng, lv, ctx) => {
-    const it = pick(rng, INSTITUTION);
+    const instPool = isPri(ctx) ? INSTITUTION.filter((x) => /村委会|地方各级人民政府/.test(x[0]))
+      .concat([['学校', '教书育人、保障学生受教育权'], ['派出所', '维护治安、保护人民安全']]) : INSTITUTION;
+    const it = pick(rng, instPool);
     const head = scene(rng, POL_ACT);
     if (rng() < 0.5) {
-      const wrongs = sampleBy(rng, INSTITUTION, 3, (x) => x[1], it[1]).map((x) => x[1]);
+      const wrongs = sampleBy(rng, instPool, 3, (x) => x[1], it[1]).map((x) => x[1]);
       return txtQ(head + it[0] + '的职权是（　）', it[1], wrongs,
         it[0] + '是' + it[1] + '。',
         B('回忆机构性质', '联系职权', '排除混淆机构', '选正确职权'));
     }
-    const others = sampleBy(rng, INSTITUTION, 3, (x) => x[0], it[0]);
+    const others = sampleBy(rng, instPool, 3, (x) => x[0], it[0]);
     const items = [it[0] + '——' + it[1]].concat(others.map((x, i) => x[0] + '——' + others[(i + 1) % 3][1]));
     return letterQ(rng, head + '下列机构与职权对应正确的一项是：', items, 0,
       '只有' + it[0] + '与职权对应，其余张冠李戴。',

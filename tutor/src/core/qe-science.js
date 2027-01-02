@@ -14,7 +14,7 @@ function SK(ctx) { // 学段档：0小学 1初中 2高中（混合学段取最�
   if (s.indexOf('小学') >= 0) return 0;
   if (s.indexOf('初中') >= 0) return 1;
   if (s.indexOf('高中') >= 0) return 2;
-  return 1;
+  return 0; // 缺省取最保守档（小学），宁可偏易不可超纲
 }
 function LV(lv) { return (lv === 0 || lv === 2) ? lv : 1; }
 function sg(n) { return n >= 0 ? '+' + n : '' + n; } // 带符号数
@@ -30,8 +30,8 @@ const MATH_GENS2 = [
     const L = LV(lv), name = pick(rng, NAMES), place = pick(rng, PLACES), good = pick(rng, GOODS);
     void ctx;
     if (rng() < 0.5) {
-      const fixed = ri(rng, 15, 480 + L * 320), cnt = ri(rng, 3, 28 + L * 22), price = ri(rng, 3, 46 + L * 30);
-      const total0 = fixed + cnt * price, off = ri(rng, 5, Math.min(600, total0 - 10));
+      const fixed = ri(rng, 80, 420), cnt = ri(rng, 2, 12 + L * 4), price = ri(rng, 2, 12);
+      const total0 = fixed + cnt * price, off = ri(rng, 5, Math.max(6, Math.floor(total0 * 0.2)));
       const ans = total0 - off;
       return numQ(rng, name + '在' + place + '买学习用品：书包 ' + fixed + ' 元，又买了 ' + cnt + ' 件' + good + '，每件 ' + price + ' 元，结账时优惠 ' + off + ' 元，实际要付（　）元。',
         ans, [fixed + cnt + price - off, total0 + off, fixed + cnt * price, ans + price, ans - cnt],
@@ -61,7 +61,7 @@ const MATH_GENS2 = [
     }
     if (mode === 1) {
       const ans = frac(n, d);
-      return txtQ(name + '在' + place + '记录数据：小数 ' + fmt(n / d) + ' 化成最简分数是（　）', ans,
+      return txtQ(name + '在' + place + '记录第 ' + ri(rng, 1, 999) + ' 组数据：小数 ' + fmt(n / d) + ' 化成最简分数是（　）', ans,
         [frac(n + 1, d), frac(n, d + 1), frac(d, n), frac(n * 2, d), frac(n, d * 2), frac(Math.max(1, n - 1), d)],
         '先把小数写成分母为 10、100…的分数再约分，' + fmt(n / d) + '=' + ans + '。约分要约到分子分母互质。',
         board4('①小数写成分数', '②分子分母同除公因数', '③约到最简：' + ans, '④化回小数验算'));
@@ -83,7 +83,7 @@ const MATH_GENS2 = [
       while (v) { const w = u % v; u = v; v = w; }
       p /= u; q /= u;
       return txtQ(name + '在' + place + '统计' + good + '：甲箱 ' + a + ' 件，乙箱 ' + b + ' 件，甲、乙数量的最简整数比是（　）',
-        p + ':' + q, [q + ':' + p, a + ':' + b, p + ':' + (q + 1), (p + 1) + ':' + q, (p * 2) + ':' + q],
+        p + ':' + q, [q + ':' + p, p + ':' + (q + 1), (p + 1) + ':' + q, (p * 2) + ':' + q, (p + 2) + ':' + (q + 1), p + ':' + (q * 2)],
         '比的前项后项同除以最大公因数 ' + (a / p) + '，' + a + ':' + b + '=' + p + ':' + q + '。注意顺序是甲比乙。',
         board4('①写出比 ' + a + ':' + b, '②找最大公因数 ' + (a / p), '③同除得 ' + p + ':' + q, '④顺序不能颠倒'));
     }
@@ -174,7 +174,7 @@ const MATH_GENS2 = [
         '代入得 y=' + a + '×' + base + '^' + x + '=' + fmt(a * Math.pow(base, x)) + '。指数函数先算幂再乘系数。',
         board4('①代入 x=' + x, '②' + base + '^' + x + '=' + fmt(Math.pow(base, x)), '③乘 ' + a, '④y=' + fmt(a * Math.pow(base, x))));
     }
-    const a = ri(rng, -20, 20), b = a + ri(rng, 2, 30);
+    const a = ri(rng, -60, 60), b = a + ri(rng, 2, 80);
     return txtQ('函数 y=√(x' + sg(-a) + ') + 1/√(' + b + '−x) 的定义域是（　）',
       a + '≤x<' + b, [a + '<x≤' + b, 'x≥' + a, 'x<' + b, a + '≤x≤' + b],
       '根号内非负且分母不为零：x' + sg(-a) + '≥0 且 ' + b + '−x>0，得 ' + a + '≤x<' + b + '。',
@@ -233,7 +233,7 @@ const MATH_GENS2 = [
         board4('①判断角的关系：' + kind, '②' + (kind === '同旁内角' ? '互补：180−' + fmt(a) : '相等'), '③得 ' + fmt(ans) + '°', '④平行是前提'), '°');
     }
     if (mode === 2) {
-      const a = ri(rng, 17, 163) / 2, askComp = rng() < 0.5;
+      const a = ri(rng, 85, 815) / 10, askComp = a < 90 && rng() < 0.5;
       return numQ(rng, '一个角是 ' + fmt(a) + '°，它的' + (askComp ? '余角' : '补角') + '是（　）°。（' + name + '在' + place + '用量角器验证）',
         askComp ? 90 - a : 180 - a, [90 - a, 180 - a, 90 + a, 180 + a],
         askComp ? '互余两角和为 90°，余角=90−' + a + '=' + (90 - a) + '°。' : '互补两角和为 180°，补角=180−' + a + '=' + (180 - a) + '°。',
@@ -246,7 +246,7 @@ const MATH_GENS2 = [
         '外角等于与它不相邻的两个内角之和：' + a + '+' + b + '=' + (a + b) + '°。',
         board4('①外角定理', '②' + a + '+' + b, '③外角 ' + (a + b) + '°', '④也可用 180−第三角验算'), '°');
     }
-    const n = ri(rng, 5, 36), extra = ri(rng, 2, 90);
+    const n = ri(rng, 5, 30), extra = ri(rng, 2, Math.max(3, 2 * (n - 2) - 2));
     return numQ(rng, name + '在' + place + '拼图：一个 ' + n + ' 边形的内角和比 ' + extra + ' 个直角多（　）°。',
       (n - 2) * 180 - extra * 90, [(n - 2) * 180, n * 180 - extra * 90, (n - 2) * 180 - extra, 360 - extra * 90],
       n + ' 边形内角和=(' + n + '−2)×180°=' + ((n - 2) * 180) + '°，减去 ' + extra + ' 个直角 ' + (extra * 90) + '°，多 ' + ((n - 2) * 180 - extra * 90) + '°。',
@@ -254,8 +254,9 @@ const MATH_GENS2 = [
   },
   // 8 统计：中位数 / 众数 / 平均数 / 极差
   (rng, lv, ctx) => {
-    const L = LV(lv), name = pick(rng, NAMES), place = pick(rng, PLACES); void ctx;
-    const ctxKind = ri(rng, 0, 3);
+    const L = LV(lv), name = pick(rng, NAMES), place = pick(rng, PLACES);
+    const skS = SK(ctx);
+    const ctxKind = skS === 0 ? pick(rng, [0, 2, 3]) : ri(rng, 0, 3);
     const n = pick(rng, [7, 9, 11]);
     const modeVal = ctxKind === 1 ? ri(rng, 8, 36) : ri(rng, 12, 98);
     const used = new Set([modeVal]), vals = [modeVal, modeVal, modeVal];
@@ -263,10 +264,10 @@ const MATH_GENS2 = [
     const data = shuffle(rng, vals), sorted = vals.slice().sort((x, y) => x - y);
     const median = sorted[(n - 1) / 2], sum = vals.reduce((s, v) => s + v, 0), mean = sum / n;
     const range = sorted[n - 1] - sorted[0];
-    const ask = pick(rng, ['中位数', '众数', '平均数', '极差']);
-    const ans = ask === '中位数' ? median : ask === '众数' ? modeVal : ask === '平均数' ? mean : range;
+    const ask = skS === 0 ? '平均数' : pick(rng, ['中位数', '众数', '平均数', '极差']);
+    const ans = ask === '中位数' ? median : ask === '众数' ? modeVal : ask === '平均数' ? Math.round(mean * 100) / 100 : range;
     const ctxTxt = ['一周每天卖出' + pick(rng, GOODS) + '的数量（件）', '连续几天测得的气温（℃）', '小组成员的跳绳次数', '每天阅读的页数'][ctxKind];
-    return numQ(rng, name + '在' + place + '记录' + ctxTxt + '：' + data.join('、') + '。这组数据的' + ask + '是（　）',
+    return numQ(rng, name + '在' + place + '记录' + ctxTxt + '：' + data.join('、') + '。这组数据的' + ask + (ask === '平均数' ? '约是（　）（保留两位小数）' : '是（　）'),
       ans, [median, modeVal, mean, range, sorted[0], sorted[n - 1]].filter((v) => Math.abs(v - ans) > 1e-9),
       '排序后：' + sorted.join('、') + '。中位数 ' + median + '，众数 ' + modeVal + '（出现3次），平均数 ' + fmt(mean) + '，极差 ' + range + '。本题问' + ask + '，是 ' + fmt(ans) + '。',
       board4('①先排序：' + sorted.join('、'), '②中位数看中间，众数看次数', '③平均数=总和÷个数，极差=最大−最小', '④' + ask + '=' + fmt(ans)));
@@ -274,22 +275,31 @@ const MATH_GENS2 = [
   // 9 概率进阶（摸球 / 编号卡片 / 两次摸球）
   (rng, lv, ctx) => {
     const sk = SK(ctx), name = pick(rng, NAMES), place = pick(rng, PLACES); void lv;
-    if (sk === 0 || rng() < 0.35) {
-      const red = ri(rng, 2, 80), blue = ri(rng, 2, 80), green = ri(rng, 1, 60);
+    if (sk === 0) {
+      const red = ri(rng, 2, 12), blue = ri(rng, 2, 12), green = ri(rng, 1, 10);
+      const counts = [['红', red], ['蓝', blue], ['绿', green]].sort((x, y) => y[1] - x[1]);
+      if (counts[0][1] === counts[1][1]) return MATH_GENS2[8](rng, lv, ctx);
+      return txtQ(name + '在' + place + '玩摸球：袋中有红球 ' + red + ' 个、蓝球 ' + blue + ' 个、绿球 ' + green + ' 个（除颜色外相同），随机摸一个，摸到哪种颜色球的可能性最大？（　）',
+        counts[0][0] + '球', [counts[1][0] + '球', counts[2][0] + '球', '三种一样大'],
+        '哪种球数量最多，摸到的可能性就最大：' + counts[0][0] + '球 ' + counts[0][1] + ' 个最多。',
+        board4('①数每种球个数', '②比大小', '③' + counts[0][0] + '球最多', '④可能性最大'));
+    }
+    if (rng() < 0.35) {
+      const red = ri(rng, 2, 20), blue = ri(rng, 2, 20), green = ri(rng, 1, 15);
       const total = red + blue + green, pc = pick(rng, [['红', red], ['蓝', blue], ['绿', green]]);
       return txtQ(name + '在' + place + '玩摸球：袋中有红球 ' + red + ' 个、蓝球 ' + blue + ' 个、绿球 ' + green + ' 个（除颜色外相同），随机摸一个是' + pc[0] + '球的概率是（　）',
-        frac(pc[1], total), [frac(red, total), frac(blue, total), frac(green, total), frac(pc[1], total - pc[1]), frac(1, total), frac(pc[1], total + 1), frac(2, total), frac(pc[1] + 1, total)].filter((s) => s !== frac(pc[1], total)),
+        frac(pc[1], total), [frac(red, total), frac(blue, total), frac(green, total), frac(1, total), frac(pc[1], total + 1), frac(2, total), frac(pc[1] + 1, total)].filter((s) => s !== frac(pc[1], total)),
         '概率=' + pc[0] + '球数÷总数=' + pc[1] + '÷' + total + '=' + frac(pc[1], total) + '。',
         board4('①总数 ' + total, '②' + pc[0] + '球 ' + pc[1] + ' 个', '③概率 ' + frac(pc[1], total), '④在 0 到 1 之间'));
     }
     if (rng() < 0.5) {
-      const N = ri(rng, 24, 240), k = ri(rng, 2, 15), cnt = Math.floor(N / k);
+      const N = ri(rng, 12, 60), k = ri(rng, 2, 9), cnt = Math.floor(N / k);
       return txtQ(name + '在' + place + '抽卡：卡片编号 1 到 ' + N + '，随机抽一张，编号是 ' + k + ' 的倍数的概率是（　）',
         frac(cnt, N), [frac(k, N), frac(cnt + 1, N), frac(N - cnt, N), frac(1, k), frac(cnt, N - 1)].filter((s) => s !== frac(cnt, N)),
         '1 到 ' + N + ' 中 ' + k + ' 的倍数有 ' + cnt + ' 个，概率=' + cnt + '/' + N + '=' + frac(cnt, N) + '。',
         board4('①倍数个数 ⌊' + N + '÷' + k + '⌋=' + cnt, '②总数 ' + N, '③概率 ' + frac(cnt, N), '④约分到最简'));
     }
-    const r = ri(rng, 3, 60), b = ri(rng, 3, 60), total = r + b, mode = ri(rng, 0, 2);
+    const r = ri(rng, 3, 20), b = ri(rng, 3, 20), total = r + b, mode = ri(rng, 0, 2);
     let num; const den = total * (total - 1); let desc;
     if (mode === 0) { num = r * (r - 1); desc = '两次都是红球'; }
     else if (mode === 1) { num = 2 * r * b; desc = '一红一蓝'; }
@@ -311,7 +321,7 @@ const MATH_GENS2 = [
         '每排差 ' + d + '，第 ' + n + ' 排=' + a1 + '+(' + n + '−1)×' + d + '=' + an + ' 件。注意加的是 (n−1) 个差。',
         board4('①首项 ' + a1 + '，差 ' + d, '②加 (n−1) 个差', '③第 ' + n + ' 排 ' + an + ' 件', '④别多加一个差'));
     }
-    if (sk === 1 || rng() < 0.5) {
+    if (sk === 2 && rng() < 0.5) {
       const a1 = ri(rng, -40, 120), d = nz(rng, -16, 24), n = ri(rng, 6, 45);
       const an = a1 + (n - 1) * d, askSum = rng() < 0.5;
       const ans = askSum ? n * (a1 + an) / 2 : an;
@@ -320,11 +330,22 @@ const MATH_GENS2 = [
         '第 ' + n + ' 项=' + a1 + '+(' + n + '−1)×' + d + '=' + an + (askSum ? '；前 ' + n + ' 项和=' + n + '×(' + a1 + '+' + an + ')÷2=' + ans + '。' : '。'),
         board4('①an=a1+(n−1)d=' + an, askSum ? '②Sn=n(a1+an)/2' : '②直接得第 ' + n + ' 项', '③结果 ' + ans, '④注意 (n−1)'));
     }
+    if (sk === 1) { // 初中只做找规律，不用等比数列公式（高中内容）
+      const a1 = ri(rng, 1, 90), n = ri(rng, 5, 9), mode = ri(rng, 0, 2);
+      let seq, ans, rule;
+      if (mode === 0) { const q = pick(rng, [2, 3, 4]); seq = Array.from({ length: 4 }, (_, i) => a1 * Math.pow(q, i)); ans = a1 * Math.pow(q, n - 1); rule = '后一个数是前一个数的 ' + q + ' 倍'; }
+      else if (mode === 1) { const d = nz(rng, -9, 25); seq = Array.from({ length: 4 }, (_, i) => a1 + i * d); ans = a1 + (n - 1) * d; rule = '后一个数比前一个数' + (d > 0 ? '多 ' + d : '少 ' + (-d)); }
+      else { const add = ri(rng, 2, 20); seq = [a1]; for (let i = 1; i < 4; i++) seq.push(seq[i - 1] * 2 + add); let cur = a1; for (let i = 1; i < n; i++) cur = cur * 2 + add; ans = cur; rule = '后一个数是前一个数的 2 倍再加 ' + add; }
+      return numQ(rng, name + '在' + place + '观察数列 ' + seq.join('、') + '、…，按此规律第 ' + n + ' 个数是（　）',
+        ans, [seq[3], ans + a1, ans * 2, a1 * n].filter((v) => v !== ans),
+        rule + '，逐项推到第 ' + n + ' 个数是 ' + ans + '。',
+        board4('①看相邻两数关系', '②' + rule, '③逐项推到第 ' + n + ' 个', '④得 ' + ans));
+    }
     if (ri(rng, 0, 1) === 0) {
       const a1 = ri(rng, 1, 80), q = pick(rng, [2, 3, -2, 4, -3, 5]), n = ri(rng, 4, 10), askSum = rng() < 0.5;
       const an = a1 * Math.pow(q, n - 1), sn = a1 * (Math.pow(q, n) - 1) / (q - 1);
       const ans = askSum ? sn : an;
-      return numQ(rng, '等比数列首项 ' + a1 + '、公比 ' + q + '，它的' + (askSum ? '前 ' + n + ' 项和' : '第 ' + n + ' 项') + '是（　）',
+      return numQ(rng, name + '在' + place + '演算等比数列：首项 ' + a1 + '、公比 ' + q + '，它的' + (askSum ? '前 ' + n + ' 项和' : '第 ' + n + ' 项') + '是（　）',
         ans, [a1 * Math.pow(q, n), an, sn, ans + a1, a1 + q * n].filter((v) => v !== ans),
         '第 ' + n + ' 项=' + a1 + '×' + q + '^' + (n - 1) + '=' + an + (askSum ? '；求和公式 Sn=a1(q^n−1)/(q−1)=' + sn + '。' : '。'),
         board4('①an=a1·q^(n−1)', askSum ? '②Sn=a1(q^n−1)/(q−1)' : '②指数是 n−1', '③结果 ' + ans, '④负公比注意符号'));
@@ -332,7 +353,7 @@ const MATH_GENS2 = [
     const a1 = ri(rng, 1, 30), add = ri(rng, 2, 20), mul = pick(rng, [2, 3]), n = ri(rng, 4, 7);
     let cur = a1; const seq = [a1];
     for (let i = 1; i < n; i++) { cur = cur * mul + add; seq.push(cur); }
-    return numQ(rng, '数列满足 a₁=' + a1 + '，aₙ₊₁=' + mul + 'aₙ+' + add + '，则 a' + n + ' = （　）（前几项 ' + seq.slice(0, 3).join('、') + '…）',
+    return numQ(rng, name + '在' + place + '演算数列：a₁=' + a1 + '，aₙ₊₁=' + mul + 'aₙ+' + add + '，则 a' + n + ' = （　）（前几项 ' + seq.slice(0, 3).join('、') + '…）',
       cur, [seq[n - 2], cur + add, a1 * Math.pow(mul, n - 1), cur - add],
       '逐项递推：' + seq.join(' → ') + '，所以 a' + n + '=' + cur + '。',
       board4('①从 a₁=' + a1 + ' 开始', '②每步 ×' + mul + '+' + add, '③递推到第 ' + n + ' 项', '④a' + n + '=' + cur));
@@ -350,7 +371,7 @@ const MATH_GENS2 = [
     if (sk === 1) {
       if (ri(rng, 0, 1) === 0) {
         const x1 = ri(rng, -40, 40), y1 = ri(rng, -40, 40), dx = nz(rng, -35, 35), dy = nz(rng, -35, 35);
-        return txtQ('点 A(' + x1 + ',' + y1 + ') 向' + (dx > 0 ? '右' : '左') + '平移 ' + Math.abs(dx) + ' 个单位、向' + (dy > 0 ? '上' : '下') + '平移 ' + Math.abs(dy) + ' 个单位后得到点 B，B 的坐标是（　）',
+        return txtQ(name + '在' + place + '把点 A(' + x1 + ',' + y1 + ') 向' + (dx > 0 ? '右' : '左') + '平移 ' + Math.abs(dx) + ' 个单位、向' + (dy > 0 ? '上' : '下') + '平移 ' + Math.abs(dy) + ' 个单位后得到点 B，B 的坐标是（　）',
           '(' + (x1 + dx) + ',' + (y1 + dy) + ')', ['(' + (x1 - dx) + ',' + (y1 + dy) + ')', '(' + (x1 + dx) + ',' + (y1 - dy) + ')', '(' + (y1 + dy) + ',' + (x1 + dx) + ')', '(' + (x1 + dx + 1) + ',' + (y1 + dy) + ')', '(' + (x1 + dx) + ',' + (y1 + dy - 1) + ')'],
           '平移规律：左右移改横坐标（右加左减），上下移改纵坐标（上加下减）。B=(' + (x1 + dx) + ',' + (y1 + dy) + ')。',
           board4('①横坐标 ' + x1 + sg(dx), '②纵坐标 ' + y1 + sg(dy), '③B=(' + (x1 + dx) + ',' + (y1 + dy) + ')', '④右加左减、上加下减'));
@@ -364,7 +385,7 @@ const MATH_GENS2 = [
     }
     const mode = ri(rng, 0, 2);
     const a = nz(rng, -18, 18), b = nz(rng, -18, 18), c = nz(rng, -18, 18), d = nz(rng, -18, 18);
-    if (mode === 0) return numQ(rng, '向量 a=(' + a + ',' + b + ')，b=(' + c + ',' + d + ')，则 a·b = （　）',
+    if (mode === 0) return numQ(rng, name + '在' + place + '计算向量 a=(' + a + ',' + b + ')，b=(' + c + ',' + d + ')，则 a·b = （　）',
       a * c + b * d, [a * d + b * c, a * c - b * d, (a + c) * (b + d), a * c + b * d + a],
       '数量积对应坐标相乘再相加：' + a + '×' + c + '+' + b + '×' + d + '=' + (a * c + b * d) + '，结果是数不是向量。',
       board4('①横乘横、纵乘纵', '②' + (a * c) + '+' + (b * d), '③a·b=' + (a * c + b * d), '④结果是数量'));
@@ -372,13 +393,13 @@ const MATH_GENS2 = [
       const k = ri(rng, 1, 96), p = pick(rng, [[3, 4], [6, 8], [5, 12], [8, 15], [7, 24], [9, 12], [20, 21], [12, 16], [9, 40], [11, 60], [13, 84], [16, 63]]);
       const vx = p[0] * k * pick(rng, [1, -1]), vy = p[1] * k * pick(rng, [1, -1]);
       const mag = Math.sqrt(p[0] * p[0] + p[1] * p[1]) * k;
-      return numQ(rng, '向量 v=(' + vx + ',' + vy + ') 的模 |v| = （　）',
+      return numQ(rng, name + '在' + place + '计算向量 v=(' + vx + ',' + vy + ') 的模 |v| = （　）',
         mag, [Math.abs(vx) + Math.abs(vy), mag + k, Math.abs(vx * vy), mag * 2],
         '|v|=√(' + vx + '²+' + vy + '²)=√' + (vx * vx + vy * vy) + '=' + mag + '。',
         board4('①模=√(x²+y²)', '②x²+y²=' + (vx * vx + vy * vy), '③开方得 ' + mag, '④模非负'));
     }
     const t = nz(rng, -15, 15), s = pick(rng, [2, 3, -2, 4]);
-    return numQ(rng, '向量 a=(' + a + ', m) 与 b=(' + (a * s) + ',' + (t * s) + ') 平行，则 m = （　）',
+    return numQ(rng, name + '在' + place + '已知向量 a=(' + a + ', m) 与 b=(' + (a * s) + ',' + (t * s) + ') 平行，则 m = （　）',
       t, [t * s, -t, a, t + s],
       '平行则坐标成比例：' + (a * s) + '/' + a + '=' + s + '，所以 m=' + (t * s) + '÷' + s + '=' + t + '。',
       board4('①平行→坐标成比例', '②比例系数 ' + s, '③m=' + (t * s) + '÷' + s + '=' + t, '④交叉相乘验算'));
@@ -454,12 +475,12 @@ const MATH_GENS2 = [
         board4('①公式：' + (askVol ? 'V=长×宽×高' : 'S=2(lw+lh+wh)'), '②代入 ' + l + '、' + w + '、' + h, '③得 ' + ans, '④单位' + (askVol ? '立方' : '平方') + '厘米'));
     }
     if (shape === '正方体') {
-      const a = ri(rng, 2, 48);
-      const ans = askVol ? a * a * a : 6 * a * a;
-      return numQ(rng, name + '在' + place + '有一个棱长 ' + a + ' 厘米的正方体魔方，它的' + (askVol ? '体积' : '表面积') + '是（　）' + (askVol ? '立方厘米' : '平方厘米') + '。',
-        ans, [askVol ? 6 * a * a : a * a * a, a * a, 12 * a, ans + a],
-        askVol ? '体积=棱长³=' + a + '³=' + ans + ' 立方厘米。' : '表面积=6×棱长²=6×' + a + '²=' + ans + ' 平方厘米。',
-        board4('①公式：' + (askVol ? 'V=a³' : 'S=6a²'), '②a=' + a, '③得 ' + ans, '④注意单位'));
+      const a = ri(rng, 200, 4800) / 100;
+      const ans = Math.round((askVol ? a * a * a : 6 * a * a) * 1000) / 1000;
+      return numQ(rng, name + '在' + place + '有一个棱长 ' + fmt(a) + ' 厘米的正方体盒子，它的' + (askVol ? '体积' : '表面积') + '是（　）' + (askVol ? '立方厘米' : '平方厘米') + '。',
+        ans, [Math.round((askVol ? 6 * a * a : a * a * a) * 1000) / 1000, Math.round(a * a * 100) / 100, Math.round(12 * a * 10) / 10, Math.round((ans + a) * 1000) / 1000],
+        askVol ? '体积=棱长³=' + fmt(a) + '³=' + fmt(ans) + ' 立方厘米。' : '表面积=6×棱长²=6×' + fmt(a) + '²=' + fmt(ans) + ' 平方厘米。',
+        board4('①公式：' + (askVol ? 'V=a³' : 'S=6a²'), '②a=' + fmt(a), '③得 ' + fmt(ans), '④注意单位'));
     }
     if (shape === '圆柱') {
       const r = ri(rng, 2, 30), h = ri(rng, 3, 50);
@@ -484,7 +505,7 @@ const MATH_GENS2 = [
     const p1 = pick(rng, PLACES); let p2 = pick(rng, PLACES); if (p2 === p1) p2 = '车站';
     const mode = ri(rng, 0, 2);
     if (mode === 0) {
-      const v1 = ri(rng, 3, 90), v2 = ri(rng, 3, 90), t = sk === 0 ? ri(rng, 2, 12) : ri(rng, 2, 24) / 2;
+      const v1 = ri(rng, 4, 20), v2 = ri(rng, 4, 20), t = sk === 0 ? ri(rng, 1, 4) : ri(rng, 2, 12) / 2;
       const s = (v1 + v2) * t, ask = ri(rng, 0, 2);
       if (ask === 0) return numQ(rng, n1 + '从' + p1 + '、' + n2 + '从' + p2 + '同时相向出发，速度分别是 ' + v1 + ' 千米/时和 ' + v2 + ' 千米/时，' + fmt(t) + ' 小时后相遇，两地相距（　）千米。',
         s, [Math.abs(v1 - v2) * t, v1 * t, s + v1, (v1 + v2) * (t + 1)],
@@ -500,7 +521,7 @@ const MATH_GENS2 = [
         board4('①速度和=' + (v1 + v2), '②减 ' + n1 + ' 的速度', '③得 ' + v2 + ' 千米/时', '④代回验算'));
     }
     if (mode === 1) {
-      const vSlow = ri(rng, 3, 60), dv = ri(rng, 2, 45), vFast = vSlow + dv;
+      const vSlow = ri(rng, 3, 12), dv = ri(rng, 2, 8), vFast = vSlow + dv;
       const t = sk === 0 ? ri(rng, 1, 10) : ri(rng, 2, 20) / 2;
       const gap = dv * t;
       return numQ(rng, n2 + '以 ' + vSlow + ' 千米/时从' + p1 + '出发，' + n1 + '在后面 ' + fmt(gap) + ' 千米处以 ' + vFast + ' 千米/时追赶，（　）小时后追上。',
@@ -510,7 +531,7 @@ const MATH_GENS2 = [
     }
     const s = ri(rng, 20, 480), v1 = pick(rng, [20, 24, 30, 40, 48, 60, 80]), v2 = pick(rng, [15, 20, 24, 30, 40, 60]);
     const avg = 2 * s / (s / v1 + s / v2), ans = Math.round(avg * 100) / 100;
-    return numQ(rng, n1 + '从' + p1 + '到' + p2 + '距离 ' + s + ' 千米，去时速度 ' + v1 + ' 千米/时、返回速度 ' + v2 + ' 千米/时，往返平均速度是（　）千米/时。（保留两位小数）',
+    return numQ(rng, n1 + '乘车从' + p1 + '到' + p2 + '距离 ' + s + ' 千米，去时速度 ' + v1 + ' 千米/时、返回速度 ' + v2 + ' 千米/时，往返平均速度是（　）千米/时。（保留两位小数）',
       ans, [(v1 + v2) / 2, ans + 5, v1, v2].filter((v) => Math.abs(v - ans) > 0.01),
       '平均速度=总路程÷总时间=' + (2 * s) + '÷(' + s + '/' + v1 + '+' + s + '/' + v2 + ')≈' + fmt(ans) + ' 千米/时。不能直接把两个速度平均。',
       board4('①总路程 ' + (2 * s), '②总时间=' + s + '/' + v1 + '+' + s + '/' + v2, '③相除', '④约 ' + fmt(ans) + ' 千米/时'));
@@ -529,7 +550,7 @@ const MATH_GENS2 = [
     }
     if (mode === 1) {
       const a = pick(rng, [4, 5, 6, 8, 10, 12, 15, 20, 24, 30]), b = pick(rng, [4, 5, 6, 8, 10, 12, 15, 20, 24, 30]);
-      const t = ri(rng, 1, 6), num = t * (a + b), den = a * b;
+      const tMax = Math.max(1, Math.floor(0.9 * a * b / (a + b))); const t = ri(rng, 1, tMax), num = t * (a + b), den = a * b;
       return txtQ('一项工程甲单独做 ' + a + ' 天完成、乙单独做 ' + b + ' 天完成，两人合作 ' + t + ' 天完成这项工程的（　）（' + name + '在' + place + '排工期）',
         frac(num, den), [frac(t, a), frac(t, b), frac(num + 1, den), frac(a + b, den), frac(t, a + b)].filter((s) => s !== frac(num, den)),
         '甲效率 1/' + a + '、乙效率 1/' + b + '，合作 ' + t + ' 天完成 ' + t + '×(1/' + a + '+1/' + b + ')=' + frac(num, den) + '。把工程总量看作单位“1”。',
@@ -547,22 +568,22 @@ const MATH_GENS2 = [
   (rng, lv, ctx) => {
     const name = pick(rng, NAMES), place = pick(rng, PLACES), mode = ri(rng, 0, 2); void lv; void ctx;
     if (mode === 0) {
-      const total = ri(rng, 5, 240) * 20, pct = ri(rng, 2, 68), solute = total * pct / 100;
+      const total = ri(rng, 5, 240) * 20, pct = ri(rng, 2, 25), solute = total * pct / 100; // 盐水≤饱和浓度约26%
       return numQ(rng, name + '在' + place + '配盐水：把 ' + fmt(solute) + ' 克盐完全溶解，配成 ' + total + ' 克盐水，盐水的浓度是（　）%。',
         pct, [solute / (total - solute) * 100, 100 - pct, pct + 5, solute / 10].filter((v) => Math.abs(v - pct) > 0.01),
         '浓度=溶质÷溶液=' + fmt(solute) + '÷' + total + '=' + pct + '%。分母是溶液总质量，不是水的质量。',
         board4('①浓度=溶质/溶液', '②' + fmt(solute) + '/' + total, '③得 ' + pct + '%', '④分母别用溶剂'));
     }
     if (mode === 1) {
-      const total = ri(rng, 5, 200) * 20, pct = ri(rng, 10, 60), solute = total * pct / 100;
+      const total = ri(rng, 5, 200) * 20, pct = ri(rng, 5, 35), solute = total * pct / 100;
       const addWater = ri(rng, 2, 120) * 10;
       const newPct = solute / (total + addWater) * 100, ans = Math.round(newPct * 10) / 10;
       return numQ(rng, name + '在' + place + '有 ' + total + ' 克浓度 ' + pct + '% 的糖水，再加入 ' + addWater + ' 克水，新的浓度约是（　）%。（保留一位小数）',
-        ans, [pct, Math.round(solute / addWater * 1000) / 10, ans + 5, pct / 2].filter((v) => Math.abs(v - ans) > 0.05),
+        ans, [pct, Math.round(solute / addWater * 1000) / 10, ans + 5, pct / 2].filter((v) => Math.abs(v - ans) > 0.05 && v <= 100),
         '糖的质量不变：' + total + '×' + pct + '%=' + fmt(solute) + ' 克；新溶液 ' + (total + addWater) + ' 克，浓度=' + fmt(solute) + '÷' + (total + addWater) + '≈' + fmt(ans) + '%。加水稀释溶质不变。',
         board4('①溶质 ' + fmt(solute) + ' 克不变', '②新溶液 ' + (total + addWater) + ' 克', '③相除', '④约 ' + fmt(ans) + '%'));
     }
-    const m1 = ri(rng, 2, 120) * 10, p1 = ri(rng, 5, 45), m2 = ri(rng, 2, 120) * 10, p2 = ri(rng, 46, 80);
+    const m1 = ri(rng, 2, 120) * 10, p1 = ri(rng, 3, 15), m2 = ri(rng, 2, 120) * 10, p2 = ri(rng, 16, 25);
     const mix = (m1 * p1 + m2 * p2) / (m1 + m2), ans = Math.round(mix * 10) / 10;
     return numQ(rng, name + '在' + place + '把 ' + m1 + ' 克浓度 ' + p1 + '% 的盐水与 ' + m2 + ' 克浓度 ' + p2 + '% 的盐水混合，混合后浓度约是（　）%。（保留一位小数）',
       ans, [(p1 + p2) / 2, p1, p2, ans + 4].filter((v) => Math.abs(v - ans) > 0.05),
@@ -574,7 +595,7 @@ const MATH_GENS2 = [
     const sk = SK(ctx), name = pick(rng, NAMES), place = pick(rng, PLACES), good = pick(rng, GOODS); void lv;
     const mode = ri(rng, 0, sk === 0 ? 1 : 2);
     if (mode === 0) {
-      const base = ri(rng, 2, 400) * 50, p = ri(rng, 2, 65), up = rng() < 0.5;
+      const base = ri(rng, 200, 6000) / 100, p = ri(rng, 2, 65), up = rng() < 0.5;
       const ans = base * (up ? 1 + p / 100 : 1 - p / 100);
       return numQ(rng, name + '在' + place + '看到' + good + '原价 ' + base + ' 元，现价比原价' + (up ? '上涨' : '下降') + ' ' + p + '%，现价是（　）元。',
         ans, [base * p / 100, base * (up ? 1 - p / 100 : 1 + p / 100), base + p, ans + base / 10],
@@ -582,14 +603,14 @@ const MATH_GENS2 = [
         board4('①单位“1”是原价', '②乘 (1' + (up ? '+' : '−') + p + '%)', '③现价 ' + fmt(ans) + ' 元', '④检查涨跌方向'));
     }
     if (mode === 1) {
-      const base = ri(rng, 2, 300) * 100, p = pick(rng, [5, 10, 15, 20, 25, 30, 40, 50]);
+      const base = ri(rng, 500, 8000) / 100, p = pick(rng, [5, 10, 15, 20, 25, 30, 40, 50]);
       const ans = base * (1 + p / 100) * (1 - p / 100);
       return numQ(rng, name + '在' + place + '的' + good + '先涨价 ' + p + '%，再降价 ' + p + '%，原价 ' + base + ' 元，最后价格是（　）元。',
         ans, [base, base * (1 + p / 100), base * (1 - p / 100), base * (1 - 2 * p / 100)],
         '两次变化的单位“1”不同：' + base + '×(1+' + p + '%)×(1−' + p + '%)=' + fmt(ans) + ' 元，比原价低。先涨后降同百分数回不到原价。',
         board4('①涨后 ' + fmt(base * (1 + p / 100)), '②再乘 (1−' + p + '%)', '③得 ' + fmt(ans) + ' 元', '④低于原价'));
     }
-    const orig = ri(rng, 2, 400) * 50, p = pick(rng, [10, 20, 25, 30, 40, 50, 60, 75, 80]);
+    const orig = ri(rng, 500, 9000) / 100, p = pick(rng, [10, 20, 25, 30, 40, 50, 60, 75, 80]);
     const now = orig * (1 - p / 100);
     return numQ(rng, name + '在' + place + '买' + good + '打了 ' + fmt(10 - p / 10) + ' 折后付了 ' + fmt(now) + ' 元，这件' + good + '原价是（　）元。',
       orig, [now * (1 + p / 100), now / p * 100, orig + now / 10, now * 2].filter((v) => Math.abs(v - orig) > 0.01),
@@ -612,7 +633,7 @@ const MATH_GENS2 = [
       ['小时', '分钟', 60], ['分钟', '秒', 60], ['平方米', '平方厘米', 10000], ['升', '毫升', 1000],
       ['公顷', '平方米', 10000], ['平方千米', '公顷', 100],
     ]);
-    const v = dec1(rng, 2, 900);
+    const v = conv[2] >= 10000 ? ri(rng, 20, 90) / 10 : conv[2] >= 1000 ? ri(rng, 20, 200) / 10 : dec1(rng, 2, 900);
     if (rng() >= 0.4) return numQ(rng, name + '在' + place + '测量：' + fmt(v) + ' ' + conv[0] + ' = （　）' + conv[1] + '。',
       v * conv[2], [v * conv[2] * 10, v * conv[2] / 10, v + conv[2], v * conv[2] / 100].filter((x) => Math.abs(x - v * conv[2]) > 0.01),
       '1 ' + conv[0] + '=' + conv[2] + ' ' + conv[1] + '，大单位化小单位乘进率：' + fmt(v) + '×' + conv[2] + '=' + fmt(v * conv[2]) + '。',
@@ -631,14 +652,14 @@ const PHYSICS_GENS2 = [
   (rng, lv, ctx) => {
     const sk = SK(ctx), name = pick(rng, NAMES), place = pick(rng, PLACES); void lv;
     if (sk === 2 && rng() < 0.5) {
-      const v0 = ri(rng, 0, 30), a = dec1(rng, 5, 60) / 10, t = ri(rng, 2, 20);
+      const v0 = ri(rng, 0, 15), a = dec1(rng, 5, 30) / 10, t = ri(rng, 2, 10);
       const s = v0 * t + 0.5 * a * t * t, ans = Math.round(s * 100) / 100;
       return numQ(rng, name + '在' + place + '观察小车：初速度 ' + v0 + ' m/s、加速度 ' + fmt(a) + ' m/s²，' + t + ' s 内的位移是（　）m。',
         ans, [Math.round((v0 + a * t) * t * 100) / 100, Math.round(0.5 * a * t * t * 100) / 100, v0 * t, Math.round((v0 * t + a * t * t) * 100) / 100].filter((v) => Math.abs(v - ans) > 0.01),
         '位移公式 s=v₀t+½at²=' + v0 + '×' + t + '+½×' + fmt(a) + '×' + t + '²=' + fmt(ans) + ' m。别漏 ½。',
         board4('①s=v₀t+½at²', '②v₀t=' + (v0 * t), '③½at²=' + fmt(0.5 * a * t * t), '④s=' + fmt(ans) + ' m'));
     }
-    const v1 = ri(rng, 2, 40), t1 = ri(rng, 3, 60), v2 = ri(rng, 2, 40), t2 = ri(rng, 3, 60);
+    const v1 = ri(rng, 2, 8), t1 = ri(rng, 3, 60), v2 = ri(rng, 2, 8), t2 = ri(rng, 3, 60); // 骑行速度≤8m/s
     const s = v1 * t1 + v2 * t2, avg = s / (t1 + t2), ans = Math.round(avg * 100) / 100;
     return numQ(rng, name + '在' + place + '骑行：先以 ' + v1 + ' m/s 骑 ' + t1 + ' s，再以 ' + v2 + ' m/s 骑 ' + t2 + ' s，全程平均速度约（　）m/s。（保留两位小数）',
       ans, [(v1 + v2) / 2, v1, v2, ans + 2].filter((v) => Math.abs(v - ans) > 0.01),
@@ -700,7 +721,7 @@ const PHYSICS_GENS2 = [
     const F = Math.ceil(G / n * dec1(rng, 11, 16) / 10);
     const eta = G * h / (F * n * h) * 100, ans = Math.round(eta * 10) / 10;
     return numQ(rng, name + '在' + place + '用滑轮组提升 ' + G + ' N 重物 ' + fmt(h) + ' m，绳子 ' + n + ' 段承担，实际拉力 ' + F + ' N，滑轮组机械效率约（　）%。（保留一位小数）',
-      ans, [100, Math.round(G / F * 1000) / 10, Math.round(eta / 2 * 10) / 10, Math.round((100 - eta) * 10) / 10].filter((v) => Math.abs(v - ans) > 0.05),
+      ans, [Math.round((eta + 8) * 10) / 10, Math.round(eta / 2 * 10) / 10, Math.round((100 - eta) * 10) / 10, Math.round((eta - 6) * 10) / 10].filter((v) => Math.abs(v - ans) > 0.05 && v < 100 && v > 0),
       '有用功=Gh=' + fmt(G * h) + ' J，总功=F·s=' + F + '×' + n + '×' + fmt(h) + '=' + fmt(F * n * h) + ' J，效率=' + fmt(G * h) + '÷' + fmt(F * n * h) + '≈' + fmt(ans) + '%。效率必小于 100%。',
       board4('①有用功 Gh=' + fmt(G * h), '②总功 Fnh=' + fmt(F * n * h), '③相除', '④约 ' + fmt(ans) + '%'));
   },
@@ -739,15 +760,15 @@ const PHYSICS_GENS2 = [
   (rng, lv, ctx) => {
     const name = pick(rng, NAMES), place = pick(rng, PLACES); void lv; void ctx;
     if (ri(rng, 0, 1) === 0) {
-      const mat = pick(rng, [['水', 4200], ['冰', 2100], ['铝', 880], ['铁', 460], ['铜', 390], ['砂石', 920]]);
-      const m = dec1(rng, 2, 80), dt = ri(rng, 5, 90);
+      const mat = pick(rng, [['水', 4200], ['铝', 880], ['铁', 460], ['铜', 390], ['砂石', 920]]);
+      const m = ri(rng, 2, 50) / 10, dt = ri(rng, 5, 60);
       const Q = mat[1] * m * dt;
       return numQ(rng, name + '在' + place + '加热 ' + fmt(m) + ' kg 的' + mat[0] + '（比热容 ' + mat[1] + ' J/(kg·℃)），温度升高 ' + dt + ' ℃，吸收的热量是（　）J。',
         Q, [mat[1] * m, mat[1] * dt, Q / 2, Q * 2].filter((v) => Math.abs(v - Q) > 0.01),
         'Q=cmΔt=' + mat[1] + '×' + fmt(m) + '×' + dt + '=' + fmt(Q) + ' J。质量、比热容、温度变化三者都要乘。',
         board4('①Q=cmΔt', '②' + mat[1] + '×' + fmt(m) + '×' + dt, '③Q=' + fmt(Q) + ' J', '④Δt 是变化量'));
     }
-    const m1 = dec1(rng, 2, 50), t1 = ri(rng, 50, 95), m2 = dec1(rng, 2, 50), t2 = ri(rng, 5, 35);
+    const m1 = ri(rng, 2, 30) / 10, t1 = ri(rng, 50, 95), m2 = ri(rng, 2, 30) / 10, t2 = ri(rng, 5, 35);
     const t = (m1 * t1 + m2 * t2) / (m1 + m2), ans = Math.round(t * 10) / 10;
     return numQ(rng, name + '在' + place + '把 ' + fmt(m1) + ' kg、' + t1 + ' ℃ 的热水与 ' + fmt(m2) + ' kg、' + t2 + ' ℃ 的冷水混合（不计热量损失），混合后温度约（　）℃。（保留一位小数）',
       ans, [(t1 + t2) / 2, t1, t2, Math.round(t * 10) / 10 + 5].filter((v) => Math.abs(v - ans) > 0.05),
@@ -759,14 +780,14 @@ const PHYSICS_GENS2 = [
     const sk = SK(ctx), name = pick(rng, NAMES), place = pick(rng, PLACES); void lv;
     const mode = ri(rng, 0, sk === 2 ? 3 : 2);
     if (mode === 0) {
-      const inc = ri(rng, 10, 170) / 2;
+      const inc = ri(rng, 50, 850) / 10;
       return numQ(rng, name + '在' + place + '用平面镜反射光线：入射光线与镜面夹角 ' + fmt(inc) + '°，反射角是（　）°。',
         90 - inc, [inc, 180 - inc, 90 + inc, 45].filter((v) => v !== 90 - inc),
         '入射角是入射光线与法线的夹角=90°−' + fmt(inc) + '°=' + fmt(90 - inc) + '°，反射角等于入射角，也是 ' + fmt(90 - inc) + '°。注意不是与镜面的夹角。',
         board4('①入射角对法线量', '②90−' + fmt(inc) + '=' + fmt(90 - inc), '③反射角=入射角', '④得 ' + fmt(90 - inc) + '°'), '°');
     }
     if (mode === 1) {
-      const d = dec1(rng, 3, 120), move = dec1(rng, 1, 40), toward = rng() < 0.5;
+      const d = ri(rng, 5, 60) / 10, move = ri(rng, 1, 30) / 10, toward = rng() < 0.5;
       const ans = Math.round((toward ? 2 * (d - move) : 2 * (d + move)) * 10) / 10;
       if (ans <= 0) return PHYSICS_GENS2[6](rng, lv, ctx);
       return numQ(rng, name + '在' + place + '站在平面镜前 ' + fmt(d) + ' m 处，然后向' + (toward ? '镜子走近' : '远离镜子') + ' ' + fmt(move) + ' m，此时他与镜中像的距离是（　）m。',
@@ -775,9 +796,10 @@ const PHYSICS_GENS2 = [
         board4('①像距=物距', '②新物距 ' + fmt(toward ? d - move : d + move) + ' m', '③人与像=2倍物距', '④得 ' + fmt(ans) + ' m'));
     }
     if (mode === 2) {
-      const ang = ri(rng, 10, 80);
       const fromWater = rng() < 0.5;
-      return txtQ(name + '在' + place + '观察折射：光从' + (fromWater ? '水中斜射入空气' : '空气斜射入水中') + '，入射角 ' + ang + '°，折射角与入射角相比（　）',
+      // 水/玻璃→空气入射角须小于临界角（约42°~49°），否则全反射无折射光线
+      const ang = fromWater ? ri(rng, 100, 400) / 10 : ri(rng, 100, 800) / 10;
+      return txtQ(name + '在' + place + '观察折射：光从' + (fromWater ? pick(rng, ['水中', '玻璃中']) + '斜射入空气' : '空气斜射入' + pick(rng, ['水中', '玻璃中'])) + '，入射角 ' + fmt(ang) + '°，折射角与入射角相比（　）',
         fromWater ? '折射角大于入射角' : '折射角小于入射角',
         ['折射角大于入射角', '折射角小于入射角', '折射角等于入射角', '没有折射光线'].filter((s) => s !== (fromWater ? '折射角大于入射角' : '折射角小于入射角')),
         '光从' + (fromWater ? '水（光密）进入空气（光疏），折射光线远离法线，折射角大于入射角' : '空气（光疏）进入水（光密），折射光线靠近法线，折射角小于入射角') + '。空气中的角总是较大。',
@@ -986,50 +1008,56 @@ const CHEM_GENS2 = [
       '设' + metal[0] + '化合价为 x：' + subM + 'x+' + subN + '×(−' + non[2] + ')=0，x=+' + metal[2] + '。份数 ' + coeff + ' 不影响化合价。',
       board4('①代数和为零', '②' + subM + 'x=' + (subN * non[2]), '③x=+' + metal[2], '④与样品份数无关'));
   },
-  // 3 化学式书写（由元素质量比反推化学式）
+  // 3 化学式书写（真实化合物白名单，由样品中两元素质量反推最简式）
   (rng, lv, ctx) => {
     const name = pick(rng, NAMES), place = pick(rng, PLACES); void lv; void ctx;
-    const pool = ELEMENTS.filter((e) => e[0] <= 30 && ['He', 'Ne', 'Ar'].indexOf(e[2]) < 0);
-    const A = pick(rng, pool);
-    let B = pick(rng, pool);
-    if (B[2] === A[2]) B = pool[(pool.indexOf(A) + 3) % pool.length];
-    const x = ri(rng, 1, 4), y = ri(rng, 1, 5);
-    let u = x, w = y;
-    while (w) { const t = u % w; u = w; w = t; }
-    const rx = x / u, ry = y / u;
-    const massA = rx * A[3], massB = ry * B[3];
-    const ans = A[2] + (rx === 1 ? '' : rx) + B[2] + (ry === 1 ? '' : ry);
-    const wrongs = [
-      A[2] + (ry === 1 ? '' : ry) + B[2] + (rx === 1 ? '' : rx),
-      A[2] + (rx + 1) + B[2] + (ry === 1 ? '' : ry),
-      A[2] + (rx === 1 ? '' : rx) + B[2] + (ry + 1),
-      B[2] + (ry === 1 ? '' : ry) + A[2] + (rx === 1 ? '' : rx),
-      A[2] + B[2],
-    ].filter((s) => s !== ans);
-    return txtQ(name + '在' + place + '分析化合物：它只含' + A[1] + '、' + B[1] + '两种元素（相对原子质量 ' + A[1] + '=' + A[3] + '、' + B[1] + '=' + B[3] + '），两元素质量比为 ' + massA + ':' + massB + '，该化合物的化学式是（　）',
-      ans, wrongs,
-      '原子个数比=(' + massA + '÷' + A[3] + '):(' + massB + '÷' + B[3] + ')=' + rx + ':' + ry + '，化学式 ' + ans + '。质量比要先除以相对原子质量换成个数比。',
-      board4('①质量比÷相对原子质量', '②个数比 ' + rx + ':' + ry, '③写化学式 ' + ans, '④下标化最简比'));
+    // [化学式, 元素A名, A符号, A相对原子质量, A个数, 元素B名, B符号, B相对原子质量, B个数]
+    const COMPOUNDS = [
+      ['H₂O', '氢', 'H', 1, 2, '氧', 'O', 16, 1], ['CO₂', '碳', 'C', 12, 1, '氧', 'O', 16, 2],
+      ['CO', '碳', 'C', 12, 1, '氧', 'O', 16, 1], ['SO₂', '硫', 'S', 32, 1, '氧', 'O', 16, 2],
+      ['MgO', '镁', 'Mg', 24, 1, '氧', 'O', 16, 1], ['CaO', '钙', 'Ca', 40, 1, '氧', 'O', 16, 1],
+      ['CuO', '铜', 'Cu', 64, 1, '氧', 'O', 16, 1], ['Fe₂O₃', '铁', 'Fe', 56, 2, '氧', 'O', 16, 3],
+      ['Al₂O₃', '铝', 'Al', 27, 2, '氧', 'O', 16, 3], ['NaCl', '钠', 'Na', 23, 1, '氯', 'Cl', 35.5, 1],
+      ['KCl', '钾', 'K', 39, 1, '氯', 'Cl', 35.5, 1], ['CaCl₂', '钙', 'Ca', 40, 1, '氯', 'Cl', 35.5, 2],
+      ['ZnS', '锌', 'Zn', 65, 1, '硫', 'S', 32, 1], ['HCl', '氢', 'H', 1, 1, '氯', 'Cl', 35.5, 1],
+      ['NH₃', '氮', 'N', 14, 1, '氢', 'H', 1, 3], ['CH₄', '碳', 'C', 12, 1, '氢', 'H', 1, 4],
+      ['SiO₂', '硅', 'Si', 28, 1, '氧', 'O', 16, 2], ['H₂S', '氢', 'H', 1, 2, '硫', 'S', 32, 1],
+      ['FeS', '铁', 'Fe', 56, 1, '硫', 'S', 32, 1], ['MgCl₂', '镁', 'Mg', 24, 1, '氯', 'Cl', 35.5, 2],
+    ];
+    const c = pick(rng, COMPOUNDS), k = ri(rng, 1, 60);
+    const massA = c[4] * c[3] * k, massB = c[8] * c[7] * k;
+    const sub = (n) => n === 1 ? '' : '₂₃₄'[n - 2] || n;
+    const wrongs = [...new Set([
+      c[2] + sub(c[8]) + c[6] + sub(c[4]),
+      c[2] + sub(c[4] + 1) + c[6] + sub(c[8]),
+      c[2] + sub(c[4]) + c[6] + sub(c[8] + 1),
+      c[6] + sub(c[8]) + c[2] + sub(c[4]),
+      c[2] + c[6],
+    ])].filter((x) => x !== c[0]);
+    return txtQ(name + '在' + place + '分析化合物样品：它只含' + c[1] + '、' + c[5] + '两种元素（相对原子质量 ' + c[1] + '=' + c[3] + '、' + c[5] + '=' + c[7] + '），样品中' + c[1] + '元素质量 ' + fmt(massA) + ' g、' + c[5] + '元素质量 ' + fmt(massB) + ' g，该化合物的最简化学式是（　）',
+      c[0], wrongs,
+      '原子个数比=(' + fmt(massA) + '÷' + c[3] + '):(' + fmt(massB) + '÷' + c[7] + ')=' + c[4] + ':' + c[8] + '，最简化学式 ' + c[0] + '。质量先除以相对原子质量换成个数比。',
+      board4('①质量÷相对原子质量', '②个数比 ' + c[4] + ':' + c[8], '③写化学式 ' + c[0], '④下标化最简比'));
   },
   // 4 方程式配平系数（烃燃烧 / 金属与酸 / 氨合成计量）
   (rng, lv, ctx) => {
     const name = pick(rng, NAMES), place = pick(rng, PLACES); void lv; void ctx;
     const mode = ri(rng, 0, 2);
     if (mode === 0) {
-      const x = ri(rng, 1, 12), y = pick(rng, [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26]);
-      const o2 = x + y / 4;
-      return numQ(rng, name + '在' + place + '配平燃烧方程式：C' + (x === 1 ? '' : x) + 'H' + y + ' + O₂ → CO₂ + H₂O，配平后 O₂ 前的系数（化为最简整数比时每 1 个 C' + (x === 1 ? '' : x) + 'H' + y + ' 对应）是（　）',
-        o2, [x + y / 2, x, y / 4, o2 + 1].filter((v) => Math.abs(v - o2) > 0.01),
-        '碳守恒生成 ' + x + ' 个 CO₂，氢守恒生成 ' + (y / 2) + ' 个 H₂O，右边氧原子共 ' + (2 * x + y / 2) + ' 个，需要 O₂ ' + fmt(o2) + ' 个。',
-        board4('①CO₂ 系数 ' + x, '②H₂O 系数 ' + (y / 2), '③数右边氧原子', '④O₂ 系数 ' + fmt(o2)));
+      const x = ri(rng, 1, 8), y = x === 1 ? 4 : pick(rng, [2 * x + 2, 2 * x, 2 * x - 2]); // 烷/烯/炔，氢数化学上可能
+      const moles = ri(rng, 1, 20) / 2, o2 = moles * (x + y / 4);
+      return numQ(rng, name + '在' + place + '配平燃烧方程式：C' + (x === 1 ? '' : x) + 'H' + y + ' + O₂ → CO₂ + H₂O，' + fmt(moles) + ' mol C' + (x === 1 ? '' : x) + 'H' + y + ' 完全燃烧需要 O₂（　）mol。',
+        o2, [moles * (x + y / 2), moles * x, moles * y / 4, o2 + moles].filter((v) => Math.abs(v - o2) > 0.01),
+        '每 1 mol 生成 ' + x + ' mol CO₂ 和 ' + (y / 2) + ' mol H₂O，需 O₂ ' + fmt(x + y / 4) + ' mol；' + fmt(moles) + ' mol 共需 ' + fmt(o2) + ' mol。',
+        board4('①CO₂ 系数 ' + x, '②H₂O 系数 ' + (y / 2), '③每 mol 需 O₂ ' + fmt(x + y / 4), '④乘 ' + fmt(moles) + ' 得 ' + fmt(o2)));
     }
     if (mode === 1) {
       const metal = pick(rng, [['锌', 'Zn', 2], ['铁', 'Fe', 2], ['镁', 'Mg', 2], ['铝', 'Al', 3], ['钠', 'Na', 1], ['钾', 'K', 1], ['钙', 'Ca', 2]]);
-      const mol = ri(rng, 1, 30);
+      const mol = ri(rng, 4, 120) / 4;
       const h2 = mol * metal[2] / 2;
-      return numQ(rng, name + '在' + place + '把 ' + mol + ' mol ' + metal[0] + '（' + metal[1] + '，反应后显 +' + metal[2] + ' 价）投入足量稀盐酸，生成的氢气是（　）mol。',
+      return numQ(rng, name + '在' + place + '把 ' + fmt(mol) + ' mol ' + metal[0] + '（' + metal[1] + '，反应后显 +' + metal[2] + ' 价）投入足量稀盐酸，生成的氢气是（　）mol。',
         h2, [mol * metal[2], mol, mol / 2, h2 + 1].filter((v) => Math.abs(v - h2) > 0.01),
-        '每摩尔' + metal[0] + '失去 ' + metal[2] + ' mol 电子，生成 ' + (metal[2] / 2) + ' mol H₂；' + mol + ' mol 共生成 ' + fmt(h2) + ' mol。',
+        '每摩尔' + metal[0] + '失去 ' + metal[2] + ' mol 电子，生成 ' + (metal[2] / 2) + ' mol H₂；' + fmt(mol) + ' mol 共生成 ' + fmt(h2) + ' mol。',
         board4('①' + metal[0] + '显 +' + metal[2] + ' 价', '②每 mol 产 H₂ ' + (metal[2] / 2) + ' mol', '③乘 ' + mol, '④得 ' + fmt(h2) + ' mol'));
     }
     const n2 = ri(rng, 3, 160) / 2;
@@ -1042,8 +1070,9 @@ const CHEM_GENS2 = [
   (rng, lv, ctx) => {
     const name = pick(rng, NAMES), place = pick(rng, PLACES), mode = ri(rng, 0, 2); void lv; void ctx;
     const soluteName = pick(rng, ['食盐', '蔗糖', '硫酸铜', '硝酸钾', '氢氧化钠']);
+    const cap = { '食盐': 25, '蔗糖': 60, '硫酸铜': 18, '硝酸钾': 22, '氢氧化钠': 40 }[soluteName]; // 不超过室温溶解上限
     if (mode === 0) {
-      const total = ri(rng, 5, 200) * 10, pct = ri(rng, 3, 45);
+      const total = ri(rng, 5, 200) * 10, pct = ri(rng, 3, cap);
       const solute = total * pct / 100;
       return numQ(rng, name + '在' + place + '配制 ' + total + ' g 质量分数 ' + pct + '% 的' + soluteName + '溶液，需要' + soluteName + '（　）g。',
         solute, [total - solute, total * pct / 10, solute * 2, pct].filter((v) => Math.abs(v - solute) > 0.01),
@@ -1051,7 +1080,7 @@ const CHEM_GENS2 = [
         board4('①溶质=溶液×分数', '②' + total + '×' + pct + '%', '③得 ' + fmt(solute) + ' g', '④水=溶液−溶质'));
     }
     if (mode === 1) {
-      const m1 = ri(rng, 2, 100) * 10, p1 = pick(rng, [20, 25, 30, 40, 50, 60]);
+      const m1 = ri(rng, 2, 100) * 10, p1 = pick(rng, [10, 15, 20, 25, 30, 40, 50, 60].filter((p) => p <= cap));
       const p2 = pick(rng, [5, 10, 15, 20].filter((p) => p < p1));
       const m2 = m1 * p1 / p2, add = m2 - m1;
       return numQ(rng, name + '在' + place + '把 ' + m1 + ' g 质量分数 ' + p1 + '% 的' + soluteName + '溶液稀释到 ' + p2 + '%，需要加水（　）g。',
@@ -1059,7 +1088,7 @@ const CHEM_GENS2 = [
         '稀释前后溶质不变：溶质=' + m1 + '×' + p1 + '%=' + fmt(m1 * p1 / 100) + ' g；稀释后溶液=' + fmt(m1 * p1 / 100) + '÷' + p2 + '%=' + fmt(m2) + ' g，加水 ' + fmt(m2) + '−' + m1 + '=' + fmt(add) + ' g。',
         board4('①溶质不变 ' + fmt(m1 * p1 / 100) + ' g', '②新溶液 ' + fmt(m2) + ' g', '③减原溶液', '④加水 ' + fmt(add) + ' g'));
     }
-    const water = ri(rng, 20, 800), pct = pick(rng, [5, 10, 15, 20, 25, 30, 40]);
+    const water = ri(rng, 20, 800), pct = pick(rng, [5, 10, 15, 20, 25, 30, 40].filter((p) => p <= cap));
     const solute = water * pct / (100 - pct);
     return numQ(rng, name + '在' + place + '用 ' + water + ' g 水配制质量分数 ' + pct + '% 的' + soluteName + '溶液，需要溶解' + soluteName + '约（　）g。（保留一位小数）',
       Math.round(solute * 10) / 10, [water * pct / 100, Math.round(solute * 2 * 10) / 10, water - solute, pct * 2].filter((v) => Math.abs(v - solute) > 0.05),
@@ -1070,25 +1099,27 @@ const CHEM_GENS2 = [
   (rng, lv, ctx) => {
     const name = pick(rng, NAMES), place = pick(rng, PLACES), mode = ri(rng, 0, 2); void lv; void ctx;
     if (mode === 0) {
-      const ph = ri(rng, 5, 135) / 10;
+      const subRange = pick(rng, [['雨水', 40, 65], ['土壤浸出液', 50, 85], ['饮料', 25, 45], ['洗涤液', 80, 120], ['河水', 65, 85], ['胃液稀释液', 15, 40]]);
+      const sub = subRange[0], ph = ri(rng, subRange[1], subRange[2]) / 10;
       const nature = ph < 7 ? '酸性' : ph > 7 ? '碱性' : '中性';
-      const sub = pick(rng, ['雨水', '土壤浸出液', '饮料', '洗涤液', '河水', '胃液稀释液']);
       return txtQ(name + '在' + place + '测得某' + sub + '的 pH=' + fmt(ph) + '，该溶液呈（　）',
         nature, ['酸性', '碱性', '中性', '无法判断'].filter((s) => s !== nature),
         'pH<7 酸性、=7 中性、>7 碱性。pH=' + fmt(ph) + '，呈' + nature + '。pH 越小酸性越强。',
         board4('①pH 与 7 比较', '②' + fmt(ph) + (ph < 7 ? '<7' : ph > 7 ? '>7' : '=7'), '③呈' + nature, '④pH 越小酸性越强'));
     }
     if (mode === 1) {
-      const ph = ri(rng, 5, 135) / 10;
       const indicator = pick(rng, ['紫色石蕊溶液', '无色酚酞溶液']);
+      // 避开变色过渡区：石蕊红≤4.5/蓝≥8.5，酚酞红≥10/无色≤8
+      const ph = indicator.indexOf('石蕊') >= 0 ? pick(rng, [ri(rng, 10, 45), 70, ri(rng, 85, 135)]) / 10
+        : pick(rng, [ri(rng, 10, 80), ri(rng, 100, 135)]) / 10;
       let color;
-      if (indicator.indexOf('石蕊') >= 0) color = ph < 7 ? '红色' : ph > 7 ? '蓝色' : '紫色';
-      else color = ph > 7 ? '红色' : '无色';
-      return txtQ(name + '在' + place + '向 pH=' + fmt(ph) + ' 的溶液中滴入' + indicator + '，溶液显（　）',
+      if (indicator.indexOf('石蕊') >= 0) color = ph <= 4.5 ? '红色' : ph >= 8.5 ? '蓝色' : '紫色';
+      else color = ph >= 10 ? '红色' : '无色';
+      return txtQ(name + '在' + place + '向 ' + ri(rng, 5, 200) + ' mL pH=' + fmt(ph) + ' 的溶液中滴入' + indicator + '，溶液显（　）',
         color, ['红色', '蓝色', '紫色', '无色'].filter((s) => s !== color),
         indicator.indexOf('石蕊') >= 0
           ? '石蕊遇酸变红、遇碱变蓝、中性紫色。pH=' + fmt(ph) + ' 呈' + (ph < 7 ? '酸' : ph > 7 ? '碱' : '中') + '性，显' + color + '。'
-          : '酚酞遇碱变红、遇酸和中性无色。pH=' + fmt(ph) + (ph > 7 ? '>7 呈碱性，显红色。' : '≤7 不呈碱性，无色。'),
+          : '酚酞在 pH≥10 时变红、pH≤8 时无色。pH=' + fmt(ph) + (ph >= 10 ? '，显红色。' : '，无色。'),
         board4('①由 pH 判酸碱性', '②回忆指示剂变色', '③显' + color, '④酚酞只遇碱变红'));
     }
     const acidVol = ri(rng, 21, 179) / 2, baseVol = ri(rng, 21, 179) / 2;
@@ -1105,7 +1136,9 @@ const CHEM_GENS2 = [
     const metals = [['钾', 'K'], ['钙', 'Ca'], ['钠', 'Na'], ['镁', 'Mg'], ['铝', 'Al'], ['锌', 'Zn'], ['铁', 'Fe'], ['锡', 'Sn'], ['铅', 'Pb'], ['铜', 'Cu'], ['汞', 'Hg'], ['银', 'Ag'], ['金', 'Au']];
     const mode = ri(rng, 0, 2);
     if (mode === 0) {
-      const i = ri(rng, 3, 12), j = ri(rng, 3, 12);
+      const i = ri(rng, 3, 12); let j = ri(rng, 3, 12);
+      if (j === i || j === 8) j = (j + 3) % 10 + 3; // 同种金属/硫酸铅难溶不作盐溶液
+      if (j === i) j = i === 12 ? 3 : i + 1;
       const M = metals[i], salt = metals[j];
       const reacts = i < j;
       const temp = ri(rng, 15, 40), mins = ri(rng, 2, 30);
@@ -1129,7 +1162,7 @@ const CHEM_GENS2 = [
         '金属活动性顺序中 ' + ans + '。越靠前越活泼，越容易与酸反应、置换其他金属。',
         board4('①回忆顺序表', '②定位三种金属', '③由强到弱排列', '④' + ans));
     }
-    const i = ri(rng, 3, 8), M = metals[i];
+    const i = ri(rng, 3, 7), M = metals[i]; // 铅与稀硫酸因硫酸铅覆盖停滞，不入选
     const mass = dec1(rng, 5, 100), acidVol = ri(rng, 20, 200);
     return txtQ(name + '在' + place + '把 ' + fmt(mass) + ' g ' + M[0] + '放入 ' + acidVol + ' mL 稀硫酸中。下列说法正确的是（　）',
       M[0] + '在氢前，能与稀硫酸反应放出氢气',
@@ -1168,9 +1201,11 @@ const CHEM_GENS2 = [
         const el = pick(rng, [['钠', 'Na', 1], ['钾', 'K', 1], ['钙', 'Ca', 2], ['镁', 'Mg', 2], ['铜', 'Cu', 2], ['铁', 'Fe', 3], ['铝', 'Al', 3]]);
         formula = el[1] + (el[2] === 1 ? 'OH' : '(OH)' + el[2]);
       } else {
-        const cat = pick(rng, ['Na', 'K', 'Ca', 'Mg', 'Cu', 'Fe', 'Zn', 'NH₄']);
-        const an = pick(rng, ['Cl', 'SO₄', 'CO₃', 'NO₃']);
-        const subC = ri(rng, 1, 2), subA = ri(rng, 1, 3);
+        const catP = pick(rng, [['Na', 1], ['K', 1], ['Ca', 2], ['Mg', 2], ['Cu', 2], ['Fe', 3], ['Zn', 2], ['NH₄', 1]]);
+        const anP = pick(rng, [['Cl', 1], ['SO₄', 2], ['CO₃', 2], ['NO₃', 1]]);
+        const cat = catP[0], an = anP[0];
+        let gg = catP[1], ww = anP[1]; while (ww) { const tt = gg % ww; gg = ww; ww = tt; }
+        const subC = anP[1] / gg, subA = catP[1] / gg; // 电荷平衡下标
         const catTxt = cat === 'NH₄' && subC > 1 ? '(NH₄)' + subC : cat + (subC === 1 ? '' : subC);
         formula = catTxt + (an.length > 2 && subA > 1 ? '(' + an + ')' + subA : an + (subA === 1 ? '' : subA));
       }
@@ -1187,7 +1222,7 @@ const CHEM_GENS2 = [
       ? name + '在' + place + '有一瓶 ' + a + ' g 蒸馏水（只含水一种物质），它属于（　）'
       : name + '在' + place + '把 ' + a + ' g ' + pair[0] + '与 ' + b + ' g ' + pair[1] + '混合均匀，该样品属于（　）';
     return txtQ(stem, pure ? '纯净物' : '混合物',
-      ['纯净物', '混合物', '单质', '化合物'].filter((s) => s !== (pure ? '纯净物' : '混合物')),
+      (pure ? ['混合物', '单质', '溶液'] : ['纯净物', '单质', '化合物']), // 蒸馏水也是化合物，不能与纯净物同现
       pure ? '只含一种物质的是纯净物，蒸馏水是纯净物（也是化合物）。' : '由两种物质混合而成的是混合物，各成分保持原有性质。',
       board4('①数物质种类', '②一种→纯净物，多种→混合物', '③得出结论', '④单质化合物是纯净物的细分'));
   },
@@ -1250,7 +1285,7 @@ const CHEM_GENS2 = [
     const el = pick(rng, ELEMENTS), Z = el[0];
     const neutrons = Math.max(0, Math.round(el[3] - Z) + ri(rng, -2, 3));
     if (mode === 0) {
-      return numQ(rng, name + '在' + place + '分析' + el[1] + '原子：质子数 ' + Z + '、中子数 ' + neutrons + '，它的质量数是（　）',
+      return numQ(rng, name + '在' + place + pick(rng, ['查元素周期表', '做原子结构练习', '整理化学笔记', '参加化学竞赛辅导']) + '，分析' + el[1] + '原子：质子数 ' + Z + '、中子数 ' + neutrons + '，它的质量数是（　）',
         Z + neutrons, [Z, neutrons, Z + neutrons + Z, Math.abs(Z - neutrons)].filter((v) => v !== Z + neutrons),
         '质量数=质子数+中子数=' + Z + '+' + neutrons + '=' + (Z + neutrons) + '。电子质量忽略不计。',
         board4('①质量数=质子+中子', '②' + Z + '+' + neutrons, '③得 ' + (Z + neutrons), '④电子质量可忽略'));
@@ -1361,7 +1396,7 @@ const BIO_GENS2 = [
       ['玉米', '田鼠', '蛇', '鹰'], ['藻类', '虾', '小鱼', '海豹'],
     ]);
     if (mode === 0) {
-      const energy = pick(rng, [1000, 2000, 4000, 5000, 8000, 10000, 20000, 50000]);
+      const energy = pick(rng, [800, 1200, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000, 12000, 15000, 20000, 30000, 50000, 80000]);
       const level = ri(rng, 1, chain.length - 1);
       const ans = energy * Math.pow(0.1, level);
       return numQ(rng, '食物链 ' + chain.join(' → ') + ' 中，' + chain[0] + '固定能量 ' + energy + ' kJ（' + name + '在' + place + '调查，能量传递效率约 10%），' + chain[level] + '获得的能量约（　）kJ。',
@@ -1454,7 +1489,7 @@ const BIO_GENS2 = [
     if (mode === 0) {
       const seeds = ri(rng, 20, 300), temp = ri(rng, 18, 30), days = ri(rng, 3, 14);
       const germA = Math.round(seeds * ri(rng, 80, 98) / 100);
-      const germB = Math.round(seeds * ri(rng, 2, 35) / 100);
+      const germB = Math.round(seeds * ri(rng, 0, 3) / 100);
       return txtQ(name + '在' + place + '探究种子萌发：甲组 ' + seeds + ' 粒种子放在湿润、' + temp + ' ℃ 处，' + days + ' 天后萌发 ' + germA + ' 粒；乙组 ' + seeds + ' 粒放在干燥、' + temp + ' ℃ 处，萌发 ' + germB + ' 粒。该实验得出的结论是（　）',
         '种子萌发需要一定的水分', ['种子萌发需要光照', '种子萌发需要土壤', '温度越高萌发越快'],
         '两组只有水分不同，湿润组萌发率高，说明种子萌发需要一定的水分。单一变量原则。',
@@ -1463,10 +1498,10 @@ const BIO_GENS2 = [
     if (mode === 1) {
       const temp = pick(rng, [0, 5, 10, 15, 20, 25, 30, 37, 45, 60, 80, 100]);
       const starchMl = ri(rng, 2, 20), mins = ri(rng, 3, 30);
-      const activity = temp === 37 ? '最强' : (temp >= 80 ? '基本丧失（高温变性）' : '较弱');
+      const activity = temp === 37 ? '最强' : (temp >= 60 ? '基本丧失（高温变性）' : '较弱');
       return txtQ(name + '在' + place + '测唾液淀粉酶活性：把 ' + starchMl + ' mL 淀粉液与等量唾液混合，放在 ' + temp + ' ℃ 水浴中 ' + mins + ' 分钟。酶的活性预计（　）',
         activity, ['最强', '较弱', '基本丧失（高温变性）', '与温度无关'].filter((s) => s !== activity),
-        '唾液淀粉酶最适温度约 37 ℃。' + temp + ' ℃ 时' + (temp === 37 ? '活性最强。' : temp >= 80 ? '高温使酶变性失活。' : '温度偏低，活性较弱。'),
+        '唾液淀粉酶最适温度约 37 ℃。' + temp + ' ℃ 时' + (temp === 37 ? '活性最强。' : temp >= 60 ? '高温使酶变性失活。' : '温度偏离最适，活性较弱。'),
         board4('①最适温度约37℃', '②比较 ' + temp + ' ℃', '③判断活性', '④高温变性不可逆'));
     }
     const groups = ri(rng, 2, 12), perGroup = ri(rng, 5, 120), days = ri(rng, 2, 30);
@@ -1507,13 +1542,13 @@ const BIO_GENS2 = [
     const name = pick(rng, NAMES), place = pick(rng, PLACES), mode = ri(rng, 0, 1); void lv; void ctx;
     if (mode === 0) {
       const eye = pick(rng, [5, 10, 12, 15, 16, 20]), obj = pick(rng, [4, 10, 20, 40, 60, 100]);
-      const cells = ri(rng, 2, 20);
-      return numQ(rng, name + '在' + place + '用显微镜观察：目镜 ' + eye + '×、物镜 ' + obj + '×，视野中看到 ' + cells + ' 个细胞。总放大倍数是（　）倍。',
+      const cells = ri(rng, 2, 60), mins = ri(rng, 3, 45);
+      return numQ(rng, name + '在' + place + '用显微镜观察' + pick(rng, ['洋葱表皮细胞', '口腔上皮细胞', '酵母菌', '草履虫', '叶肉细胞', '血细胞涂片']) + '：目镜 ' + eye + '×、物镜 ' + obj + '×，视野中看到 ' + cells + ' 个细胞。总放大倍数是（　）倍。',
         eye * obj, [eye + obj, eye * obj * 2, obj - eye, eye * cells].filter((v) => v !== eye * obj),
         '总放大倍数=目镜倍数×物镜倍数=' + eye + '×' + obj + '=' + (eye * obj) + ' 倍。倍数越大视野越小、看到的细胞越少。',
         board4('①总倍数=目镜×物镜', '②' + eye + '×' + obj, '③得 ' + (eye * obj) + ' 倍', '④倍数大视野小'));
     }
-    const fieldMm = dec1(rng, 1, 4), count = ri(rng, 2, 25);
+    const fieldMm = ri(rng, 10, 20) / 10, count = ri(rng, 10, 40);
     const sizeUm = Math.round(fieldMm * 1000 / count);
     return numQ(rng, name + '在' + place + '估测细胞大小：视野直径约 ' + fmt(fieldMm) + ' mm，一行恰好排 ' + count + ' 个细胞，每个细胞长约（　）μm。（1 mm=1000 μm）',
       sizeUm, [Math.round(fieldMm * 100 / count), sizeUm * 2, Math.round(sizeUm / 2), count * 10].filter((v) => Math.abs(v - sizeUm) > 1),
@@ -1687,8 +1722,9 @@ const GEO_GENS2 = [
         '流量=过水断面面积×流速=' + width + '×' + fmt(depth) + '×' + fmt(vel) + '≈' + fmt(ans) + ' m³/s。',
         board4('①断面=' + width + '×' + fmt(depth), '②流量=断面×流速', '③约 ' + fmt(ans) + ' m³/s', '④汛期流量大'));
     }
-    const elev = ri(rng, 200, 4500), relief = ri(rng, 100, 2500);
-    const land = elev >= 1000 && relief < 500 ? '高原' : elev >= 500 && relief >= 500 ? '山地' : elev < 200 ? '平原' : '丘陵';
+    const land = pick(rng, ['平原', '丘陵', '山地', '高原']);
+    const elev = land === '平原' ? ri(rng, 5, 180) : land === '丘陵' ? ri(rng, 200, 480) : land === '山地' ? ri(rng, 600, 3500) : ri(rng, 1000, 4500);
+    const relief = land === '平原' ? ri(rng, 5, 80) : land === '丘陵' ? ri(rng, 50, 190) : land === '山地' ? ri(rng, 550, 2000) : ri(rng, 50, 450);
     return txtQ(name + '在' + place + '看地形资料：某地海拔约 ' + elev + ' m，相对高度约 ' + relief + ' m，地表' + (relief >= 500 ? '起伏大、坡度陡' : '起伏和缓') + '。该地地形类型最可能是（　）',
       land, ['高原', '山地', '平原', '丘陵'].filter((s) => s !== land),
       '判断地形看海拔和相对高度：海拔 ' + elev + ' m、相对高度 ' + relief + ' m，符合' + land + '特征。',
@@ -1709,11 +1745,11 @@ const GEO_GENS2 = [
       const total = ri(rng, 20, 2000) * 10000, pct = ri(rng, 25, 92);
       const urban = Math.round(total * pct / 100);
       return numQ(rng, name + '在' + place + '分析城市化：某市总人口 ' + total + ' 人，城镇人口 ' + urban + ' 人，该市城镇化率约（　）%。',
-        Math.round(urban / total * 1000) / 10, [100 - pct, pct / 2, Math.round(urban / total * 100) / 10, pct + 10].filter((v) => Math.abs(v - urban / total * 100) > 0.1),
+        Math.round(urban / total * 1000) / 10, [100 - pct, pct / 2, Math.round(urban / total * 100) / 10, pct + 10].filter((v) => Math.abs(v - urban / total * 100) > 0.1 && v <= 100),
         '城镇化率=城镇人口÷总人口=' + urban + '÷' + total + '≈' + fmt(Math.round(urban / total * 1000) / 10) + '%。城镇化率是衡量城市化水平的主要标志。',
         board4('①城镇化率=城镇/总人口', '②相除乘100%', '③约 ' + fmt(Math.round(urban / total * 1000) / 10) + '%', '④城市化主要标志'));
     }
-    const birth = ri(rng, 50, 300) / 10, death = ri(rng, 30, 200) / 10;
+    const birth = ri(rng, 50, 250) / 10, death = ri(rng, 40, 150) / 10;
     const growth = Math.round((birth - death) * 10) / 10;
     return numQ(rng, name + '在' + place + '看人口统计：某国人口出生率 ' + fmt(birth) + '‰、死亡率 ' + fmt(death) + '‰，人口自然增长率是（　）‰。',
       growth, [Math.round((birth + death) * 10) / 10, Math.round((death - birth) * 10) / 10, Math.round(growth * 10) / 10, birth].filter((v) => Math.abs(v - growth) > 0.01),
@@ -1745,7 +1781,7 @@ const GEO_GENS2 = [
   // 7 区域特征（坐标+数据判读）
   (rng, lv, ctx) => {
     const name = pick(rng, NAMES), place = pick(rng, PLACES); void lv; void ctx;
-    const lat = ri(rng, 2, 65), north = rng() < 0.75;
+    const lat = ri(rng, 2, 80), north = rng() < 0.75;
     const zone = lat < 23.5 ? '热带' : lat <= 66.5 ? '温带' : '寒带';
     const elev = ri(rng, 10, 4000), rain = ri(rng, 50, 2500);
     return txtQ(name + '在' + place + '分析区域：某地纬度 ' + lat + '°' + (north ? 'N' : 'S') + '，海拔约 ' + elev + ' m，年降水量约 ' + rain + ' mm。按纬度划分，该地位于（　）',
@@ -1803,7 +1839,7 @@ const GEO_GENS2 = [
         '相对高度=两地海拔之差=' + h2 + '−' + h1 + '=' + diff + ' m。海拔是相对海平面的高度。',
         board4('①相对高度=海拔差', '②' + h2 + '−' + h1, '③得 ' + diff + ' m', '④海拔对海平面'));
     }
-    const diff = ri(rng, 20, 800), dist = ri(rng, 100, 5000);
+    const diff = ri(rng, 20, 800), dist = ri(rng, Math.max(100, Math.ceil(diff * 1.3)), 5000);
     const slope = diff / dist * 100, ans = Math.round(slope * 10) / 10;
     return numQ(rng, name + '在' + place + '估算坡度：山坡上两点高差 ' + diff + ' m、水平距离 ' + dist + ' m，该坡面坡度约（　）%。（坡度=高差÷水平距离×100%，保留一位小数）',
       ans, [Math.round(dist / diff * 1000) / 10, Math.round(slope * 10 * 10) / 10, Math.round(slope / 2 * 10) / 10, diff].filter((v) => Math.abs(v - ans) > 0.1),
@@ -1813,7 +1849,7 @@ const GEO_GENS2 = [
   // 11 气温降水数据计算（年较差 / 年均温）
   (rng, lv, ctx) => {
     const name = pick(rng, NAMES), place = pick(rng, PLACES), mode = ri(rng, 0, 1); void lv; void ctx;
-    const tJan = ri(rng, -25, 25), tJul = tJan + ri(rng, 5, 40);
+    const tJan = ri(rng, -25, 25), tJul = Math.min(38, tJan + ri(rng, 5, 40));
     if (mode === 0) {
       return numQ(rng, name + '在' + place + '分析气候数据：某地1月均温 ' + tJan + ' ℃、7月均温 ' + tJul + ' ℃，该地气温年较差是（　）℃。',
         tJul - tJan, [tJul + tJan, (tJul + tJan) / 2, tJul, Math.abs(tJan)].filter((v) => v !== tJul - tJan),
@@ -1870,10 +1906,10 @@ const CODE_GENS2 = [
         '累加 1~' + n + ' 中 ' + k + ' 的倍数：' + k + '、' + (2 * k) + '、…，和为 ' + sum + '。条件判断决定是否累加。',
         board4('①找出 ' + k + ' 的倍数', '②逐个累加', '③s=' + sum, '④取余为0才加'));
     }
-    const n = ri(rng, 3, 18), mul = ri(rng, 2, 9), p0 = ri(rng, 2, 12);
+    const n = ri(rng, 3, 9), mul = ri(rng, 2, 5), p0 = ri(rng, 2, 50), vn = pick(rng, ['p', 's', 'total', 'result', 'ans']);
     let prod = p0;
     for (let i = 1; i <= n; i++) prod *= mul;
-    return numQ(rng, name + '在' + place + '写程序：p=' + p0 + '；for i in range(' + n + '): p *= ' + mul + '。循环结束后 p = （　）',
+    return numQ(rng, name + '在' + place + '写程序：' + vn + '=' + p0 + '；for i in range(' + n + '): ' + vn + ' *= ' + mul + '。循环结束后 ' + vn + ' = （　）',
       prod, [mul * n, Math.pow(mul, n - 1), prod * mul, n * n].filter((v) => v !== prod),
       '循环执行 ' + n + ' 次，每次乘 ' + mul + '，p=' + p0 + '×' + mul + '^' + n + '=' + prod + '。',
       board4('①循环 ' + n + ' 次', '②每次乘 ' + mul, '③p=' + p0 + '×' + mul + '^' + n + '=' + prod, '④别漏初值'));
@@ -1902,8 +1938,8 @@ const CODE_GENS2 = [
         '"' + ch + '" 在 s 中出现 ' + cnt + ' 次，再加 ' + extra + ' 得 ' + (cnt + extra) + '。',
         board4('①数 "' + ch + '" 出现次数 ' + cnt, '②加 ' + extra, '③得 ' + (cnt + extra), '④逐个字符数'));
     }
-    const word = pick(rng, ['ab', 'xy', 'code', 'hi', 'ok', 'sun', 'cat', 'dog', 'star', 'moon']);
-    const times = ri(rng, 2, 9), add = pick(rng, ['!', '?', '#', '*', '@']);
+    const word = pick(rng, ['ab', 'xy', 'code', 'hi', 'ok', 'sun', 'cat', 'dog', 'star', 'moon', 'book', 'fish', 'tree', 'rain', 'snow', 'bird', 'jump', 'play', 'read', 'sing']);
+    const times = ri(rng, 2, 12), add = pick(rng, ['!', '?', '#', '*', '@', '~', '+', '=']);
     const ans = word.repeat(times) + add;
     return txtQ(name + '在' + place + '拼字符串："' + word + '" * ' + times + ' + "' + add + '" 的结果是（　）',
       '"' + ans + '"', ['"' + word.repeat(times - 1) + add + '"', '"' + add + word.repeat(times) + '"', '"' + word.repeat(times + 1) + '"', '"' + (word + add).repeat(times) + '"'].filter((x) => x !== '"' + ans + '"'),
@@ -2084,9 +2120,9 @@ const CODE_GENS2 = [
       const x = ri(rng, -30, 80), t1 = ri(rng, -10, 40), t2 = t1 + ri(rng, 5, 40);
       const useAnd = rng() < 0.5;
       const result = useAnd ? (x > t1 && x < t2) : (x > t2 || x < t1);
-      return txtQ(name + '在' + place + '写判断：x = ' + x + '，表达式 x > ' + t1 + (useAnd ? ' and x < ' + t2 : ' or x < ' + t1) + ' 的值是（　）',
+      return txtQ(name + '在' + place + '写判断：x = ' + x + '，表达式 ' + (useAnd ? 'x > ' + t1 + ' and x < ' + t2 : 'x > ' + t2 + ' or x < ' + t1) + ' 的值是（　）',
         result ? 'True' : 'False', [result ? 'False' : 'True', 'None', '报错'],
-        'x=' + x + '：x>' + t1 + ' 为 ' + (x > t1) + '，' + (useAnd ? 'x<' + t2 + ' 为 ' + (x < t2) + '，and 两边都真才真' : 'x<' + t1 + ' 为 ' + (x < t1) + '，or 一边真就真') + '，结果 ' + (result ? 'True' : 'False') + '。',
+        'x=' + x + '：x>' + t1 + ' 为 ' + (x > t1) + '，' + (useAnd ? 'x<' + t2 + ' 为 ' + (x < t2) + '，and 两边都真才真' : 'x>' + t2 + ' 为 ' + (x > t2) + '、x<' + t1 + ' 为 ' + (x < t1) + '，or 一边真就真') + '，结果 ' + (result ? 'True' : 'False') + '。',
         board4('①分别判两边', '②' + (useAnd ? 'and 全真才真' : 'or 一真就真'), '③结果 ' + (result ? 'True' : 'False'), '④注意比较符号'));
     }
     const a = ri(rng, 2, 60), b = ri(rng, 2, 60), c = ri(rng, 2, 60);
