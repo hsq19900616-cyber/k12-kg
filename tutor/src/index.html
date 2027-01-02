@@ -16283,6 +16283,10 @@ document.querySelectorAll(".lineexpand").forEach(mountPractice);
 .parentsum pre{white-space:pre-wrap;word-break:break-all;font-family:inherit;font-size:15.5px;
  line-height:1.8;color:var(--ink2,#4A5751);background:var(--surface2,#FAF8F2);
  border:1px solid var(--line2,#EDE9DE);border-radius:14px;padding:14px;margin-bottom:12px}
+.parentsum .psumrow{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.parentsum .psumchip{border:1.5px solid #c98a35;background:transparent;color:inherit;
+ border-radius:99px;padding:8px 20px;font-size:15px;font-weight:700;min-height:42px}
+.parentsum .psumchip.on{background:#f0b95c;border-color:#f0b95c;color:#331d05;font-weight:800}
 /* 大字护眼 */
 body.habit-eye{--bg:#E9F0E2;--surface:#F8F5EA;--surface2:#F2EEDF;--ink:#22301F;--ink2:#3E4D3A;
  font-size:19px;line-height:1.75}
@@ -16410,6 +16414,50 @@ function habitLastCorrectionText(list){
   var base='上次订正（'+when+(c.reason||'')+'）';
   var t=String(c.text||'').trim();
   return t?base+'：'+t:base;
+}
+function habitSumLog(log,endStr,days){
+  var sum={},i,k;
+  for(i=days-1;i>=0;i--){
+    var day=(log||{})[habitAddDays(endStr,-i)]||{};
+    for(k in day)if(typeof day[k]==='number'&&day[k]>0)
+      sum[k]=(sum[k]||0)+day[k];
+  }
+  return sum;
+}
+function habitActiveDateSet(logs){
+  var set={};
+  (logs||[]).forEach(function(log){
+    Object.keys(log||{}).forEach(function(dateStr){
+      var day=log[dateStr]||{};
+      var active=Object.keys(day).some(function(k){
+        return typeof day[k]==='number'&&day[k]>0});
+      if(active)set[dateStr]=true;
+    });
+  });
+  return set;
+}
+function habitCountActive(set,endStr,days){
+  var n=0;
+  for(var i=days-1;i>=0;i--)if((set||{})[habitAddDays(endStr,-i)])n++;
+  return n;
+}
+function habitStreak(set,todayStr){
+  set=set||{};
+  var back=set[todayStr]?0:1;
+  if(!set[habitAddDays(todayStr,-back)])return 0;
+  var n=0;
+  while(n<365&&set[habitAddDays(todayStr,-(back+n))])n++;
+  return n;
+}
+function habitCheckCounts(items){
+  var s={total:0,right:0,wrong:0,unclear:0};
+  (items||[]).forEach(function(x){
+    s.total++;
+    if(x&&x.verdict==='right')s.right++;
+    else if(x&&x.verdict==='wrong')s.wrong++;
+    else s.unclear++;
+  });
+  return s;
 }
 /*HABIT_PURE_END*/
 
@@ -16980,38 +17028,101 @@ function weakPoints(){
   }).filter(function(x){return x.seen>=2&&x.rate<0.8})
     .sort(function(a,b){return a.rate-b.rate}).slice(0,3);
 }
-function summaryText(){
+var sumRange='today';
+function summaryText(range){
+  var week=range==='week',days=week?7:1;
   var p=profile(),today=habitTodayStr(),now=new Date();
-  var head='【今日学习小结】'+(now.getMonth()+1)+'月'+now.getDate()+'日 · '
-    +p.grade+p.subject;
+  var startStr=habitAddDays(today,-(days-1));
+  function md(str){var q=String(str).split('-');return (+q[1])+'月'+(+q[2])+'日'}
+  var head=week
+    ?'【本周学习小结】'+md(startStr)+'–'+md(today)+' · '+p.grade+p.subject
+    :'【今日学习小结】'+md(today)+' · '+p.grade+p.subject;
+  var when=week?'这7天':'今天';
   var D=(window.__brain&&__brain.D)||lsGet('usbTutorBrainV2',{});
-  var dayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
-  var events=(D.events||[]).filter(function(e){return e.at>=dayStart});
-  var log=H.log[today]||{};
+  var sp=startStr.split('-');
+  var startTs=new Date(+sp[0],+sp[1]-1,+sp[2]).getTime();
+  var events=(D.events||[]).filter(function(e){return e&&e.at>=startTs})
+    .sort(function(a,b){return b.at-a.at});
+  var log=habitSumLog(H.log,today,days);
+  var engStore=lsGet('usbTutorEnglishV1',{});
+  var eng=habitSumLog(engStore.log,today,days);
+  var comp=lsGet('usbTutorCompositionV1',{});
+  var drafts=(Array.isArray(comp.drafts)?comp.drafts:[])
+    .filter(function(d){return d&&(d.updated||0)>=startTs})
+    .sort(function(a,b){return (b.updated||0)-(a.updated||0)});
+  var chk=lsGet('usbTutorCheckV1',null);
+  var chkIn=chk&&Array.isArray(chk.items)&&chk.items.length&&(chk.at||0)>=startTs
+    ?habitCheckCounts(chk.items):null;
+  var exam=lsGet('usbTutorExamV1',{});
+  var examChecks=0;
+  for(var i=days-1;i>=0;i--){
+    var c=(exam.checks||{})[habitAddDays(today,-i)];
+    if(Array.isArray(c))examChecks+=c.length;
+  }
   var all=mistakes(),pending=all.filter(function(m){return m.status!=='已攻克'});
   var due=dueMistakes();
-  var newMistakes=all.filter(function(m){return m.firstWrongAt===today}).length;
+  var newMistakes=all.filter(function(m){
+    return m.firstWrongAt>=startStr&&m.firstWrongAt<=today}).length;
+  var conquered=all.filter(function(m){
+    return m.status==='已攻克'&&m.lastRetestAt>=startStr
+      &&m.lastRetestAt<=today}).length;
+  var mastered=Object.keys(H.dictProg||{}).filter(function(k){
+    return H.dictProg[k]&&H.dictProg[k].mastered}).length;
   var weak=weakPoints();
-  var has=events.length||log.teach||log.oral||log.dict||log.review||log.correction||newMistakes;
-  if(!has)return head+'\n今天还没有学习记录。';
+  var has=events.length||log.teach||log.oral||log.dict||log.review
+    ||log.correction||eng.dict||eng.read||drafts.length||chkIn
+    ||examChecks||newMistakes||conquered;
   var lines=[head];
-  var learned=[];
-  events.slice(0,5).forEach(function(e){
-    if(learned.indexOf(e.text)<0)learned.push(e.text)});
-  if(learned.length)lines.push('今天学了：'+learned.join('；'));
-  var counts=[];
-  if(log.teach)counts.push('讲题 '+log.teach+' 道');
-  if(log.oral)counts.push('口算 '+log.oral+' 题，对 '+(log.oralRight||0)+' 题');
-  if(log.dict)counts.push('背诵默写 '+log.dict+' 次');
-  if(log.review)counts.push('错题复习 '+log.review+' 道，对 '+(log.reviewRight||0)+' 道');
-  if(counts.length)lines.push(counts.join('；')+'。');
-  if(log.correction)lines.push('今天订正错题 '+log.correction+' 道。');
-  lines.push('错题：今天新增 '+newMistakes+' 道，待复习 '+pending.length
-    +' 道，今日到期 '+due.length+' 道。');
+  if(!has){
+    lines.push(when+'还没有学习记录。');
+  }else{
+    var learned=[];
+    events.forEach(function(e){
+      if(e.text&&learned.indexOf(e.text)<0&&learned.length<5)
+        learned.push(e.text)});
+    if(learned.length)lines.push(when+'学了：'+learned.join('；'));
+    var counts=[];
+    if(log.teach)counts.push('讲题 '+log.teach+' 道');
+    if(log.oral)counts.push('口算 '+log.oral+' 题，对 '+(log.oralRight||0)+' 题');
+    if(log.dict)counts.push('背诵默写 '+log.dict+' 次');
+    if(eng.dict)counts.push('英语听写 '+eng.dict+' 个，对 '+(eng.dictRight||0)+' 个');
+    if(eng.read)counts.push('英语跟读 '+eng.read+' 次');
+    if(log.review)counts.push('错题复习 '+log.review+' 道，对 '+(log.reviewRight||0)+' 道');
+    if(counts.length)lines.push(counts.join('；')+'。');
+    if(log.correction)lines.push(when+'订正错题 '+log.correction+' 道。');
+    if(drafts.length)lines.push('作文草稿更新 '+drafts.length+' 篇'
+      +(drafts[0].title?'，最近《'+drafts[0].title+'》':'')+'。');
+    if(chkIn)lines.push('检查作业 1 次：共 '+chkIn.total+' 题，对 '+chkIn.right
+      +' 题，错 '+chkIn.wrong+' 题'
+      +(chkIn.unclear?'，看不清 '+chkIn.unclear+' 题':'')+'。');
+    if(examChecks)lines.push('考试复习计划已打勾 '+examChecks+' 项。');
+  }
+  var dateSet=habitActiveDateSet([H.log,engStore.log]);
+  drafts.forEach(function(d){dateSet[habitTodayStr(new Date(d.updated))]=true});
+  if(chkIn)dateSet[habitTodayStr(new Date(chk.at))]=true;
+  var streak=habitStreak(dateSet,today);
+  if(week){
+    var active=habitCountActive(dateSet,today,7);
+    if(active)lines.push('这7天有 '+active+' 天在学'
+      +(streak>=2?'，已连学 '+streak+' 天':'')+'。');
+  }else if(streak>=2){
+    lines.push('已连学 '+streak+' 天。');
+  }
+  if(mastered)lines.push('古诗文已背熟 '+mastered+' 篇。');
+  lines.push('错题：'+when+'新增 '+newMistakes+' 道'
+    +(conquered?'，攻克 '+conquered+' 道':'')
+    +'，待复习 '+pending.length+' 道，今日到期 '+due.length+' 道。');
   lines.push('薄弱点：'+(weak.length
     ?weak.map(function(w){return w.point+'（'+w.ok+'/'+w.seen+'）'}).join('、')
     :'暂无明显薄弱点')+'。');
+  var examDays=exam.date
+    ?Math.round((new Date(exam.date+'T00:00:00')
+      -new Date(today+'T00:00:00'))/86400000):null;
+  if(examDays!=null&&examDays>=0)
+    lines.push('距离'+(exam.type||'考试')+'还有 '+examDays+' 天。');
   lines.push('下一步：'+(due.length?'先把今日到期的 '+due.length+' 道错题复习完。'
+    :examDays!=null&&examDays>=0&&examDays<=7
+      ?'照考试复习计划走，今天的任务先打勾做完。'
     :weak.length?'补一补「'+weak[0].point+'」，再拍一道作业题。'
     :'拍一道作业题，或做一轮口算保持手感。'));
   return lines.join('\n');
@@ -17030,21 +17141,33 @@ function copyText(txt,done){
 }
 function renderSummary(){
   var pre=$('parentSumText');if(!pre)return;
-  var txt=summaryText();
+  var txt=summaryText(sumRange);
   if(pre.textContent!==txt)pre.textContent=txt;
+  var card=$('parentSumCard');
+  if(card)card.querySelectorAll('[data-psum]').forEach(function(b){
+    var on=b.getAttribute('data-psum')===sumRange;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
+  });
 }
 function mountSummary(){
   var mine=$('minePage');if(!mine||$('parentSumCard'))return;
   var card=document.createElement('section');
   card.className='parentsum';card.id='parentSumCard';
-  card.innerHTML='<h3>今日小结</h3><pre id="parentSumText"></pre>'
+  card.innerHTML='<h3>家长小结</h3>'
+    +'<div class="psumrow">'
+    +'<button type="button" class="psumchip on" data-psum="today" aria-pressed="true">今日小结</button>'
+    +'<button type="button" class="psumchip" data-psum="week" aria-pressed="false">本周小结</button>'
+    +'</div><pre id="parentSumText"></pre>'
     +'<button class="bigbtn red" id="parentSumCopy" style="margin-top:0">复制小结，发微信给家长</button>';
   var anchor=mine.querySelector('.minesec');
   if(anchor)anchor.parentNode.insertBefore(card,anchor);
   else mine.appendChild(card);
+  card.querySelectorAll('[data-psum]').forEach(function(b){
+    b.onclick=function(){sumRange=b.getAttribute('data-psum');renderSummary()};
+  });
   $('parentSumCopy').onclick=function(){
     var btn=this;
-    copyText(summaryText(),function(ok){
+    copyText(summaryText(sumRange),function(ok){
       btn.textContent=ok?'已复制，去微信粘贴发送':'复制没成功，长按上面的文字复制';
       toast(ok?'小结已复制，去微信粘贴':'复制没成功，长按小结文字复制');
       setTimeout(function(){btn.textContent='复制小结，发微信给家长'},3000);
@@ -17486,6 +17609,62 @@ div[style*="color:#4A5751"],div[style*="color: #4A5751"]{color:var(--cv-muted)!i
  .cv-ph-art{right:-64px;width:220px;height:170px;opacity:.62}
  #loginPage .cv-ph-in{max-width:66%}
 }
+/* ---------- 对比度一次性根治（2027-01-02 用户截图教材例题浅底浅字） ----------
+   原则：全站只剩深底奶油字一种面。旧组件残留的浅底子卡（例题/易错/解析/
+   图注/答题顶栏/错误框/气泡/判分态等）全部转深色语义底；二维码白底保留
+   供扫码、其内文字改深棕。运行时守卫（本模块末尾脚本）再兜底任何漏网
+   与未来新增元素：实测对比度 <4.5:1 自动改字色。 */
+#textbookPage .tbex,#typicalPage .typwhy,.pathpractice .ppwhy,
+#examPage .exwhy,.fuspage,.fusbub,.fuscite{
+ background:rgba(143,227,136,.13)!important;border:1px solid rgba(143,227,136,.35)!important;
+ color:var(--cv-text)!important}
+#textbookPage .tbpit,.fuserr{
+ background:rgba(255,120,90,.13)!important;border:1px solid rgba(255,140,110,.4)!important;
+ color:#ffd9cc!important}
+#textbookPage .tbwhy,#textbookPage .tbfig,#textbookPage .tbnote,
+#examPage .exnote,.fusviz,.paperq .pqfull{
+ background:rgba(52,34,18,.72)!important;border:1px solid var(--cv-line-soft)!important;
+ color:var(--cv-text)!important}
+#textbookPage .tbfig figcaption{color:var(--cv-muted)!important}
+#textbookPage .tbcore{background:linear-gradient(120deg,#123f33,#17594a)!important;color:#eafff2!important}
+#textbookPage .tbcore b{background:rgba(143,227,136,.2)!important;color:#c8f5c2!important}
+#textbookPage .tbopts button.right,.habitpage .hopt.right,.fusopt.right{
+ background:rgba(143,227,136,.16)!important;border-color:#8fe388!important;color:#c8f5c2!important}
+#textbookPage .tbopts button.wrong,.habitpage .hopt.wrong,.fusopt.wrong,
+#typicalPage .typopts button.wrong,.pathpractice .ppopts button.wrong,
+#examPage .exopts button.wrong{
+ background:rgba(255,120,90,.15)!important;border-color:#ff9d8a!important;color:#ffd9cc!important}
+#examPage .extop{background:rgba(34,22,11,.97)!important;border-color:var(--cv-line)!important;
+ color:var(--cv-text)!important}
+#examPage .extop .exprog{color:var(--cv-muted)!important}
+#examPage .exmeta{color:#ffd98a!important}
+#examPage .excardgrid button{background:rgba(46,30,16,.75)!important;
+ border-color:var(--cv-line-soft)!important;color:var(--cv-text)!important}
+#examPage .excardgrid button.done{background:#8fe388!important;color:#17300f!important}
+#examPage .excardgrid button.cur{border-color:var(--cv-gold)!important;color:#ffd98a!important}
+.paperq.unclear-card{background:rgba(255,140,80,.1)!important;border-color:#ff9d8a!important}
+.paperq .pqfull mark.unclear-mark{background:rgba(255,120,90,.3)!important;color:#ffe2d6!important}
+.paperq .pqtag.warn,#paperRetryBtn{background:rgba(255,120,90,.16)!important;
+ border-color:#ff9d8a!important;color:#ffd9cc!important}
+.fusbub.me{background:linear-gradient(180deg,#ffd98a,#f0a83e)!important;color:#331d05!important}
+.safetynote{background:rgba(240,185,92,.13)!important;border-color:var(--cv-line)!important;color:#ffe9bd!important}
+.qrbox{background:#fff!important}
+.qrbox .qrwait{color:#4a3520!important}
+.chainnode.locked{opacity:.88!important}
+.chainnode .chainname small,.chainnode small{color:#e8d3ac!important}
+.badge.got .bic{background:#e8b34b!important;color:#331d05!important}
+.subring.locked{opacity:.92!important}
+.subringnum{background:#5a3d16!important;color:#fff6e2!important}
+.field label,.authcard label{color:var(--cv-muted)!important}
+.authtabs button{color:var(--cv-muted)!important}
+button:disabled,.exstart:disabled{opacity:.72!important}
+#offlineBar.netok{background:rgba(143,227,136,.15)!important;border-color:rgba(143,227,136,.45)!important;color:#c8f5c2!important}
+#checkBox .cktag.right{background:rgba(143,227,136,.16)!important;color:#a8eda0!important}
+#checkBox .cktag.wrong{background:rgba(255,120,90,.16)!important;color:#ffbfa8!important}
+#checkBox .cktag.unclear{background:rgba(240,185,92,.18)!important;color:#ffd98a!important}
+.seedtag,.chainhere{background:rgba(240,185,92,.16)!important;color:#ffe9bd!important}
+.voicebar-all button.voice-stop-all,.tbvoicebar button.stop,.typvoicebar button.stop{
+ background:rgba(46,30,16,.85)!important;color:#ffe9bd!important}
 </style>
 <script>
 (function(){
@@ -17751,6 +17930,110 @@ window.showPage=function(name){
 };
 window.__coverAPI={render:renderCover,titleForXp:coverTitleForXp,
   weakList:coverWeakList,recentList:coverRecentList};
+})();
+</script>
+<script>
+/* 对比度守卫（2027-01-02 一次性根治）：全站任何可见文字实测 <4.5:1
+   （大字 <3:1）自动改成能过线的奶油字或深棕字。覆盖动态生成、未来新增
+   组件与内联样式，不再靠逐个选择器打补丁。渐变字/二维码图片/淡入动画
+   中途（累计透明度过低）跳过，动画结束后由后续扫描补上。 */
+(function(){
+'use strict';
+if(window.__contrastGuard)return;window.__contrastGuard=true;
+var CREAM='#fff6e2',DARK='#2a1a08';
+function parse(c){if(!c)return null;var m=String(c).match(/rgba?\(([^)]+)\)/);if(!m)return null;
+  var p=m[1].split(',').map(Number);return{r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}}
+function lum(c){function f(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)}
+  return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b)}
+function ratio(f,b){var l1=lum(f),l2=lum(b);
+  return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05)}
+function blend(f,b,a){return{r:f.r*a+b.r*(1-a),g:f.g*a+b.g*(1-a),b:f.b*a+b.b*(1-a),a:1}}
+function effBg(el,fg){var n=el;
+  while(n&&n!==document.documentElement){var cs=getComputedStyle(n);
+    var c=parse(cs.backgroundColor);if(c&&c.a>0.85)return c;
+    var img=cs.backgroundImage;
+    if(img&&img.indexOf('gradient')>=0){
+      var cols=(img.match(/rgba?\([^)]+\)/g)||[]).map(parse)
+        .filter(function(x){return x&&x.a>0.85});
+      if(cols.length)return cols.reduce(function(a,b){return ratio(fg,a)<ratio(fg,b)?a:b})}
+    n=n.parentElement}
+  return{r:21,g:13,b:7,a:1}}
+function cumOpacity(el){var o=1,n=el;
+  while(n&&n!==document.body){o*=parseFloat(getComputedStyle(n).opacity||'1');n=n.parentElement}
+  return o}
+var fixed=0;
+function fix(el,fgRaw){
+  var r=el.getBoundingClientRect();if(!r.width||!r.height)return;
+  var cs=getComputedStyle(el);
+  if(cs.visibility==='hidden'||cs.display==='none')return;
+  if(cs.webkitBackgroundClip==='text'||cs.backgroundClip==='text')return;
+  var fg=parse(fgRaw);if(!fg||fg.a===0)return;
+  var op=cumOpacity(el);if(op<0.35)return; /* 淡入中途/近乎不可见，等稳定后再扫 */
+  var bg=effBg(el,fg);
+  var a=(fg.a==null?1:fg.a)*op;
+  var eff=a<0.98?blend(fg,bg,a):fg;
+  var size=parseFloat(cs.fontSize)||16;
+  var bold=parseInt(cs.fontWeight,10)>=700;
+  var need=(size>=24||(size>=18.66&&bold))?3:4.5;
+  if(ratio(eff,bg)>=need)return;
+  var cream=parse('rgb(255,246,226)'),dark=parse('rgb(42,26,8)');
+  var rc=ratio(blend(cream,bg,op),bg),rd=ratio(blend(dark,bg,op),bg);
+  var pick=rc>=rd?CREAM:DARK;
+  if(Math.max(rc,rd)<need&&!(el.namespaceURI&&el.namespaceURI.indexOf('svg')>=0)){
+    /* 中调底+半透明时换字色也过不了线：垫深底奶油字，保证达标 */
+    el.style.setProperty('background-color','#2a1a08','important');
+    pick=CREAM;
+  }
+  if(el.namespaceURI&&el.namespaceURI.indexOf('svg')>=0){
+    el.style.setProperty('fill',pick,'important');
+  }else{
+    el.style.setProperty('color',pick,'important');
+  }
+  fixed++;
+}
+var scanning=false;
+function scan(){
+  if(scanning||!document.body)return;scanning=true;
+  try{
+    var seen=new Set();
+    var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){
+      var t=walker.currentNode;
+      if(!t.textContent.trim())continue;
+      var el=t.parentElement;if(!el||seen.has(el))continue;seen.add(el);
+      var rr=el.getBoundingClientRect();if(!rr.width||!rr.height)continue;
+      var isSvg=el.namespaceURI&&el.namespaceURI.indexOf('svg')>=0;
+      fix(el,isSvg?getComputedStyle(el).fill:getComputedStyle(el).color);
+    }
+    var fields=document.querySelectorAll('input,select,textarea');
+    for(var i=0;i<fields.length;i++){
+      var f=fields[i];
+      if(['hidden','checkbox','radio','file'].indexOf(f.type)>=0)continue;
+      fix(f,getComputedStyle(f).color);
+    }
+  }catch(e){}
+  scanning=false;
+}
+var timer=null;
+function schedule(){if(timer)return;timer=setTimeout(function(){timer=null;scan()},250)}
+function start(){
+  scan();
+  var mo=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='attributes'&&m.attributeName==='style'&&m.target.style&&
+         m.target.style.getPropertyPriority('color')==='important')continue;
+      schedule();return;
+    }
+  });
+  mo.observe(document.body,{subtree:true,childList:true,attributes:true,
+    attributeFilter:['class','style']});
+  document.addEventListener('click',function(){setTimeout(scan,350)},true);
+  setInterval(function(){if(!document.hidden)scan()},6000); /* 兜底：动画结束/迟到渲染 */
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);
+else start();
+window.__contrastGuardAPI={scan:scan,fixedCount:function(){return fixed}};
 })();
 </script>
 <!-- COVER:END -->
