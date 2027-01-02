@@ -251,19 +251,257 @@ function conceptGens(ctx) {
   return gens;
 }
 
+// ---------- 年级/知识点绑定（防超纲：一年级20以内加减法绝不出现追赶/速度题） ----------
+function gradeOf(ctx) {
+  const g = String(ctx.grade || '');
+  const m = g.match(/([一二三四五六七八九])年级/);
+  if (m) return '一二三四五六七八九'.indexOf(m[1]) + 1;
+  if (/高一/.test(g)) return 10; if (/高二/.test(g)) return 11; if (/高三/.test(g)) return 12;
+  const name = String(ctx.name || '');
+  if (ctx.stage === '小学') {
+    // 路径知识点无 grade 字段，按知识点本身定年级档
+    const table = [
+      [/20以内|拼音|字母与自然拼读|颜色与数字/, 1],
+      [/100以内加减法|表内乘法|表内除法|有余数|家庭成员|动物与食物|笔画|偏旁/, 2],
+      [/万以内|多位数乘法|多位数除法|长方形|be动词|人称代词|形近字|词语搭配|近义词/, 3],
+      [/四则混合|小数的意义|平行四边形|一般现在时|现在进行时|标点|句式转换|修辞/, 4],
+      [/小数乘除|分数的意义|分数加减|长方体|一般过去时|名词单复数|方位介词|段落大意|阅读理解/, 5],
+      [/分数乘除|百分数|圆的|速度|应用题综合|一般将来时|特殊疑问句|比较级|情态动词|时间与日期|古诗|文言|成语|关联|习作|看图写话/, 6],
+    ];
+    for (const [re, gr] of table) if (re.test(name)) return gr;
+    return 3;
+  }
+  if (ctx.stage === '初中') return 8;
+  if (ctx.stage === '高中') return 11;
+  return null;
+}
+function pmGens(ctx) {
+  // 小学数学专用题型池：只按本知识点/章节主题出题，数值与情境贴年级
+  const name = String(ctx.name || '');
+  const N = (rng) => pick(rng, NAMES), P = (rng) => pick(rng, PLACES), G = (rng) => pick(rng, GOODS);
+  const addSub = (max) => [
+    (rng) => { const a = ri(rng, 2, max - 1), b = ri(rng, 1, max - a); return numQ(rng, N(rng) + '在' + P(rng) + '数' + G(rng) + '，先数了 ' + a + ' 个，又数了 ' + b + ' 个，一共数了（　）个。', a + b, [a + b + 1, a + b - 1, Math.abs(a - b)], a + '+' + b + '=' + (a + b) + '。', board4('①先数 ' + a + ' 个', '②又数 ' + b + ' 个', '③合起来用加法', '④' + a + '+' + b + '=' + (a + b))); },
+    (rng) => { const a = ri(rng, 3, max), b = ri(rng, 1, a - 1); return numQ(rng, N(rng) + '有 ' + a + ' 个' + G(rng) + '，送给同桌 ' + b + ' 个，还剩（　）个。', a - b, [a - b + 1, a - b - 1, a + b], a + '-' + b + '=' + (a - b) + '。', board4('①原来 ' + a + ' 个', '②送出 ' + b + ' 个', '③求剩下用减法', '④' + a + '-' + b + '=' + (a - b))); },
+    (rng) => { const a = ri(rng, 2, max - 2), s = ri(rng, a + 1, max); return numQ(rng, N(rng) + '在' + P(rng) + '做题：' + a + ' + （　） = ' + s + '，括号里应填（　）', s - a, [s - a + 1, s - a - 1, s + a], '用和减去一个加数：' + s + '-' + a + '=' + (s - a) + '。', board4('①和是 ' + s, '②已知加数 ' + a, '③' + s + '-' + a, '④得 ' + (s - a))); },
+    (rng) => { const a = ri(rng, 2, max), b = ri(rng, 2, max); if (a === b) return null; const big = Math.max(a, b); return numQ(rng, N(rng) + '比较两个数：' + a + ' 和 ' + b + '，较大的数是（　）', big, [Math.min(a, b), big + 1, big - 1], '数位相同比个位，' + big + ' 更大。', board4('①看两个数', '②逐位比较', '③较大的在后面', '④是 ' + big)); },
+  ];
+  const place = (digits) => [
+    (rng) => { const v = ri(rng, Math.pow(10, digits - 1), Math.pow(10, digits) - 1); const pos = ri(rng, 0, digits - 1); const d = Math.floor(v / Math.pow(10, pos)) % 10; const unit = ['个', '十', '百', '千', '万'][pos]; return numQ(rng, N(rng) + '读数 ' + v + '，这个数' + unit + '位上的数字是（　）', d, [d + 1, Math.max(0, d - 1), (d + 3) % 10], '从右往左数位：个、十、百、千、万，' + unit + '位上是 ' + d + '。', board4('①从右数数位', '②找到' + unit + '位', '③读出数字', '④是 ' + d)); },
+    (rng) => { const a = ri(rng, Math.pow(10, digits - 1), Math.pow(10, digits) - 1); let b = ri(rng, Math.pow(10, digits - 1), Math.pow(10, digits) - 1); if (a === b) b += 7; return numQ(rng, '在' + P(rng) + '的计数器上比较 ' + a + ' 和 ' + b + '，较大的数是（　）', Math.max(a, b), [Math.min(a, b), Math.max(a, b) + 10, Math.max(a, b) - 10], '位数相同从最高位比起，较大的是 ' + Math.max(a, b) + '。', board4('①比位数', '②从最高位比', '③大的一方胜', '④是 ' + Math.max(a, b))); },
+    (rng) => { const step = pick(rng, [1, 2, 5, 10]); const a = ri(rng, 10, Math.pow(10, digits) - step * 4); return numQ(rng, N(rng) + '按规律数数：' + a + '、' + (a + step) + '、' + (a + step * 2) + '、（　），括号里是（　）', a + step * 3, [a + step * 3 + step, a + step * 2, a + step * 4], '每次多 ' + step + '，下一个是 ' + (a + step * 3) + '。', board4('①看相邻差', '②每次加 ' + step, '③接着往后数', '④得 ' + (a + step * 3))); },
+  ];
+  const mulTable = [
+    (rng) => { const a = ri(rng, 2, 9), b = ri(rng, 2, 9); return numQ(rng, N(rng) + '在' + P(rng) + '摆' + G(rng) + '，每行 ' + a + ' 个，摆了 ' + b + ' 行，一共（　）个。', a * b, [a * b + a, a * b - a, a + b], a + '×' + b + '=' + (a * b) + '，想乘法口诀。', board4('①每行 ' + a + ' 个', '②共 ' + b + ' 行', '③求总数用乘法', '④' + a + '×' + b + '=' + (a * b))); },
+    (rng) => { const a = ri(rng, 2, 9), b = ri(rng, 2, 9); return numQ(rng, '计算 ' + a + ' × ' + b + ' = （　），' + N(rng) + '用口诀算得（　）', a * b, [a * b + b, a * (b + 1), a + b], '口诀：' + a + '乘' + b + '得' + (a * b) + '。', board4('①想口诀', '②' + a + '×' + b, '③得 ' + (a * b), '④检查')); },
+    (rng) => { const a = ri(rng, 2, 9), b = ri(rng, 2, 9); return numQ(rng, N(rng) + '买 ' + b + ' 件' + G(rng) + '，每件 ' + a + ' 元，一共要付（　）元。', a * b, [a * b + a, a + b, a * b - b], '总价=单价×数量=' + a + '×' + b + '=' + (a * b) + ' 元。', board4('①单价 ' + a + ' 元', '②数量 ' + b + ' 件', '③相乘', '④付 ' + (a * b) + ' 元')); },
+  ];
+  const divTable = (rem) => [
+    (rng) => { const b = ri(rng, 2, 9), q = ri(rng, 2, 9), r = rem ? ri(rng, 1, b - 1) : 0; const a = b * q + r; return numQ(rng, N(rng) + '把 ' + a + ' 个' + G(rng) + '平均分给 ' + b + ' 个小朋友，每人分得（　）个' + (rem ? '（余数先不管）' : '') + '。', q, [q + 1, q - 1, b], a + '÷' + b + '=' + q + (rem ? '……' + r : '') + '，想口诀求商。', board4('①平均分用除法', '②' + a + '÷' + b, '③想口诀', '④商是 ' + q)); },
+    (rng) => { const b = ri(rng, 2, 9), q = ri(rng, 2, 9), r = ri(rng, 1, b - 1); const a = b * q + r; return numQ(rng, '计算 ' + a + ' ÷ ' + b + '，余数是（　）', r, [r + 1, Math.max(0, r - 1), b], a + '÷' + b + '=' + q + '……' + r + '，余数必须比除数小。', board4('①先求商 ' + q, '②' + b + '×' + q + '=' + (b * q), '③' + a + '-' + (b * q), '④余数 ' + r)); },
+    (rng) => { const b = ri(rng, 2, 9), q = ri(rng, 3, 9); return numQ(rng, N(rng) + '在' + P(rng) + '做题：' + (b * q) + ' ÷ ' + b + ' = （　）', q, [q + 1, q - 1, b + q], '想口诀：' + b + '乘' + q + '得' + (b * q) + '，商是 ' + q + '。', board4('①想乘法口诀', '②' + b + '×' + q + '=' + (b * q), '③商是 ' + q, '④验算')); },
+  ];
+  const bigMul = (d1, d2) => [
+    (rng) => { const a = ri(rng, Math.pow(10, d1 - 1) + 3, Math.pow(10, d1) - 1), b = ri(rng, Math.pow(10, d2 - 1) + 2, Math.pow(10, d2) - 1); return numQ(rng, N(rng) + '计算 ' + a + ' × ' + b + ' = （　）', a * b, [a * b + a, a * b - b, a * (b + 1)], a + '×' + b + '=' + (a * b) + '，注意数位对齐和进位。', board4('①先乘个位', '②再乘十位', '③对齐相加', '④得 ' + (a * b))); },
+    (rng) => { const a = ri(rng, 12, 98), b = ri(rng, 3, 9); return numQ(rng, N(rng) + '买 ' + b + ' 盒' + G(rng) + '，每盒 ' + a + ' 个，一共（　）个。', a * b, [a * b + a, a + b, a * b - b], a + '×' + b + '=' + (a * b) + ' 个。', board4('①每盒 ' + a + ' 个', '②共 ' + b + ' 盒', '③相乘', '④共 ' + (a * b) + ' 个')); },
+  ];
+  const bigDiv = (dd) => [
+    (rng) => { const b = dd === 1 ? ri(rng, 2, 9) : ri(rng, 12, 48), q = ri(rng, 12, 96), r = ri(rng, 0, b - 1); const a = b * q + r; return numQ(rng, N(rng) + '计算 ' + a + ' ÷ ' + b + '，商是（　）', q, [q + 1, q - 1, q + 10], a + '÷' + b + '=' + q + (r ? '……' + r : '') + '。', board4('①从最高位除起', '②试商', '③余数比除数小', '④商是 ' + q)); },
+    (rng) => { const b = ri(rng, 3, 9), q = ri(rng, 21, 88); return numQ(rng, N(rng) + '把 ' + (b * q) + ' 本练习本平均分给 ' + b + ' 个班，每班分得（　）本。', q, [q + 1, q - 1, b * q], (b * q) + '÷' + b + '=' + q + ' 本。', board4('①平均分用除法', '②' + (b * q) + '÷' + b, '③得 ' + q, '④验算 ' + b + '×' + q)); },
+  ];
+  const fracOps = (op) => [
+    (rng) => { const d = pick(rng, [4, 5, 6, 8, 10, 12]); const a = ri(rng, 1, d - 2), b = ri(rng, 1, d - a - 1 > 0 ? d - a - 1 : 1); const ans = op === '+' ? frac(a + b, d) : frac(Math.abs(a - b), d); const wrongs = [frac(a + b + 1, d), frac(Math.abs(a - b) + 1, d), frac(a + b, d * 2)].filter((x) => x !== ans); return txtQ(N(rng) + '计算 ' + a + '/' + d + ' ' + op + ' ' + b + '/' + d + ' = （　）', ans, wrongs, '同分母分数相加减，分母不变分子相加减，得 ' + ans + '，能约分要约分。', board4('①分母相同', '②分子相' + (op === '+' ? '加' : '减'), '③得 ' + ans, '④约成最简')); },
+    (rng) => { const d = pick(rng, [3, 4, 5, 6, 8]); const a = ri(rng, 1, d - 1); return txtQ('把一个蛋糕平均分成 ' + d + ' 份，' + N(rng) + '吃了 ' + a + ' 份，吃了这个蛋糕的（　）', a + '/' + d, [d + '/' + a, a + '/' + (d + 1), '1/' + d].filter((x) => x !== a + '/' + d), '平均分成的份数作分母，吃了的份数作分子，是 ' + a + '/' + d + '。', board4('①平均分 ' + d + ' 份', '②吃了 ' + a + ' 份', '③写成分数', '④' + a + '/' + d)); },
+  ];
+  const decOps = [
+    (rng) => { const a = ri(rng, 11, 98) / 10, b = ri(rng, 11, 98) / 10; const ans = Math.round((a + b) * 10) / 10; return numQ(rng, N(rng) + '买文具花了 ' + fmt(a) + ' 元，又买' + G(rng) + '花了 ' + fmt(b) + ' 元，一共花了（　）元。', ans, [ans + 0.1, ans - 0.1, Math.round(Math.abs(a - b) * 10) / 10], '小数点对齐相加：' + fmt(a) + '+' + fmt(b) + '=' + fmt(ans) + ' 元。', board4('①小数点对齐', '②从末位加起', '③得 ' + fmt(ans), '④检查小数点')); },
+    (rng) => { const a = ri(rng, 21, 99) / 10, b = ri(rng, 2, 9); const ans = Math.round(a * b * 10) / 10; return numQ(rng, '计算 ' + fmt(a) + ' × ' + b + ' = （　）', ans, [ans + a, ans - 0.1, Math.round(a * (b + 1) * 10) / 10], '先按整数乘，再点上小数点：' + fmt(a) + '×' + b + '=' + fmt(ans) + '。', board4('①按整数乘', '②数小数位数', '③点小数点', '④得 ' + fmt(ans))); },
+    (rng) => { const a = ri(rng, 11, 99) / 10, b = ri(rng, 11, 99) / 10; if (a === b) return null; return numQ(rng, N(rng) + '比较小数 ' + fmt(a) + ' 和 ' + fmt(b) + '，较大的数是（　）', Math.max(a, b), [Math.min(a, b), Math.max(a, b) + 0.1, Math.max(a, b) - 0.1], '先比整数部分，再比十分位，较大的是 ' + fmt(Math.max(a, b)) + '。', board4('①比整数部分', '②比十分位', '③较大的胜', '④是 ' + fmt(Math.max(a, b)))); },
+  ];
+  const areaGens = (kind) => [
+    (rng) => { const a = ri(rng, 4, 26), b = ri(rng, 3, 20); const ans = kind === 'tri' ? a * b / 2 : kind === 'para' ? a * b : a * b; return numQ(rng, N(rng) + '在' + P(rng) + '量得一块' + (kind === 'tri' ? '三角形' : kind === 'para' ? '平行四边形' : '长方形') + '菜地，底（长）' + a + ' 米、高（宽）' + b + ' 米，面积是（　）平方米。', ans, [ans + a, a + b, ans * 2], (kind === 'tri' ? '三角形面积=底×高÷2=' : '面积=底×高=') + a + '×' + b + (kind === 'tri' ? '÷2' : '') + '=' + fmt(ans) + ' 平方米。', board4('①找底和高', '②套面积公式', '③计算', '④得 ' + fmt(ans) + ' 平方米')); },
+    (rng) => { const a = ri(rng, 5, 30), b = ri(rng, 4, 24); return numQ(rng, N(rng) + '绕' + P(rng) + '的长方形操场走一圈，操场长 ' + a + ' 米、宽 ' + b + ' 米，周长是（　）米。', 2 * (a + b), [a * b, a + b, 2 * a + b], '周长=(长+宽)×2=(' + a + '+' + b + ')×2=' + (2 * (a + b)) + ' 米。', board4('①长加宽', '②乘 2', '③得 ' + (2 * (a + b)), '④单位是米')); },
+  ];
+  const areaExtra = [
+    (rng) => { const a = ri(rng, 4, 24), b = ri(rng, 6, 30), h = ri(rng, 3, 18); const ans = (a + b) * h / 2; return numQ(rng, N(rng) + '在' + P(rng) + '量得一块梯形菜地，上底 ' + a + ' 米、下底 ' + b + ' 米、高 ' + h + ' 米，面积是（　）平方米。', ans, [ans + a, (a + b) * h, a * b], '梯形面积=(上底+下底)×高÷2=(' + a + '+' + b + ')×' + h + '÷2=' + fmt(ans) + ' 平方米。', board4('①上底加下底', '②乘高', '③除以2', '④得 ' + fmt(ans) + ' 平方米')); },
+    (rng) => { const a = ri(rng, 4, 28), b = ri(rng, 3, 22); return numQ(rng, N(rng) + '给' + P(rng) + '一块长 ' + a + ' 米、宽 ' + b + ' 米的长方形地面铺砖，地面面积是（　）平方米。', a * b, [a * b + a, 2 * (a + b), a + b], '长方形面积=长×宽=' + a + '×' + b + '=' + (a * b) + ' 平方米。', board4('①长 ' + a + ' 米', '②宽 ' + b + ' 米', '③相乘', '④面积 ' + (a * b) + ' 平方米')); },
+    (rng) => { const h = ri(rng, 3, 18), a = ri(rng, 4, 26); return numQ(rng, '一个平行四边形面积是 ' + (a * h) + ' 平方厘米，高是 ' + h + ' 厘米，底是（　）厘米。', a, [a + 1, a - 1, h], '底=面积÷高=' + (a * h) + '÷' + h + '=' + a + ' 厘米。', board4('①面积 ' + (a * h), '②高 ' + h, '③相除', '④底 ' + a + ' 厘米')); },
+  ];
+  const travel = [
+    (rng) => { const v = pick(rng, [4, 5, 12, 15, 20, 25, 40, 50, 60]), t = ri(rng, 2, 6); return numQ(rng, N(rng) + '以 ' + v + ' 千米/时的速度从' + P(rng) + '出发，行了 ' + t + ' 小时，一共行了（　）千米。', v * t, [v * t + v, v + t, v * (t + 1)], '路程=速度×时间=' + v + '×' + t + '=' + (v * t) + ' 千米。', board4('①速度 ' + v, '②时间 ' + t, '③相乘', '④路程 ' + (v * t) + ' 千米')); },
+    (rng) => { const v1 = pick(rng, [40, 50, 60]), v2 = pick(rng, [30, 40, 50]), t = ri(rng, 2, 5); const s = (v1 + v2) * t; return numQ(rng, '两车从相距 ' + s + ' 千米的两地同时相向出发，速度分别是 ' + v1 + ' 千米/时和 ' + v2 + ' 千米/时，（　）小时后相遇。', t, [t + 1, t - 1, Math.round(s / v1)], '相遇时间=路程÷速度和=' + s + '÷(' + v1 + '+' + v2 + ')=' + t + ' 小时。', board4('①速度和 ' + (v1 + v2), '②路程 ' + s, '③相除', '④' + t + ' 小时相遇')); },
+    (rng) => { const vFast = pick(rng, [60, 70, 80]), vSlow = vFast - pick(rng, [10, 20]), t = ri(rng, 2, 5); const gap = (vFast - vSlow) * t; return numQ(rng, '慢车以 ' + vSlow + ' 千米/时先行，快车在后面 ' + gap + ' 千米处以 ' + vFast + ' 千米/时追赶，（　）小时后追上。', t, [t + 1, t - 1, gap / 10], '追上时间=距离差÷速度差=' + gap + '÷(' + vFast + '-' + vSlow + ')=' + t + ' 小时。', board4('①速度差 ' + (vFast - vSlow), '②距离差 ' + gap, '③相除', '④' + t + ' 小时追上')); },
+  ];
+  const rules = [
+    [/20以内|进位加法|退位减法|1~5|6~10|11~20/, () => addSub(20)],
+    [/100以内数的认识/, () => place(2)],
+    [/认识人民币/, () => [
+      (rng) => { const y = ri(rng, 1, 9), j = ri(rng, 1, 9); return numQ(rng, N(rng) + '有 ' + y + ' 元 ' + j + ' 角，一共是（　）角。', y * 10 + j, [y + j, y * 10, y * 100 + j], '1元=10角，' + y + '元=' + (y * 10) + '角，再加 ' + j + ' 角共 ' + (y * 10 + j) + ' 角。', board4('①1元=10角', '②' + y + '元=' + (y * 10) + '角', '③加 ' + j + ' 角', '④共 ' + (y * 10 + j) + ' 角')); },
+      (rng) => { const a = ri(rng, 3, 18), b = ri(rng, 2, a - 1); return numQ(rng, N(rng) + '带 ' + a + ' 元买' + G(rng) + '花了 ' + b + ' 元，应找回（　）元。', a - b, [a - b + 1, a + b, b], a + '-' + b + '=' + (a - b) + ' 元。', board4('①带的钱 ' + a + ' 元', '②花了 ' + b + ' 元', '③相减', '④找回 ' + (a - b) + ' 元')); },
+    ]],
+    [/找规律/, () => [
+      (rng) => { const step = pick(rng, [2, 3, 5]); const a = ri(rng, 1, 30); return numQ(rng, N(rng) + '找规律填数：' + a + '、' + (a + step) + '、' + (a + step * 2) + '、（　），括号里是（　）', a + step * 3, [a + step * 3 + 1, a + step * 2, a + step * 4], '每次多 ' + step + '，下一个是 ' + (a + step * 3) + '。', board4('①看相邻差', '②每次加 ' + step, '③往后数', '④得 ' + (a + step * 3))); },
+      (rng) => { const a = ri(rng, 20, 60), step = pick(rng, [2, 3, 4]); return numQ(rng, '按规律填数：' + a + '、' + (a - step) + '、' + (a - step * 2) + '、（　），括号里是（　）', a - step * 3, [a - step * 3 - 1, a - step * 2, a - step * 4], '每次少 ' + step + '，下一个是 ' + (a - step * 3) + '。', board4('①看相邻差', '②每次减 ' + step, '③往后数', '④得 ' + (a - step * 3))); },
+    ]],
+    [/长度单位/, () => [
+      (rng) => { const m = ri(rng, 1, 9); return numQ(rng, N(rng) + '量得一根绳子长 ' + m + ' 米，合（　）厘米。', m * 100, [m * 10, m + 100, m * 100 + 10], '1米=100厘米，' + m + '米=' + (m * 100) + '厘米。', board4('①1米=100厘米', '②' + m + '×100', '③得 ' + (m * 100), '④单位厘米')); },
+      (rng) => { const a = ri(rng, 12, 88), b = ri(rng, 12, 88); if (a === b) return null; return numQ(rng, '两根彩带分别长 ' + a + ' 厘米和 ' + b + ' 厘米，较长的一根长（　）厘米。', Math.max(a, b), [Math.min(a, b), a + b, Math.abs(a - b)], '比较两个长度，较大的是 ' + Math.max(a, b) + ' 厘米。', board4('①看两个长度', '②比较大小', '③较长的胜', '④' + Math.max(a, b) + ' 厘米')); },
+    ]],
+    [/角的度量/, () => [
+      (rng) => { const a = ri(rng, 15, 85); return numQ(rng, N(rng) + '在' + P(rng) + '量得一个角是 ' + a + '°，它比直角小（　）°', 90 - a, [90 - a + 10, a, 180 - a], '直角是90°，90-' + a + '=' + (90 - a) + '°。', board4('①直角90°', '②减 ' + a + '°', '③得 ' + (90 - a) + '°', '④检查')); },
+      (rng) => { const a = ri(rng, 95, 175); return txtQ(N(rng) + '用量角器量得一个角是 ' + a + '°，它是（　）', '钝角', ['锐角', '直角', '平角'], '大于90°小于180°的角是钝角。', board4('①和90°比', '②比90°大', '③比180°小', '④是钝角')); },
+      (rng) => { const a = ri(rng, 20, 160); return numQ(rng, N(rng) + '画了一个 ' + a + '° 的角，它和一个 ' + (180 - a) + '° 的角拼在一起，正好是一个（　）° 的平角。', 180, [90, 360, a], a + '+' + (180 - a) + '=180，平角是180°。', board4('①两个角相加', '②' + a + '+' + (180 - a), '③得180', '④是平角')); },
+      (rng) => { const a = pick(rng, [30, 45, 60, 90, 120, 150]); return numQ(rng, '钟面上时针和分针成 ' + a + '° 角时，' + N(rng) + '说这个角的度数是（　）°', a, [a + 30, Math.max(0, a - 30), 180 - a], '量角器量得是 ' + a + '°。', board4('①中心对顶点', '②零刻度对一边', '③读另一边刻度', '④' + a + '°')); },
+    ]],
+    [/角的初步认识|^三角形$/, () => [
+      (rng) => txtQ(N(rng) + '用三角尺比一比，课本封面的角是（　）', '直角', ['锐角', '钝角', '平角'], '课本封面的角和三角尺的直角一样大，是直角。', board4('①拿三角尺', '②顶点对齐', '③两边重合', '④是直角')),
+      (rng) => { const a = pick(rng, [40, 50, 60, 70]), b = pick(rng, [30, 45, 55, 65]); if (a + b >= 170) return null; return numQ(rng, '一个三角形两个内角分别是 ' + a + '° 和 ' + b + '°，第三个内角是（　）°', 180 - a - b, [180 - a, a + b, 90], '三角形内角和180°，第三个角=180-' + a + '-' + b + '=' + (180 - a - b) + '°。', board4('①内角和180°', '②减两个已知角', '③得 ' + (180 - a - b) + '°', '④检查')); },
+    ]],
+    [/表内乘法/, () => mulTable],
+    [/有余数|表内除法/, () => divTable(true)],
+    [/100以内.*加法和减法|100以内加减法/, () => addSub(100)],
+    [/万以内数的认识/, () => place(4)],
+    [/时、分、秒/, () => [
+      (rng) => { const h = ri(rng, 1, 5); return numQ(rng, N(rng) + '从' + P(rng) + '出发用了 ' + h + ' 小时，合（　）分钟。', h * 60, [h * 10, h + 60, h * 100], '1小时=60分钟，' + h + '小时=' + (h * 60) + '分钟。', board4('①1小时=60分钟', '②' + h + '×60', '③得 ' + (h * 60), '④单位分钟')); },
+      (rng) => { const a = ri(rng, 20, 50), b = ri(rng, 5, 19); return numQ(rng, '一节课 ' + a + ' 分钟，课间休息 ' + b + ' 分钟，一共（　）分钟。', a + b, [a + b + 5, a - b, a + b - 5], a + '+' + b + '=' + (a + b) + ' 分钟。', board4('①上课 ' + a + ' 分钟', '②休息 ' + b + ' 分钟', '③相加', '④共 ' + (a + b) + ' 分钟')); },
+    ]],
+    [/万以内.*加法和减法|万以内加减法/, () => addSub(9000)],
+    [/倍的认识/, () => [
+      (rng) => { const a = ri(rng, 3, 12), b = ri(rng, 2, 6); return numQ(rng, N(rng) + '有 ' + a + ' 个' + G(rng) + '，同桌的是他的 ' + b + ' 倍，同桌有（　）个。', a * b, [a + b, a * b + a, a * (b - 1)], '求一个数的几倍用乘法：' + a + '×' + b + '=' + (a * b) + ' 个。', board4('①一份 ' + a + ' 个', '②共 ' + b + ' 份', '③相乘', '④共 ' + (a * b) + ' 个')); },
+      (rng) => { const a = ri(rng, 3, 9), b = ri(rng, 2, 7); return numQ(rng, '红绳长 ' + (a * b) + ' 厘米，蓝绳长 ' + a + ' 厘米，红绳长是蓝绳的（　）倍。', b, [b + 1, b - 1, a], (a * b) + '÷' + a + '=' + b + '，红绳是蓝绳的 ' + b + ' 倍。', board4('①红绳 ' + (a * b) + ' 厘米', '②蓝绳 ' + a + ' 厘米', '③相除', '④是 ' + b + ' 倍')); },
+    ]],
+    [/多位数乘一位数/, () => bigMul(3, 1)],
+    [/两位数乘两位数/, () => bigMul(2, 2)],
+    [/三位数乘两位数/, () => bigMul(3, 2)],
+    [/多位数乘法/, () => bigMul(3, 2)],
+    [/除数是一位数/, () => bigDiv(1)],
+    [/除数是两位数/, () => bigDiv(2)],
+    [/多位数除法/, () => bigDiv(2)],
+    [/面积/, () => areaGens(/平行四边形/.test(name) ? 'para' : /三角形|梯形/.test(name) ? 'tri' : 'rect').concat(areaExtra)],
+    [/小数的初步认识|小数的意义/, () => decOps],
+    [/小数乘法|小数除法|小数乘除法/, () => decOps],
+    [/大数的认识/, () => place(5)],
+    [/四则|运算定律/, () => [
+      (rng) => { const a = ri(rng, 12, 60), b = ri(rng, 3, 9), c = ri(rng, 2, 8); const ans = a + b * c; return numQ(rng, N(rng) + '计算 ' + a + ' + ' + b + ' × ' + c + ' = （　）', ans, [(a + b) * c, ans + b, ans - c], '先乘除后加减：' + b + '×' + c + '=' + (b * c) + '，再加 ' + a + ' 得 ' + ans + '。', board4('①先算乘法', '②' + b + '×' + c + '=' + (b * c), '③再加 ' + a, '④得 ' + ans)); },
+      (rng) => { const a = pick(rng, [25, 50, 125]), b = ri(rng, 12, 48), c = a === 125 ? 8 : 4; return numQ(rng, '用简便方法计算 ' + a + ' × ' + b + ' × ' + c + ' = （　）', a * b * c, [a * b + c, a * (b + c), a * b * c + a], a + '×' + c + '=' + (a * c) + '，再乘 ' + b + ' 得 ' + (a * b * c) + '。', board4('①先凑整', '②' + a + '×' + c + '=' + (a * c), '③再乘 ' + b, '④得 ' + (a * b * c))); },
+    ]],
+    [/简易方程/, () => [
+      (rng) => { const x = ri(rng, 3, 30), a = ri(rng, 2, 9), b = ri(rng, 2, 20); return numQ(rng, '解方程 ' + a + 'x + ' + b + ' = ' + (a * x + b) + '，x = （　）', x, [x + 1, x - 1, a * x], '两边先减 ' + b + '，再除以 ' + a + '，x=' + x + '。', board4('①两边减 ' + b, '②得 ' + a + 'x=' + (a * x), '③两边除以 ' + a, '④x=' + x)); },
+      (rng) => { const x = ri(rng, 5, 40), b = ri(rng, 3, 25); return numQ(rng, N(rng) + '买' + G(rng) + '花了 x 元，又买文具花了 ' + b + ' 元，一共 ' + (x + b) + ' 元，x = （　）', x, [x + b, x - 1, b], 'x+' + b + '=' + (x + b) + '，x=' + (x + b) + '-' + b + '=' + x + '。', board4('①列方程', '②x+' + b + '=' + (x + b), '③两边减 ' + b, '④x=' + x)); },
+    ]],
+    [/因数与倍数/, () => [
+      (rng) => { const a = pick(rng, [12, 18, 20, 24, 30, 36]); const facs = []; for (let i = 1; i <= a; i++) if (a % i === 0) facs.push(i); return numQ(rng, a + ' 的因数一共有（　）个', facs.length, [facs.length + 1, facs.length - 1, a], a + ' 的因数有 ' + facs.join('、') + '，共 ' + facs.length + ' 个。', board4('①成对找因数', '②' + facs.join('、'), '③数一数', '④共 ' + facs.length + ' 个')); },
+      (rng) => { const a = pick(rng, [6, 8, 9, 12, 15, 18, 20, 24, 27, 30]); const facs = []; for (let i = 1; i <= a; i++) if (a % i === 0) facs.push(i); const notF = [2,3,4,5,6,7,8,9,10,11].find((x) => a % x !== 0); return numQ(rng, N(rng) + '找 ' + a + ' 的因数，下列哪个数是 ' + a + ' 的因数？（　）', facs[ri(rng, 1, facs.length - 2)], [notF, a + 1, a + 2], a + ' 的因数有 ' + facs.join('、') + '。', board4('①成对找', '②' + facs.join('、'), '③选其中一个', '④是因数')); },
+      (rng) => { const a = ri(rng, 3, 12), b = ri(rng, 3, 9); return numQ(rng, a + ' 的倍数中，第 ' + b + ' 个是（　）', a * b, [a * b + a, a + b, a * (b - 1)], a + '×' + b + '=' + (a * b) + '，是 ' + a + ' 的第 ' + b + ' 个倍数。', board4('①倍数依次乘1、2、3', '②第 ' + b + ' 个乘 ' + b, '③' + a + '×' + b, '④得 ' + (a * b))); },
+      (rng) => { const a = pick(rng, [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]); return txtQ(N(rng) + '判断：' + a + ' 是（　）', '质数', ['合数', '偶数', '倍数'], a + ' 只有1和它本身两个因数，是质数。', board4('①找因数', '②只有1和本身', '③符合质数定义', '④是质数')); },
+    ]],
+    [/长方体|正方体/, () => [
+      (rng) => { const a = ri(rng, 3, 12), b = ri(rng, 2, 9), h = ri(rng, 2, 8); return numQ(rng, '一个长方体盒子长 ' + a + ' 厘米、宽 ' + b + ' 厘米、高 ' + h + ' 厘米，体积是（　）立方厘米。', a * b * h, [a * b + h, a + b + h, a * b * h + a], '体积=长×宽×高=' + a + '×' + b + '×' + h + '=' + (a * b * h) + ' 立方厘米。', board4('①长×宽', '②再乘高', '③得 ' + (a * b * h), '④单位立方厘米')); },
+      (rng) => { const a = ri(rng, 3, 15); return numQ(rng, '一个正方体棱长 ' + a + ' 厘米，表面积是（　）平方厘米。', 6 * a * a, [a * a, 4 * a * a, a * a * a], '表面积=棱长×棱长×6=' + a + '×' + a + '×6=' + (6 * a * a) + ' 平方厘米。', board4('①一个面 ' + (a * a), '②共6个面', '③相乘', '④得 ' + (6 * a * a))); },
+    ]],
+    [/分数的加法和减法|分数加减法/, () => fracOps('+').concat(fracOps('-'))],
+    [/分数乘法/, () => [
+      (rng) => { const d = pick(rng, [4, 5, 6, 8, 10]), a = ri(rng, 1, d - 1), n = ri(rng, 2, 12); const ans = frac(a * n, d); return txtQ(N(rng) + '计算 ' + a + '/' + d + ' × ' + n + ' = （　）', ans, [frac(a * n + 1, d), frac(a + n, d), frac(a * n, d + 1)].filter((x) => x !== ans), '分数乘整数，分子乘整数分母不变，得 ' + ans + '。', board4('①分子乘 ' + n, '②分母不变', '③得 ' + ans, '④约分')); },
+      (rng) => { const d = pick(rng, [3, 4, 5, 6]), a = ri(rng, 1, d - 1), total = d * ri(rng, 4, 15); return numQ(rng, '一袋大米 ' + total + ' 千克，吃了它的 ' + a + '/' + d + '，吃了（　）千克。', total * a / d, [total / d, total - total * a / d, total * a / d + d], total + '×' + a + '/' + d + '=' + (total * a / d) + ' 千克。', board4('①找单位1', '②' + total + '×' + a + '/' + d, '③得 ' + (total * a / d), '④单位千克')); },
+    ]],
+    [/分数除法|分数乘除法/, () => [
+      (rng) => { const d = pick(rng, [3, 4, 5, 6, 8]), a = ri(rng, 1, d - 1), n = ri(rng, 2, 9); const ans = frac(a, d * n); return txtQ(N(rng) + '计算 ' + a + '/' + d + ' ÷ ' + n + ' = （　）', ans, [frac(a * n, d), frac(a + n, d), frac(d, a * n)].filter((x) => x !== ans), '除以整数等于乘它的倒数：' + a + '/' + d + '×1/' + n + '=' + ans + '。', board4('①变乘倒数', '②' + a + '/' + d + '×1/' + n, '③得 ' + ans, '④约分')); },
+      (rng) => { const d = pick(rng, [4, 5, 6, 8]), a = ri(rng, 1, d - 1), part = ri(rng, 6, 30); const total = part * d / a; if (!Number.isInteger(total)) return null; return numQ(rng, '一根绳子用去它的 ' + a + '/' + d + '，正好用去 ' + part + ' 米，这根绳子全长（　）米。', total, [part + d, total - part, part * a], part + '÷' + a + '/' + d + '=' + total + ' 米。', board4('①已知部分求整体', '②用除法', '③' + part + '÷' + a + '/' + d, '④全长 ' + total + ' 米')); },
+    ]],
+    [/分数的意义和性质|分数的意义与性质/, () => fracOps('+')],
+    [/^比$|比例/, () => [
+      (rng) => { const a = ri(rng, 2, 9), b = ri(rng, 2, 9), k = ri(rng, 2, 8); if (a === b) return null; const g = gcd(a, b); const ans = (a / g) + ':' + (b / g); return txtQ('把比 ' + (a * k) + ':' + (b * k) + ' 化成最简整数比是（　）', ans, [a + ':' + b, b + ':' + a, (a * k) + ':' + b].filter((x, i, arr) => x !== ans && arr.indexOf(x) === i), '前项后项同时除以 ' + (k * g) + '，得 ' + ans + '。', board4('①找公因数', '②同时除', '③得 ' + ans, '④检查互质')); },
+      (rng) => { const a = ri(rng, 2, 8), b = ri(rng, 2, 8), k = ri(rng, 3, 12); return numQ(rng, '配制糖水，糖和水的比是 ' + a + ':' + b + '，用糖 ' + (a * k) + ' 克，需要水（　）克。', b * k, [a * k, b * k + a, (a + b) * k], '每份 ' + k + ' 克，水占 ' + b + ' 份，是 ' + (b * k) + ' 克。', board4('①糖占 ' + a + ' 份', '②每份 ' + k + ' 克', '③水 ' + b + ' 份', '④需 ' + (b * k) + ' 克')); },
+    ]],
+    [/圆柱|圆锥/, () => [
+      (rng) => { const r = pick(rng, [2, 3, 4, 5, 10]), h = ri(rng, 3, 12); const ans = Math.round(3.14 * r * r * h * 100) / 100; return numQ(rng, '一个圆柱底面半径 ' + r + ' 厘米、高 ' + h + ' 厘米，体积是（　）立方厘米。（π取3.14）', ans, [ans + 3.14, Math.round(3.14 * r * h * 100) / 100, ans / 3], '体积=π×半径²×高=3.14×' + r + '²×' + h + '=' + fmt(ans) + ' 立方厘米。', board4('①底面积 πr²', '②乘高', '③得 ' + fmt(ans), '④单位立方厘米')); },
+      (rng) => { const r = pick(rng, [3, 6, 9]), h = ri(rng, 4, 12); const ans = Math.round(3.14 * r * r * h / 3 * 100) / 100; return numQ(rng, '一个圆锥底面半径 ' + r + ' 厘米、高 ' + h + ' 厘米，体积是（　）立方厘米。（π取3.14）', ans, [ans * 3, ans + 10, Math.round(3.14 * r * h * 100) / 100], '圆锥体积=底面积×高÷3，得 ' + fmt(ans) + ' 立方厘米。', board4('①底面积', '②乘高', '③除以3', '④得 ' + fmt(ans))); },
+    ]],
+    [/圆/, () => [
+      (rng) => { const r = pick(rng, [2, 3, 4, 5, 6, 8, 10]); const ans = Math.round(2 * 3.14 * r * 100) / 100; return numQ(rng, '一个圆的半径是 ' + r + ' 厘米，周长是（　）厘米。（π取3.14）', ans, [Math.round(3.14 * r * r * 100) / 100, ans + 3.14, r * 2], '周长=2πr=2×3.14×' + r + '=' + fmt(ans) + ' 厘米。', board4('①周长公式2πr', '②代入半径', '③得 ' + fmt(ans), '④单位厘米')); },
+      (rng) => { const r = pick(rng, [2, 3, 4, 5, 10]); const ans = Math.round(3.14 * r * r * 100) / 100; return numQ(rng, N(rng) + '画了一个半径 ' + r + ' 厘米的圆，面积是（　）平方厘米。（π取3.14）', ans, [Math.round(2 * 3.14 * r * 100) / 100, ans + 10, r * r], '面积=πr²=3.14×' + r + '²=' + fmt(ans) + ' 平方厘米。', board4('①面积公式πr²', '②代入半径', '③得 ' + fmt(ans), '④单位平方厘米')); },
+    ]],
+    [/负数/, () => [
+      (rng) => { const a = ri(rng, 1, 15), up = a + ri(rng, 3, 12); return numQ(rng, '某地清晨气温是 -' + a + '℃，中午升高了 ' + up + '℃，中午气温是（　）℃', up - a, [0, -a, a], '-' + a + '+' + up + '=' + (up - a) + '℃。', board4('①起点 -' + a + '℃', '②升高 ' + up + '℃', '③越过0℃', '④得 ' + (up - a) + '℃')); },
+      (rng) => { const a = ri(rng, 2, 20), b = ri(rng, 2, 20); if (a === b) return null; return txtQ('比较 -' + a + ' 和 -' + b + '，较大的数是（　）', '-' + Math.min(a, b), ['-' + Math.max(a, b), String(Math.max(a, b)), '0'], '负数离0越近越大，-' + Math.min(a, b) + ' 更大。', board4('①看离0距离', '②近的大', '③-' + Math.min(a, b) + ' 更近', '④它较大')); },
+    ]],
+    [/百分数/, () => [
+      (rng) => { const total = pick(rng, [40, 50, 80, 100, 200]), p = pick(rng, [10, 20, 25, 40, 50, 60, 75, 80]); return numQ(rng, '一件衣服原价 ' + total + ' 元，打' + (p / 10) + '折后是（　）元。', total * p / 100, [total - p, total * p / 100 + 10, total / 2], total + '×' + p + '%=' + (total * p / 100) + ' 元。', board4('①折扣化百分数', '②' + total + '×' + p + '%', '③得 ' + (total * p / 100), '④单位元')); },
+      (rng) => { const total = pick(rng, [20, 25, 40, 50]), part = ri(rng, 2, total - 2); const ans = Math.round(part / total * 100); if (part / total * 100 !== ans) return null; return numQ(rng, '全班 ' + total + ' 人，参加跳绳的有 ' + part + ' 人，参加跳绳的人数占全班的（　）%', ans, [ans + 5, 100 - ans, part], part + '÷' + total + '×100%=' + ans + '%。', board4('①部分除以总量', '②化成百分数', '③得 ' + ans + '%', '④检查')); },
+    ]],
+    [/速度|路程/, () => travel],
+    [/应用题综合|平均数|鸡兔|植树/, () => [
+      (rng) => { const n = ri(rng, 3, 6), avg = ri(rng, 12, 40); const vals = Array.from({ length: n }, (_, i) => avg + (i - (n - 1) / 2) * 2); return numQ(rng, N(rng) + '记录了 ' + n + ' 天的跳绳个数：' + vals.join('、') + '，平均每天跳（　）个。', avg, [avg + 2, avg - 2, vals[0]], '总个数÷天数=平均数，是 ' + avg + ' 个。', board4('①求总个数', '②除以天数', '③得 ' + avg, '④检查')); },
+      (rng) => { const rabbits = ri(rng, 2, 12), chickens = ri(rng, 3, 15); const heads = rabbits + chickens, feet = rabbits * 4 + chickens * 2; return numQ(rng, '笼子里有鸡和兔共 ' + heads + ' 只，脚共 ' + feet + ' 只，兔有（　）只。', rabbits, [chickens, rabbits + 1, rabbits - 1], '假设全是鸡，脚差÷2=兔数，是 ' + rabbits + ' 只。', board4('①假设全是鸡', '②算脚差', '③除以2', '④兔 ' + rabbits + ' 只')); },
+      (rng) => { const gap = pick(rng, [2, 3, 4, 5]), n = ri(rng, 4, 12); return numQ(rng, '一条小路长 ' + (gap * n) + ' 米，每隔 ' + gap + ' 米栽一棵树（两端都栽），一共栽（　）棵。', n + 1, [n, n - 1, n + 2], '间隔数=' + (gap * n) + '÷' + gap + '=' + n + '，两端都栽棵数=间隔数+1=' + (n + 1) + ' 棵。', board4('①求间隔数', '②两端都栽加1', '③得 ' + (n + 1), '④单位棵')); },
+    ]],
+    [/混合运算/, () => [
+      (rng) => { const a = ri(rng, 3, 9), b = ri(rng, 2, 9), c = ri(rng, 5, 40); const ans = c + a * b; return numQ(rng, N(rng) + '计算 ' + c + ' + ' + a + ' × ' + b + ' = （　）', ans, [(c + a) * b, ans + a, ans - b], '先乘后加：' + a + '×' + b + '=' + (a * b) + '，再加 ' + c + ' 得 ' + ans + '。', board4('①先算乘法', '②' + a + '×' + b + '=' + (a * b), '③再加 ' + c, '④得 ' + ans)); },
+      (rng) => { const b = ri(rng, 2, 9), q = ri(rng, 3, 9), c = ri(rng, 5, 50); const ans = c + q; return numQ(rng, '计算 ' + c + ' + ' + (b * q) + ' ÷ ' + b + ' = （　）', ans, [c + b * q, ans + q, ans - 1], '先除后加：' + (b * q) + '÷' + b + '=' + q + '，再加 ' + c + ' 得 ' + ans + '。', board4('①先算除法', '②得 ' + q, '③再加 ' + c, '④得 ' + ans)); },
+    ]],
+  ];
+  for (const [re, make] of rules) if (re.test(name)) return make();
+  const grade = gradeOf(ctx) || 3;
+  if (grade <= 1) return addSub(20);
+  if (grade === 2) return addSub(100).concat(mulTable);
+  if (grade <= 4) return bigMul(2, 1).concat(bigDiv(1));
+  return fracOps('+').concat(decOps);
+}
+// 初高中学科模板主题词：知识点名命中才用对应模板，没命中用全部（学段内已分流）
+const TOPIC_KEYS = {
+  math: [['四则|混合运算|运算定律|整式|分式|根式'], ['分数|小数|百分数|有理数|实数'], ['比|比例|相似'], ['方程|方程组'], ['函数'], ['不等式'], ['几何|角|三角形|平行|多边形|圆|证明'], ['统计|平均|中位数|众数|方差'], ['概率|随机'], ['数列|等差|等比'], ['向量|坐标|平面直角'], ['三角函数|锐角三角'], ['立体|体积|表面积|棱柱|棱锥|球'], ['行程|速度|路程|相遇|追及'], ['工程|工作效率'], ['浓度|溶液'], ['增长|折扣|利润|利率'], ['单位换算|科学记数|近似数']],
+  physics: [['速度|运动|匀速|加速|位移'], ['浮力|阿基米德|漂浮'], ['杠杆'], ['滑轮'], ['电路|电流|电压|电阻|欧姆|串联|并联'], ['热量|比热|内能|温度'], ['光|反射|折射|透镜|镜'], ['声|音调|响度|回声'], ['压强|压力'], ['能量|动能|势能|机械能'], ['实验|变量|测量'], ['功|功率|机械效率']],
+  chemistry: [['元素|质子|周期表'], ['化合价'], ['化学式'], ['配平|化学方程式'], ['溶液|溶解|浓度|稀释'], ['酸|碱|盐|pH|中和'], ['金属|活动性'], ['气体|氧气|二氧化碳|氢气|检验'], ['物质分类|混合物|纯净物|化合物|氧化物'], ['摩尔|质量守恒|物质的量'], ['化学方程式|计算'], ['原子|同位素|相对原子质量']],
+  biology: [['细胞|显微镜'], ['光合|呼吸作用'], ['遗传|基因|染色体'], ['生态|食物链|食物网|能量流动'], ['人体|消化|循环|神经|激素'], ['微生物|细菌|病毒|真菌'], ['实验|对照|变量'], ['进化|自然选择'], ['显微镜|细胞大小'], ['酶'], ['种群|密度'], ['蒸腾|植物|水分']],
+  geography: [['经纬|经线|纬线|半球'], ['时区|区时|地方时'], ['气候'], ['河流|地貌|地形'], ['人口|城市'], ['农业|工业|区位'], ['区域|地区'], ['地图|比例尺|方向'], ['地球运动|自转|公转|太阳高度|昼夜'], ['等高线'], ['气温|降水'], ['板块|地震|火山']],
+  chinese: [['成语'], ['文言|实词|虚词'], ['修辞|比喻|拟人|排比'], ['病句'], ['句子成分|主谓宾|语法'], ['短语'], ['标点'], ['字音|字形|拼音|识字|汉字|笔画|偏旁'], ['近义词|反义词|词语'], ['阅读|记叙文|说明文|议论文|段落|中心'], ['古诗|诗词|诗文'], ['说明方法|论证方法'], ['关联词|把字句|被字句|句式'], ['量词|词语搭配']],
+  english: [['词汇|单词|颜色|数字|动物|食物|家庭|身体|天气|季节|学校|星期|水果|衣服|玩具|运动|场所|教室|书包|农场|饮食|房间|作息|校历|日期|问路|交通|笔友|问候|朋友|家居|性格|活动|假期|旅行'], ['时态|现在时|过去时|将来时|进行时'], ['主谓一致|第三人称'], ['介词|方位|位置'], ['比较级|最高级'], ['被动语态|be动词'], ['从句|代词'], ['情态动词|can|must|should'], ['完形|写作|自我介绍'], ['阅读'], ['同义|词义'], ['词形|单复数|名词'], ['情景|交际|疑问句|问候'], ['冠词|代词|序数词|时间|日期']],
+  history: [['史实|朝代|事件'], ['排序|时间|年表'], ['因果'], ['材料'], ['概念|制度'], ['人物'], ['朝代|时期'], ['科技|文化'], ['分期|类别'], ['年表|计算']],
+  politics: [['概念|权利|义务'], ['情境|规则|法律'], ['案例'], ['价值观'], ['图表|数据'], ['法律|保护'], ['国家机构|制度|宪法'], ['权利|义务'], ['行为|道德'], ['国情|民族|文化']],
+  code: [['循环|累加'], ['字符串'], ['列表|数组'], ['字典'], ['条件|分支|判断'], ['函数'], ['排序|查找'], ['进制'], ['逻辑'], ['递归'], ['变量'], ['嵌套循环']],
+};
+function filterByTopic(gens, keys, ctx) {
+  if (!keys || gens.length !== keys.length) return gens;
+  const text = String(ctx.name || '') + ' ' + String(ctx.summary || '');
+  const hit = gens.filter((_, i) => new RegExp(keys[i][0]).test(text));
+  return hit.length ? hit : gens;
+}
+function primaryFilter(gens, allowedIdx) {
+  return allowedIdx.map((i) => gens[i]).filter(Boolean);
+}
 function subjectGens(ctx) {
   const s = ctx.subject || '';
+  const grade = gradeOf(ctx);
   let gens = [];
-  if (/数学|奥数/.test(s)) gens = MATH_GENS2;
-  else if (/物理/.test(s)) gens = PHYSICS_GENS2;
-  else if (/化学/.test(s)) gens = CHEM_GENS2;
-  else if (/生物/.test(s)) gens = BIO_GENS2;
-  else if (/地理/.test(s)) gens = GEO_GENS2;
-  else if (/语文/.test(s)) gens = CHINESE_GENS2;
-  else if (/英语/.test(s)) gens = ENGLISH_GENS2;
-  else if (/历史/.test(s)) gens = HISTORY_GENS2;
-  else if (/道德与法治|思想政治|政治/.test(s)) gens = POLITICS_GENS2;
-  else if (/编程/.test(s)) gens = CODE_GENS2;
+  if (/数学|奥数/.test(s)) {
+    // 小学数学只用绑定本知识点的专用题型池，绝不抽通用模板（防一年级出追赶题）
+    gens = ctx.stage === '小学' ? pmGens(ctx) : filterByTopic(MATH_GENS2, TOPIC_KEYS.math, ctx);
+  }
+  else if (/物理/.test(s)) gens = filterByTopic(PHYSICS_GENS2, TOPIC_KEYS.physics, ctx);
+  else if (/化学/.test(s)) gens = filterByTopic(CHEM_GENS2, TOPIC_KEYS.chemistry, ctx);
+  else if (/生物/.test(s)) gens = filterByTopic(BIO_GENS2, TOPIC_KEYS.biology, ctx);
+  else if (/地理/.test(s)) gens = filterByTopic(GEO_GENS2, TOPIC_KEYS.geography, ctx);
+  else if (/语文/.test(s)) {
+    gens = filterByTopic(CHINESE_GENS2, TOPIC_KEYS.chinese, ctx);
+    if (ctx.stage === '小学' && gens === CHINESE_GENS2) {
+      gens = primaryFilter(CHINESE_GENS2, grade <= 2 ? [7, 13, 8, 10] : grade <= 4 ? [7, 13, 8, 10, 0, 2, 6, 9, 12] : [0, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13]);
+    } else if (ctx.stage === '小学') {
+      // 主题命中也要过年级关：低年级不抽病句/说明方法/文言等高年级模板
+      const cap = grade <= 2 ? [7, 13, 8, 10] : grade <= 4 ? [7, 13, 8, 10, 0, 2, 6, 9, 12] : null;
+      if (cap) { const allowed = new Set(cap.map((i) => CHINESE_GENS2[i])); const f = gens.filter((g) => allowed.has(g)); gens = f.length ? f : primaryFilter(CHINESE_GENS2, cap); }
+    }
+  }
+  else if (/英语/.test(s)) {
+    gens = filterByTopic(ENGLISH_GENS2, TOPIC_KEYS.english, ctx);
+    if (ctx.stage === '小学' && gens === ENGLISH_GENS2) {
+      gens = primaryFilter(ENGLISH_GENS2, grade <= 2 ? [0, 12, 13] : grade <= 4 ? [0, 3, 5, 6, 12, 13] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13]);
+    } else if (ctx.stage === '小学') {
+      const cap = grade <= 2 ? [0, 12, 13] : grade <= 4 ? [0, 3, 5, 6, 12, 13] : null;
+      if (cap) { const allowed = new Set(cap.map((i) => ENGLISH_GENS2[i])); const f = gens.filter((g) => allowed.has(g)); gens = f.length ? f : primaryFilter(ENGLISH_GENS2, cap); }
+    }
+  }
+  else if (/历史/.test(s)) gens = filterByTopic(HISTORY_GENS2, TOPIC_KEYS.history, ctx);
+  else if (/道德与法治|思想政治|政治/.test(s)) gens = filterByTopic(POLITICS_GENS2, TOPIC_KEYS.politics, ctx);
+  else if (/编程/.test(s)) gens = filterByTopic(CODE_GENS2, TOPIC_KEYS.code, ctx);
   return { subject: gens, concept: conceptGens(ctx) };
 }
 
@@ -310,6 +548,11 @@ function generateQuestions(ctx, count) {
     let q = null;
     try { q = gen(qRng, level, ctx); } catch (e) { q = null; }
     if (!q || !q.q || !q.options || q.options.length < 4) { if (useConcept) conceptFails++; continue; }
+    // 学科题题干带本知识点/章节标识：绑定可见，且跨知识点题干天然不重复
+    if (!useConcept && ctx.name && !q.q.startsWith('【')) {
+      const tag = [ctx.grade, ctx.book, ctx.name].filter(Boolean).join('·') || ctx.name;
+      q = { ...q, q: '【' + tag + '】' + q.q };
+    }
     // 模板变量未填充拦截：题干/选项/解析/板书出现 undefined/NaN/[object 一律弃题重生成
     if (/undefined|NaN|\[object/.test(JSON.stringify([q.q, q.options, q.why, q.board]))) continue;
     const opts = [...new Set(q.options.map(String))];
@@ -331,6 +574,9 @@ function generateQuestions(ctx, count) {
     // 小学数学不出现负数选项（气温情境除外）
     if (ctx.stage === '小学' && /数学/.test(ctx.subject || '') && !/气温|温度/.test(q.q)
       && opts.some((o) => /^-\d/.test(o.trim()))) continue;
+    // 小学数学选项小数位最多2位（防 83.7333 / 4.1176 这类不像小学题的选项）
+    if (ctx.stage === '小学' && /数学/.test(ctx.subject || '')
+      && opts.some((o) => /^-?\d+\.\d{3,}$/.test(o.trim()))) continue;
     const stemKey = normalizeStem(q.q);
     if (!stemKey || seen.has(stemKey)) continue;
     seen.add(stemKey);

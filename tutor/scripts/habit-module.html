@@ -52,6 +52,11 @@ body.habit-eye .q{font-size:22px}body.habit-eye .fuscard{font-size:18px;line-hei
 body.habit-eye .habitrow button{font-size:19px;min-height:74px}
 body.habit-eye .bottomnav button{font-size:15px}
 body.habit-eye .paper,body.habit-eye .minecard,body.habit-eye .photocard{background:#F8F5EA}
+.habitpage .hcorr{margin:14px 0}
+.habitpage .hcorr .hprow{margin:10px 0}
+.habitpage .hcorr textarea{width:100%;box-sizing:border-box}
+.habitpage .hlastcorr{text-align:left;line-height:1.7;word-break:break-all}
+.habitpage .hpchip.on{color:#331d05!important;font-weight:800}
 </style>
 <script>
 (function(){
@@ -140,6 +145,31 @@ function habitDictProgress(prev,score,todayStr){
   var best=Math.max(prev.best||0,score||0);
   return{best:best,times:(prev.times||0)+1,last:todayStr||'',
     mastered:best>=95};
+}
+var HABIT_CORRECTION_REASONS=['计算错','概念没懂','审题漏条件','步骤漏写','单位格式错','粗心抄错'];
+function habitCorrectionCheck(reason,text,needText){
+  if(HABIT_CORRECTION_REASONS.indexOf(reason)<0)
+    return{ok:false,msg:'先选一个错因：这道题错在哪一步？'};
+  var t=String(text||'').replace(/\s+/g,'');
+  if(needText&&t.length<2)
+    return{ok:false,msg:'订正还没写。把正确过程或正确答案写下来，至少 2 个字。'};
+  return{ok:true,msg:''};
+}
+function habitAddCorrection(list,entry){
+  entry=entry||{};
+  var arr=Array.isArray(list)?list.slice():[];
+  arr.push({at:entry.at||'',reason:entry.reason||'',
+    text:String(entry.text||'').trim(),ok:!!entry.ok});
+  return arr.slice(-5);
+}
+function habitLastCorrectionText(list){
+  if(!Array.isArray(list)||!list.length)return'';
+  var c=list[list.length-1]||{};
+  var p=String(c.at||'').split('-');
+  var when=(p.length===3&&+p[1]&&+p[2])?(+p[1])+'月'+(+p[2])+'日 · ':'';
+  var base='上次订正（'+when+(c.reason||'')+'）';
+  var t=String(c.text||'').trim();
+  return t?base+'：'+t:base;
 }
 /*HABIT_PURE_END*/
 
@@ -316,6 +346,39 @@ document.addEventListener('click',function(e){
 });
 
 /* ---------- 错题复习页 ---------- */
+function correctionBoxHtml(needTextHint){
+  return '<div class="hcorr" id="hrCorr">'
+    +'<p class="hmsg"><b>先订正，再过关</b></p>'
+    +'<p class="hsub" style="text-align:left">这道题错在哪一步？选一个错因：</p>'
+    +'<div class="hprow" id="hrReasons">'
+    +HABIT_CORRECTION_REASONS.map(function(r){
+      return '<button class="hpchip" data-hrreason="'+esc(r)+'">'+esc(r)+'</button>'}).join('')
+    +'</div>'
+    +'<textarea class="fusinput" id="hrCorrText" placeholder="'+esc(needTextHint)+'"></textarea>'
+    +'<div id="hrCorrMsg"></div></div>';
+}
+function wireCorrection(body){
+  var picked='';
+  body.querySelectorAll('[data-hrreason]').forEach(function(b){
+    b.onclick=function(){
+      picked=b.dataset.hrreason;
+      body.querySelectorAll('[data-hrreason]').forEach(function(x){
+        x.classList.toggle('on',x===b)});
+      var msg=$('hrCorrMsg');if(msg)msg.innerHTML='';
+    };
+  });
+  var ta=body.querySelector('#hrCorrText');
+  if(ta)ta.addEventListener('input',function(){
+    var msg=$('hrCorrMsg');if(msg)msg.innerHTML=''});
+  return function(){return picked};
+}
+function saveCorrection(m,reason,text,ok){
+  m.corrections=habitAddCorrection(m.corrections,
+    {at:habitTodayStr(),reason:reason,text:text,ok:ok});
+  saveOpt(optState());
+  logToday('correction');
+  renderSummary();
+}
 function renderReview(){
   var body=$('habitReviewPageBody');if(!body)return;
   var due=dueMistakes(),all=mistakes().filter(function(m){return m.status!=='已攻克'});
@@ -335,44 +398,89 @@ function renderReview(){
     return;
   }
   var m=due[0];
+  var lastCorr=habitLastCorrectionText(m.corrections);
   var html='<div class="fuscard"><p class="hsub">今日到期 '+due.length+' 道，先复习这一道</p>'
     +'<p class="hmsg"><b>'+esc(m.q)+'</b></p>'
-    +'<p class="hsub">'+esc(m.subj||'')+(m.root?' · 根源：'+esc(m.root):'')+'</p>';
-  if(m.retest&&m.retest.opts&&m.retest.opts.length){
+    +'<p class="hsub">'+esc(m.subj||'')+(m.root?' · 根源：'+esc(m.root):'')+'</p>'
+    +(lastCorr?'<p class="hsub hlastcorr">'+esc(lastCorr)+'</p>':'');
+  var hasOpts=!!(m.retest&&m.retest.opts&&m.retest.opts.length);
+  if(hasOpts){
     html+='<p class="hmsg">'+esc(m.retest.q||'再做一遍这道题')+'</p><div id="hrOpts">'
       +m.retest.opts.map(function(o,i){
         return '<button class="hopt" data-hri="'+i+'">'+'ABCD'[i]+'. '+esc(o)+'</button>'}).join('')
       +'</div>';
   }else{
-    html+='<div class="hrow"><button class="fusbtn" id="hrKnow">会做了</button>'
+    html+=correctionBoxHtml('写下正确过程或正确答案；还不会就写卡在哪一步')
+      +'<div class="hrow"><button class="fusbtn" id="hrKnow">订正完了，我会做了</button>'
       +'<button class="fusbtn ghost" id="hrDont">还不会</button></div>';
   }
   html+='<div id="hrMsg"></div>'
     +'<div class="hrow"><button class="fusbtn ghost" id="hrTeach">讲这道错题</button>'
     +'<button class="fusbtn ghost" id="hrBook2">错题本</button></div></div>';
   body.innerHTML=html;
+  function nextBtnHtml(){return '<button class="fusbtn" id="hrNext">下一道</button>'}
+  function wireNext(){var n=$('hrNext');if(n)n.onclick=renderReview}
   function done(ok){
     var sch=answerReview(m,ok);
     var msg=$('hrMsg');
     msg.innerHTML='<p class="hmsg">'+(ok
       ?(sch.done?'答对了，这道错题攻克了。':'答对了，'+esc(dueLabel(m))+'再复习一次，记牢为止。')
       :'答错了，明天再复习这道。先点「讲这道错题」把根源弄懂。')+'</p>'
-      +'<button class="fusbtn" id="hrNext">下一道</button>';
-    $('hrNext').onclick=renderReview;
+      +nextBtnHtml();
+    wireNext();
   }
-  body.querySelectorAll('[data-hri]').forEach(function(b){
-    b.onclick=function(){
-      var ok=+b.dataset.hri===m.retest.ans;
-      b.classList.add(ok?'right':'wrong');
-      if(!ok){var r=body.querySelector('[data-hri="'+m.retest.ans+'"]');
-        if(r)r.classList.add('right')}
-      body.querySelectorAll('[data-hri]').forEach(function(x){x.disabled=true});
-      done(ok);
-    };
-  });
-  var know=$('hrKnow'),dont=$('hrDont');
-  if(know)know.onclick=function(){done(true)};
-  if(dont)dont.onclick=function(){done(false)};
+  if(hasOpts){
+    body.querySelectorAll('[data-hri]').forEach(function(b){
+      b.onclick=function(){
+        var ok=+b.dataset.hri===m.retest.ans;
+        b.classList.add(ok?'right':'wrong');
+        if(!ok){var r=body.querySelector('[data-hri="'+m.retest.ans+'"]');
+          if(r)r.classList.add('right')}
+        body.querySelectorAll('[data-hri]').forEach(function(x){x.disabled=true});
+        if(ok){done(true);return}
+        /* 答错：排期照常记录一次，订正写完才能下一道，不重复记录排期 */
+        answerReview(m,false);
+        var msg=$('hrMsg');
+        msg.innerHTML='<p class="hmsg">答错了，明天再复习这道。先把订正写下来，下次复习对照。</p>'
+          +correctionBoxHtml('写下正确过程或正确答案')
+          +'<div class="hrow"><button class="fusbtn" id="hrCorrDone">订正完了</button></div>'
+          +'<div id="hrNextWrap"></div>';
+        var getReason=wireCorrection(body);
+        $('hrCorrDone').onclick=function(){
+          var reason=getReason(),text=$('hrCorrText').value;
+          var chk=habitCorrectionCheck(reason,text,true);
+          if(!chk.ok){
+            $('hrCorrMsg').innerHTML='<p class="hmsg">'+esc(chk.msg)+'</p>';return}
+          saveCorrection(m,reason,text,false);
+          $('hrCorrDone').disabled=true;
+          body.querySelectorAll('[data-hrreason]').forEach(function(x){x.disabled=true});
+          $('hrCorrText').disabled=true;
+          $('hrCorrMsg').innerHTML='<p class="hmsg">订正已记下，下次复习对照。</p>';
+          $('hrNextWrap').innerHTML=nextBtnHtml();wireNext();
+        };
+      };
+    });
+  }else{
+    var getReason=wireCorrection(body);
+    function submit(ok){
+      var reason=getReason(),text=$('hrCorrText').value;
+      var chk=habitCorrectionCheck(reason,text,ok);
+      if(!chk.ok){
+        $('hrCorrMsg').innerHTML='<p class="hmsg">'+esc(chk.msg)+'</p>';return}
+      saveCorrection(m,reason,text,ok);
+      var sch=answerReview(m,ok);
+      $('hrKnow').disabled=true;$('hrDont').disabled=true;
+      body.querySelectorAll('[data-hrreason]').forEach(function(x){x.disabled=true});
+      $('hrCorrText').disabled=true;
+      $('hrMsg').innerHTML='<p class="hmsg">订正已记下，下次复习对照。'
+        +(ok?(sch.done?'这道错题攻克了。':esc(dueLabel(m))+'再复习一次，记牢为止。')
+          :'明天再复习这道。先点「讲这道错题」把根源弄懂。')+'</p>'
+        +nextBtnHtml();
+      wireNext();
+    }
+    $('hrKnow').onclick=function(){submit(true)};
+    $('hrDont').onclick=function(){submit(false)};
+  }
   $('hrTeach').onclick=function(){
     var vt=$('voiceText');if(vt)vt.value=m.q;
     window.showPage('voice');toast('已把这道错题填好，点确认老师就讲这道题');
@@ -644,7 +752,7 @@ function summaryText(){
   var due=dueMistakes();
   var newMistakes=all.filter(function(m){return m.firstWrongAt===today}).length;
   var weak=weakPoints();
-  var has=events.length||log.teach||log.oral||log.dict||log.review||newMistakes;
+  var has=events.length||log.teach||log.oral||log.dict||log.review||log.correction||newMistakes;
   if(!has)return head+'\n今天还没有学习记录。';
   var lines=[head];
   var learned=[];
@@ -657,6 +765,7 @@ function summaryText(){
   if(log.dict)counts.push('背诵默写 '+log.dict+' 次');
   if(log.review)counts.push('错题复习 '+log.review+' 道，对 '+(log.reviewRight||0)+' 道');
   if(counts.length)lines.push(counts.join('；')+'。');
+  if(log.correction)lines.push('今天订正错题 '+log.correction+' 道。');
   lines.push('错题：今天新增 '+newMistakes+' 道，待复习 '+pending.length
     +' 道，今日到期 '+due.length+' 道。');
   lines.push('薄弱点：'+(weak.length
